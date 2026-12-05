@@ -5,7 +5,9 @@ const BASE_URL = process.env.BASE_URL || 'http://localhost:8080/';
 
 // Generated code starts here on 2026-11-04T00:00:00Z:
 test.describe('Daily and weekly reward timing reconciliation', () => {
-	test('reconciles daily reward UI on visibilitychange when a new day arrives', async ({ page }) => {
+	test('reconciles daily reward UI on visibilitychange when a new day arrives', async ({
+		page,
+	}) => {
 		await page.goto(BASE_URL);
 		await page.evaluate(() => {
 			localStorage.setItem('seenLegalConsent', '1');

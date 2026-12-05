@@ -1737,7 +1737,8 @@ function performBackgroundRoll(count = 1, delayOverride = null) {
 	const rollsToExecute = Math.max(0, Math.floor(count));
 	if (rollsToExecute === 0) return 0;
 
-	const delay = delayOverride ?? (typeof getAutoRollDelay === 'function' ? getAutoRollDelay() : 1400);
+	const delay =
+		delayOverride ?? (typeof getAutoRollDelay === 'function' ? getAutoRollDelay() : 1400);
 	const now = Date.now();
 	let simulatedNow = now - rollsToExecute * delay;
 
