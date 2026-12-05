@@ -530,6 +530,7 @@ function recalcPotionLuck() {
 	recalcLuckMultiplier();
 	updateActivePotionsDisplay();
 }
+// Generated code ends here on 2026-10-21T03:15:00Z:
 
 function buffNow() {
 	return buffsPaused ? pauseStartedAt : Date.now();
@@ -1730,6 +1731,71 @@ function getRandomRarity() {
 }
 // Generated code ends here on 2026-10-29T16:38:33Z:
 
+// Generated code starts here on 2026-10-19T03:07:20Z:
+function performBackgroundRoll(count = 1, delayOverride = null) {
+	if (typeof isCutscenePlaying !== 'undefined' && isCutscenePlaying) return 0;
+	const rollsToExecute = Math.max(0, Math.floor(count));
+	if (rollsToExecute === 0) return 0;
+
+	const delay = delayOverride ?? (typeof getAutoRollDelay === 'function' ? getAutoRollDelay() : 1400);
+	const now = Date.now();
+	let simulatedNow = now - rollsToExecute * delay;
+
+	let lastRolledRarity = null;
+	for (let i = 0; i < rollsToExecute; i++) {
+		simulatedNow += delay;
+
+		if (luckBoostActive && simulatedNow >= luckBoostEndTime) {
+			endLuckBoost();
+		}
+
+		if (totalRolls > 0 && totalRolls % 100 === 0) {
+			startLuckBoost(simulatedNow);
+		}
+
+		if (activePotions.length > 0 && activePotions.some((p) => p.endTime <= simulatedNow)) {
+			recalcPotionLuck(simulatedNow);
+			updateActivePotionsDisplay();
+		}
+
+		totalRolls++;
+		const result = getRandomRarity();
+		const res = result.rarity;
+		lastRolledRarity = res;
+		addToInventory(res);
+		awardAnomalyIfEligible(res);
+		checkAchievements(res);
+		updateRollsSinceRare(res);
+	}
+
+	if (luckBoostActive && Date.now() >= luckBoostEndTime) {
+		endLuckBoost();
+	}
+
+	if (activePotions.length > 0) {
+		recalcPotionLuck(Date.now());
+		updateActivePotionsDisplay();
+	}
+
+	updateTotalRolls();
+	updateCollectedCounter();
+	updatePointsDisplay();
+	updateShopUI();
+	updateLuckDisplay();
+	debouncedSave();
+
+	if (lastRolledRarity && typeof addTrailItem === 'function') {
+		const pillColor = lastRolledRarity.style
+			? (lastRolledRarity.style.match(/color\s*:\s*(#[0-9a-fA-F]{3,8}|[a-z]+)/)?.[1] ?? null)
+			: null;
+		addTrailItem(lastRolledRarity.name, pillColor);
+	}
+
+	return rollsToExecute;
+}
+window.performBackgroundRoll = performBackgroundRoll;
+// Generated code ends here on 2026-10-19T03:07:20Z:
+
 // Generated code starts here on 2026-10-25T00:00:00Z:
 // Maintain active list of locked achievements to avoid iterating over all 37 achievement items and evaluating Set lookups on every RNG roll.
 let _lockedAchievements = null;
@@ -2310,7 +2376,7 @@ function updateLuckTimer() {
 	_luckTimerEl = _luckTimerEl || document.getElementById('luckTimer');
 	_luckBoostBadgeEl = _luckBoostBadgeEl || document.getElementById('luckBoostBadge');
 
-	const msLeft = luckBoostEndTime - Date.now();
+	const msLeft = luckBoostEndTime - now;
 
 	if (msLeft <= 0) {
 		endLuckBoost();
@@ -2324,6 +2390,7 @@ function updateLuckTimer() {
 	if (_luckTimerEl) _luckTimerEl.textContent = secondsLeft;
 	if (_luckBoostBadgeEl) _luckBoostBadgeEl.textContent = `4x luck active > ${secondsLeft}s left`;
 }
+// Generated code ends here on 2026-10-23T03:08:00Z:
 
 function endLuckBoost() {
 	luckBoostActive = false;
@@ -2687,6 +2754,11 @@ document.addEventListener('visibilitychange', () => {
 		startWellCooldownTimer();
 	}
 	// Generated code ends here on 2026-04-02T12:00:00Z:
+
+	// Generated code starts here on 2026-11-04T00:00:00Z:
+	updateDailyUI();
+	updateWeeklyUI();
+	// Generated code ends here on 2026-11-04T00:00:00Z:
 });
 
 if (sortSelect) {

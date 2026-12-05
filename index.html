@@ -2526,6 +2526,37 @@ Last release date on nightly: ${nightlyRDate}`;
 					return Math.max(500, (typeof rollSpeed !== 'undefined' ? rollSpeed : 1) * 1000 + 400);
 				}
 
+				// Generated code starts here on 2026-10-19T03:07:20Z:
+				const MAX_AUTO_ROLL_CATCHUP = 3600;
+
+				function processAutoRolls() {
+					if (!toggleBtn.classList.contains('active')) return;
+					const now = Date.now();
+					const delay = getAutoRollDelay();
+
+					if (nextRollAt === 0) {
+						nextRollAt = now + delay;
+						return;
+					}
+
+					if (now >= nextRollAt) {
+						const elapsedSinceExpected = now - (nextRollAt - delay);
+						const totalMissed = Math.floor(elapsedSinceExpected / delay);
+
+						if (totalMissed > 0) {
+							const catchupCount = Math.min(MAX_AUTO_ROLL_CATCHUP, totalMissed);
+							if (typeof window.performBackgroundRoll === 'function') {
+								window.performBackgroundRoll(catchupCount);
+							}
+							nextRollAt += catchupCount * delay;
+							if (nextRollAt < now) {
+								nextRollAt = now + delay;
+							}
+						}
+					}
+				}
+				// Generated code ends here on 2026-10-19T03:07:20Z:
+
 				function tick() {
 					if (typeof isCutscenePlaying !== 'undefined' && isCutscenePlaying) return;
 					const now = Date.now();
@@ -2642,6 +2673,8 @@ Last release date on nightly: ${nightlyRDate}`;
 				}
 
 				const cursor = document.getElementById('custom-cursor');
+				if (!cursor) return;
+				// .plus may be absent (e.g. modified markup); animate it only when present
 				const plus = cursor.querySelector('.plus');
 
 				let rotatePositive = true;
@@ -2817,14 +2850,22 @@ Last release date on nightly: ${nightlyRDate}`;
 				let currentPage = 0;
 				const totalPages = 13;
 				const lockedPages = new Set();
+				// Expose before anything below can throw (e.g. a failing localStorage write),
+				// so hidePageDot/unlockPageDot always have a set to work with.
+				window.lockedPages = lockedPages;
+				window._currentPage = 0;
 
-				let visitCount = parseInt(localStorage.getItem('pageVisitCount') || '0');
-				if (visitCount < 6) {
-					setTimeout(() => {
-						swipeIndicator.classList.add('show');
-						setTimeout(() => swipeIndicator.classList.remove('show'), 10000);
-					}, 1000);
-					localStorage.setItem('pageVisitCount', (visitCount + 1).toString());
+				try {
+					let visitCount = parseInt(localStorage.getItem('pageVisitCount') || '0');
+					if (visitCount < 6) {
+						setTimeout(() => {
+							swipeIndicator.classList.add('show');
+							setTimeout(() => swipeIndicator.classList.remove('show'), 10000);
+						}, 1000);
+						localStorage.setItem('pageVisitCount', (visitCount + 1).toString());
+					}
+				} catch (err) {
+					console.warn('[pages] could not update pageVisitCount', err);
 				}
 
 				function getPageLeft(pageIndex) {
@@ -2887,6 +2928,8 @@ Last release date on nightly: ${nightlyRDate}`;
 
 					localStorage.setItem('currentPage', currentPage.toString());
 				}
+
+				window.goToPage = goToPage;
 
 				prevBtn.addEventListener('click', () => goToPage(currentPage - 1));
 				nextBtn.addEventListener('click', () => goToPage(currentPage + 1));
@@ -4626,6 +4669,7 @@ container.addEventListener('click', () => {
 					page.style.visibility = 'hidden';
 					page.style.padding = '0';
 				}
+				if (!window.lockedPages) window.lockedPages = new Set();
 				window.lockedPages.add(pageIndex);
 			}
 
@@ -4640,7 +4684,7 @@ container.addEventListener('click', () => {
 					page.style.visibility = '';
 					page.style.padding = '';
 				}
-				window.lockedPages.delete(pageIndex);
+				if (window.lockedPages) window.lockedPages.delete(pageIndex);
 				dot.classList.remove('dot-hidden');
 				dot.classList.add('dot-unlocking');
 				dot.addEventListener('animationend', () => dot.classList.remove('dot-unlocking'), {
