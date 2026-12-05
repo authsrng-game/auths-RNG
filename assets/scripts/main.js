@@ -1180,62 +1180,61 @@ const achievementsList = [
 		id: 'lucky',
 		name: 'Lucky',
 		subtitle: 'Get A Rarity Above 1/70',
-		check: (rarity) => rarity && Plush.denomOf(rarity) > 70,
+		check: (rarity) => rarity && Plush.denomOf(rarity) >= 70,
 	},
 	{
 		id: 'spammin',
 		name: 'Spammin',
 		subtitle: 'Get A Rarity Above 1/300',
-		check: (rarity) => rarity && Plush.denomOf(rarity) > 300,
+		check: (rarity) => rarity && Plush.denomOf(rarity) >= 300,
 	},
 	{
 		id: 'leftHanded',
 		name: 'Left Handed',
 		subtitle: 'Get A Rarity Above 1/600',
-		check: (rarity) => rarity && Plush.denomOf(rarity) > 600,
+		check: (rarity) => rarity && Plush.denomOf(rarity) >= 600,
 	},
 	{
 		id: 'insanelyLucky',
 		name: 'Insanely Lucky',
 		subtitle: 'Get A Rarity Above 1/800',
-		check: (rarity) => rarity && Plush.denomOf(rarity) > 800,
+		check: (rarity) => rarity && Plush.denomOf(rarity) >= 800,
 	},
-	// 'lunar' and 'summer' stay unchanged, they check .name not chance
 	{
 		id: 'jackpot',
 		name: 'Jackpot',
 		subtitle: 'Get A Rarity Above 5000',
-		check: (rarity) => rarity && Plush.denomOf(rarity) > 5000,
+		check: (rarity) => rarity && Plush.denomOf(rarity) >= 5000,
 	},
 	{
 		id: 'antimatter',
 		name: 'Antimatter',
 		subtitle: 'Get A Rarity Above 15000',
-		check: (rarity) => rarity && Plush.denomOf(rarity) > 15000,
+		check: (rarity) => rarity && Plush.denomOf(rarity) >= 15000,
 	},
 	{
 		id: 'oh-my-god',
 		name: 'oh my god',
 		subtitle: 'Get A Rarity Above 50000',
-		check: (rarity) => rarity && Plush.denomOf(rarity) > 50000,
+		check: (rarity) => rarity && Plush.denomOf(rarity) >= 50000,
 	},
 	{
 		id: 'market-crash',
 		name: 'Market Crash',
 		subtitle: 'Get A Rarity Above 100000',
-		check: (rarity) => rarity && Plush.denomOf(rarity) > 100000,
+		check: (rarity) => rarity && Plush.denomOf(rarity) >= 100000,
 	},
 	{
 		id: 'phenomenon',
 		name: 'Phenomenon',
 		subtitle: 'Get A Rarity Above 10000000',
-		check: (rarity) => rarity && Plush.denomOf(rarity) > 10000000,
+		check: (rarity) => rarity && Plush.denomOf(rarity) >= 10000000,
 	},
 	{
 		id: 'ok-bro',
 		name: 'ok bro',
 		subtitle: 'Get A Rarity Above 1000000000',
-		check: (rarity) => rarity && Plush.denomOf(rarity) > 1000000000,
+		check: (rarity) => rarity && Plush.denomOf(rarity) >= 1000000000,
 	},
 	{
 		id: 'lunar',
@@ -1496,6 +1495,7 @@ function addToInventory(o, skipAutoSell = false) {
 	}
 
 	updateCollectedCounter();
+	checkAchievements(o);
 
 	const rareThresh = window.rareThreshold || 1000;
 	const d = inventoryData.get(o.name);
@@ -2418,7 +2418,6 @@ function spinAndReveal(res) {
 			if (window._hideGoneLink) window._hideGoneLink();
 		}
 		awardAnomalyIfEligible(res);
-		checkAchievements(res);
 		updateRollsSinceRare(res);
 		maybeFireCutscene(res, firstTime);
 		if (window.setCursorRolling) window.setCursorRolling(false);
@@ -2714,6 +2713,7 @@ if (inventorySearch) {
 resetBtn.addEventListener('click', resetInventory);
 
 loadAllData();
+inventoryData.forEach((d) => checkAchievements(d.rarityObj));
 updateTotalRolls();
 updatePotionUI();
 recalcLuckMultiplier();

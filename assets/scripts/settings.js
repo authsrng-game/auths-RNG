@@ -27,9 +27,7 @@
 		settingsReady = r;
 	});
 
-	// Discord-style pending changes
 	let savedSettings = {};
-	let hasPendingChanges = false;
 
 	// Music guard::::: THE fix for the tidal wave bug. This was the reason why my ears genuinely ached after when I discovered the bug. Phenomenal. fuck
 	// We only ever start/change audio when the key actually changes.
@@ -256,45 +254,6 @@
 		}
 		localStorage.removeItem('customMusic');
 		console.log('[music] migration complete, localStorage entry removed');
-	}
-
-	// -- Pending bar --------------------------------------------------------
-	function createPendingBar() {
-		if (el('settingsPendingBar')) return;
-		const bar = document.createElement('div');
-		bar.id = 'settingsPendingBar';
-		bar.innerHTML = `
-      <span class="pending-label">careful - unsaved changes</span>
-      <div class="pending-bar-actions">
-        <button id="settingsDiscardBtn" class="small">reset</button>
-        <button id="settingsSaveBtn" class="small">save changes</button>
-      </div>
-    `;
-		document.body.appendChild(bar);
-		el('settingsSaveBtn').addEventListener('click', () => saveChanges().catch(console.error));
-		el('settingsDiscardBtn').addEventListener('click', discardChanges);
-	}
-
-	function showPendingBar() {
-		const bar = el('settingsPendingBar');
-		if (bar) {
-			bar.classList.add('show');
-			hasPendingChanges = true;
-		}
-	}
-
-	function hidePendingBar() {
-		const bar = el('settingsPendingBar');
-		if (bar) {
-			bar.classList.remove('show');
-			hasPendingChanges = false;
-		}
-	}
-
-	function discardChanges() {
-		applyVisuals(savedSettings);
-		syncUIToSettings(savedSettings);
-		hidePendingBar();
 	}
 
 	// -- Background pattern ------------------------------------------------
@@ -1668,9 +1627,15 @@
 		};
 	}
 	function onChange() {
-		applyVisuals({ ...savedSettings, ...getCurrentSettings() });
+		const current = { ...savedSettings, ...getCurrentSettings() };
+		savedSettings = current;
+		try {
+			localStorage.setItem('userSettings', JSON.stringify(current));
+		} catch (_) {}
+		if (typeof window.invalidateUserSettingsCache === 'function')
+			window.invalidateUserSettingsCache();
+		applyVisuals(current);
 		updateCutsceneRow();
-		showPendingBar();
 	}
 
 	async function onMusicChange() {
@@ -1693,20 +1658,6 @@
 		if (typeof window.invalidateUserSettingsCache === 'function')
 			window.invalidateUserSettingsCache();
 		if (window.setBuffsPaused) window.setBuffsPaused(!!current.pauseBuffs);
-	}
-
-	async function saveChanges() {
-		const current = { ...savedSettings, ...getCurrentSettings() };
-		savedSettings = current;
-		try {
-			localStorage.setItem('userSettings', JSON.stringify(current));
-		} catch (_) {}
-		if (typeof window.invalidateUserSettingsCache === 'function')
-			window.invalidateUserSettingsCache();
-		hidePendingBar();
-		applyVisuals(current);
-		await applyMusic(current);
-		syncUIToSettings(current);
 	}
 
 	// -- Event binding -----------------------------------------------------
@@ -2300,7 +2251,6 @@
 	// -- Init --------------------------------------------------------------
 	async function init() {
 		console.log('[settings] initializing...');
-		createPendingBar();
 		bindCustomMusicUpload();
 		bindCustomSoundUploads();
 		refreshCustomSoundLabels();
