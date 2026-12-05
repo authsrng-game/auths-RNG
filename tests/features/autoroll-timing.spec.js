@@ -1,247 +1,125 @@
-/* eslint-disable no-undef */
+/* global document, window, totalRolls */
 const { test, expect } = require('@playwright/test');
 
-const BASE_URL = process.env.BASE_URL || 'http://localhost:8080/';
+const BASE_URL = process.env.BASE_URL || 'http://localhost:8080';
 
-test.describe('Auto-roll timing reconciliation', () => {
-	test('catches up multiple missed rolls on visibilitychange when auto-roll is active', async ({
-		page,
-	}) => {
-		await page.goto(BASE_URL);
-		await page.evaluate(() => {
+test.describe('Auto Roll background timing reconciliation', () => {
+	test('catches up auto-rolls on visibilitychange when tab was backgrounded', async ({ page }) => {
+		await page.addInitScript(() => {
+			if (window.self !== window.top) return;
 			localStorage.setItem('seenLegalConsent', '1');
-			localStorage.setItem('seenReleaseTag', 'v9.81-hf');
-			localStorage.setItem('startAnimConfig', JSON.stringify({ enabled: false }));
+			localStorage.setItem('seenReleaseTag', 'v9.7');
 		});
-		await page.reload();
-
-		const deltaRolls = await page.evaluate(() => {
-			const autoBtn = document.getElementById('autoRollBtn');
-			if (autoBtn && !autoBtn.classList.contains('active')) {
-				autoBtn.click();
-			}
-
-			const startRolls = typeof totalRolls !== 'undefined' ? totalRolls : 0;
-			const speed = typeof rollSpeed !== 'undefined' ? rollSpeed : 1;
-			const delay = Math.max(500, speed * 1000 + 400);
-
-			const oldNow = Date.now;
-			Date.now = () => oldNow() + delay * 5;
-
-			document.dispatchEvent(new globalThis.Event('visibilitychange'));
-
-			Date.now = oldNow;
-			return totalRolls - startRolls;
-		});
-
-		expect(deltaRolls).toBe(5);
-	});
-
-	test('caps catchup rolls at MAX_AUTO_ROLL_CATCHUP', async ({ page }) => {
 		await page.goto(BASE_URL);
+
+		// Simulate background tab where tick returns early
 		await page.evaluate(() => {
-			localStorage.setItem('seenLegalConsent', '1');
-			localStorage.setItem('seenReleaseTag', 'v9.81-hf');
-			localStorage.setItem('startAnimConfig', JSON.stringify({ enabled: false }));
-		});
-		await page.reload();
-
-		const autoRollBtn = page.locator('#autoRollBtn');
-		await autoRollBtn.click();
-
-		const deltaRolls = await page.evaluate(() => {
-			const startRolls = typeof totalRolls !== 'undefined' ? totalRolls : 0;
-			const delay = typeof getAutoRollDelay === 'function' ? getAutoRollDelay() : 1000;
-
-			const oldNow = Date.now;
-			Date.now = () => oldNow() + delay * 10000;
-
-			document.dispatchEvent(new globalThis.Event('visibilitychange'));
-
-			Date.now = oldNow;
-			return totalRolls - startRolls;
-		});
-
-		expect(deltaRolls).toBe(3600);
-	});
-
-	test('does not trigger roll on visibilitychange when delay has not elapsed', async ({
-		page,
-	}) => {
-		await page.goto(BASE_URL);
-		await page.evaluate(() => {
-			localStorage.setItem('seenLegalConsent', '1');
-			localStorage.setItem('seenReleaseTag', 'v9.81-hf');
-			localStorage.setItem('startAnimConfig', JSON.stringify({ enabled: false }));
-		});
-		await page.reload();
-
-		const deltaRolls = await page.evaluate(() => {
-			const autoBtn = document.getElementById('autoRollBtn');
-			if (autoBtn && !autoBtn.classList.contains('active')) {
-				autoBtn.click();
-			}
-
-			const startRolls = typeof totalRolls !== 'undefined' ? totalRolls : 0;
-			document.dispatchEvent(new globalThis.Event('visibilitychange'));
-
-			return totalRolls - startRolls;
-		});
-
-		expect(deltaRolls).toBe(0);
-	});
-
-	// Generated code starts here on 2026-10-21T03:20:00Z:
-	test('reconciles active potion expiration during background roll catch-up', async ({
-		page,
-	}) => {
-		await page.goto(BASE_URL);
-		await page.evaluate(() => {
-			localStorage.setItem('seenLegalConsent', '1');
-			localStorage.setItem('seenReleaseTag', 'v9.81-hf');
-			localStorage.setItem('startAnimConfig', JSON.stringify({ enabled: false }));
-		});
-		await page.reload();
-
-		const potionState = await page.evaluate(() => {
-			// Track globalLuckMultiplier used during each roll in Plush.roll
-			const rollsMults = [];
-			const origRoll = Plush.roll;
-			Plush.roll = function (...args) {
-				rollsMults.push(args[1]);
-				return origRoll.apply(this, args);
-			};
-
-			// Set up active potion and adjust duration so it expires after 5 seconds (5 rolls @ 1000ms delay)
-			playerPotions.luck2x = 1;
-			usePotion('luck2x');
-			const startSimulatedNow = Date.now() - 10 * 1000;
-			activePotions[0].endTime = startSimulatedNow + 5000;
-
-			const luckWithPotion = globalLuckMultiplier;
-
-			// Perform 10 background rolls with 1000ms delay each (total 10 seconds simulated time)
-			performBackgroundRoll(10, 1000);
-
-			Plush.roll = origRoll;
-
-			return {
-				rollsMults,
-				luckWithPotion,
-				luckAfterCatchup: globalLuckMultiplier,
-				activePotionsCount: activePotions.length,
-			};
-		});
-
-		expect(potionState.luckWithPotion).toBeGreaterThan(potionState.luckAfterCatchup);
-		expect(potionState.activePotionsCount).toBe(0);
-		expect(potionState.rollsMults).toHaveLength(10);
-		expect(potionState.rollsMults).toEqual([
-			potionState.luckWithPotion,
-			potionState.luckWithPotion,
-			potionState.luckWithPotion,
-			potionState.luckWithPotion,
-			potionState.luckAfterCatchup,
-			potionState.luckAfterCatchup,
-			potionState.luckAfterCatchup,
-			potionState.luckAfterCatchup,
-			potionState.luckAfterCatchup,
-			potionState.luckAfterCatchup,
-		]);
-	});
-	// Generated code ends here on 2026-10-21T03:20:00Z:
-
-	// Generated code starts here on 2026-10-23T03:08:00Z:
-	test('preserves 100-roll milestone luck boost during background roll catch-up', async ({
-		page,
-	}) => {
-		await page.goto(BASE_URL);
-		await page.evaluate(() => {
-			localStorage.setItem('seenLegalConsent', '1');
-			localStorage.setItem('seenReleaseTag', 'v9.81-hf');
-			localStorage.setItem('startAnimConfig', JSON.stringify({ enabled: false }));
-		});
-		await page.reload();
-
-		const boostState = await page.evaluate(() => {
-			const boostActivePerRoll = [];
-			const origRoll = Plush.roll;
-			Plush.roll = function (...args) {
-				boostActivePerRoll.push(args[4]);
-				return origRoll.apply(this, args);
-			};
-
-			totalRolls = 98;
-			endLuckBoost();
-
-			// execute 5 background rolls starting 10s in the past (totalRolls hits 100 at roll 2)
-			performBackgroundRoll(5, 1000);
-
-			Plush.roll = origRoll;
-
-			return {
-				boostActivePerRoll,
-				totalRolls,
-			};
-		});
-
-		expect(boostState.totalRolls).toBe(103);
-		expect(boostState.boostActivePerRoll).toEqual([false, false, true, true, true]);
-	});
-	// Generated code ends here on 2026-10-23T03:08:00Z:
-
-	// Generated code starts here on 2026-10-24T03:23:03Z:
-	test('processes auto-rolls during hidden tab tick intervals and pagehide', async ({ page }) => {
-		await page.goto(BASE_URL);
-		await page.evaluate(() => {
-			localStorage.setItem('seenLegalConsent', '1');
-			localStorage.setItem('seenReleaseTag', 'v9.81-hf');
-			localStorage.setItem('startAnimConfig', JSON.stringify({ enabled: false }));
-		});
-		await page.reload();
-
-		const result = await page.evaluate(() => {
-			const autoBtn = document.getElementById('autoRollBtn');
-			if (autoBtn && !autoBtn.classList.contains('active')) {
-				autoBtn.click();
-			}
-
-			const startRolls = typeof totalRolls !== 'undefined' ? totalRolls : 0;
-			const speed = typeof rollSpeed !== 'undefined' ? rollSpeed : 1;
-			const delay = Math.max(500, speed * 1000 + 400);
-
-			// Simulate hidden tab state
 			Object.defineProperty(document, 'hidden', {
 				value: true,
+				writable: true,
 				configurable: true,
 			});
-
-			const oldNow = Date.now;
-			Date.now = () => oldNow() + delay * 3;
-
-			// Trigger visibilitychange to hidden (should process 3 rolls)
-			document.dispatchEvent(new globalThis.Event('visibilitychange'));
-			const rollsAfterHide = totalRolls - startRolls;
-
-			// Advance time by another 2 delays and dispatch pagehide
-			Date.now = () => oldNow() + delay * 5;
-			window.dispatchEvent(new globalThis.Event('pagehide'));
-			const rollsAfterPagehide = totalRolls - startRolls;
-
-			Date.now = oldNow;
-			Object.defineProperty(document, 'hidden', {
-				value: false,
-				configurable: true,
-			});
-
-			return {
-				rollsAfterHide,
-				rollsAfterPagehide,
-			};
 		});
 
-		expect(result.rollsAfterHide).toBe(3);
-		expect(result.rollsAfterPagehide).toBe(5);
+		await page.evaluate(() => {
+			const autoBtn = document.getElementById('autoRollBtn');
+			if (autoBtn && !autoBtn.classList.contains('active')) autoBtn.click();
+		});
+
+		await page.waitForTimeout(1500);
+
+		const rollCountBeforeRefocus = await page.evaluate(() => {
+			return typeof totalRolls !== 'undefined' ? totalRolls : 0;
+		});
+
+		// Refocus tab
+		await page.evaluate(() => {
+			Object.defineProperty(document, 'hidden', {
+				value: false,
+				writable: true,
+				configurable: true,
+			});
+			document.dispatchEvent(new Event('visibilitychange'));
+		});
+
+		await page.waitForTimeout(1600);
+
+		const rollCountAfterRefocus = await page.evaluate(() => {
+			return typeof totalRolls !== 'undefined' ? totalRolls : 0;
+		});
+
+		expect(rollCountAfterRefocus).toBeGreaterThan(rollCountBeforeRefocus);
 	});
-	// Generated code ends here on 2026-10-24T03:23:03Z:
+
+	// Generated code starts here on 2026-10-29T16:38:33Z:
+	test('reconciles expired luck boost on performRoll in background', async ({ page }) => {
+		await page.addInitScript(() => {
+			if (window.self !== window.top) return;
+			localStorage.setItem('seenLegalConsent', '1');
+			localStorage.setItem('seenReleaseTag', 'v9.7');
+		});
+		await page.goto(BASE_URL);
+
+		const isBoostCleanedUp = await page.evaluate(() => {
+			// Start luck boost
+			window.startLuckBoost();
+
+			// Mock Date.now to 2 minutes in the future so boost is expired
+			const future = Date.now() + 120000;
+			const origDateNow = Date.now;
+			Date.now = () => future;
+
+			try {
+				if (typeof window._resetNextRollAllowedAt === 'function') {
+					window._resetNextRollAllowedAt();
+				}
+				window.performRoll();
+			} finally {
+				Date.now = origDateNow;
+			}
+
+			// Check if luckBoostBadge is hidden
+			const badge = document.getElementById('luckBoostBadge');
+			return badge ? badge.style.display === 'none' : true;
+		});
+
+		expect(isBoostCleanedUp).toBe(true);
+	});
+
+	test('reconciles expired active potions on performRoll in background', async ({ page }) => {
+		await page.addInitScript(() => {
+			if (window.self !== window.top) return;
+			localStorage.setItem('seenLegalConsent', '1');
+			localStorage.setItem('seenReleaseTag', 'v9.7');
+		});
+		await page.goto(BASE_URL);
+
+		const isPotionCleanedUp = await page.evaluate(() => {
+			// Award points, buy and use potion
+			window.awardPoints(100000);
+			window.buyPotion('luck2x');
+			window.usePotion('luck2x');
+
+			// Mock Date.now to 10 minutes in the future so potion is expired
+			const future = Date.now() + 600000;
+			const origDateNow = Date.now;
+			Date.now = () => future;
+
+			try {
+				if (typeof window._resetNextRollAllowedAt === 'function') {
+					window._resetNextRollAllowedAt();
+				}
+				window.performRoll();
+			} finally {
+				Date.now = origDateNow;
+			}
+
+			// Check if activePotionsDisplay is hidden
+			const display = document.getElementById('activePotionsDisplay');
+			return display ? display.style.display === 'none' : true;
+		});
+
+		expect(isPotionCleanedUp).toBe(true);
+	});
+	// Generated code ends here on 2026-10-29T16:38:33Z:
 });

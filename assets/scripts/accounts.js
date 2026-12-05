@@ -1031,10 +1031,74 @@ console.log(performance.now());
 				try {
 					const res = await apiCall('/discord/authorize');
 					// Generated code starts here on 2026-09-18T10:00:00Z:
-					if (res && typeof res.url === 'string' && /^https?:\/\//i.test(res.url)) {
-						window.location.href = res.url;
+					if (res && typeof res.url === 'string') {
+						try {
+							const parsedUrl = new URL(res.url);
+							const host = parsedUrl.hostname.toLowerCase();
+							if (
+								parsedUrl.protocol === 'https:' &&
+								(host === 'discord.com' ||
+									host === 'discordapp.com' ||
+									host.endsWith('.discord.com') ||
+									host.endsWith('.discordapp.com'))
+							) {
+								window.location.href = parsedUrl.href;
+							}
+						} catch (_) {}
 					}
 					// Generated code ends here on 2026-09-18T10:00:00Z:
+				} catch (e) {
+					dashStatus(e.message, '#f66');
+				}
+			});
+		}
+		appendGalaxyConnection(pane);
+	}
+
+	function appendGalaxyConnection(pane) {
+		const data = dashState.data;
+		const wrap = document.createElement('div');
+		wrap.style.marginTop = '18px';
+		wrap.innerHTML = data.galaxyLinkedAt
+			? `<div class="dash-security-item">
+					<div>
+						<div class="dash-security-title">galaxy</div>
+						<div class="dash-security-desc">connected as ${escHtml(data.galaxyUsername || 'unknown')}</div>
+					</div>
+					<button id="galaxyUnlinkBtn" class="small" style="opacity:0.6;color:#f66;">disconnect</button>
+				</div>
+				<p style="font-size:0.8em;opacity:0.6;margin-top:12px;">you can log in with galaxy from the login screen.</p>`
+			: `<p style="font-size:0.85em;opacity:0.75;">link your galaxy.click account to log in with it.</p>
+				<button id="galaxyConnectBtn" class="small" style="width:100%;">connect galaxy</button>`;
+		pane.appendChild(wrap);
+
+		const connectBtn = el('galaxyConnectBtn');
+		if (connectBtn) {
+			connectBtn.addEventListener('click', async () => {
+				try {
+					const res = await apiCall('/galaxy/authorize');
+					const parsed = new URL(res.url);
+					if (parsed.protocol === 'https:' && parsed.hostname === 'galaxy.click') {
+						window.location.href = parsed.href;
+					}
+				} catch (e) {
+					dashStatus(e.message, '#f66');
+				}
+			});
+		}
+
+		const unlinkBtn = el('galaxyUnlinkBtn');
+		if (unlinkBtn) {
+			unlinkBtn.addEventListener('click', async () => {
+				if (
+					!confirm('disconnect your galaxy account? you will no longer be able to log in with it.')
+				)
+					return;
+				try {
+					await apiCall('/galaxy/unlink', { method: 'POST' });
+					dashState.data.galaxyLinkedAt = null;
+					dashState.data.galaxyUsername = null;
+					renderTabConnections();
 				} catch (e) {
 					dashStatus(e.message, '#f66');
 				}
@@ -1256,11 +1320,11 @@ console.log(performance.now());
 			setAuthStatus(e.message, '#f66');
 		}
 	}
-
 	async function handleSignup() {
 		const username = el('signupUsername').value.trim();
 		const password = el('signupPassword').value;
 		const confirmPw = el('signupPasswordConfirm').value;
+		const agree = el('signupAgree');
 
 		if (!/^[a-zA-Z0-9_-]{3,20}$/.test(username)) {
 			setAuthStatus('username must be 3-20 chars, letters/numbers/underscore/hyphen only', '#f66');
@@ -1272,6 +1336,10 @@ console.log(performance.now());
 		}
 		if (password !== confirmPw) {
 			setAuthStatus('passwords do not match', '#f66');
+			return;
+		}
+		if (agree && !agree.checked) {
+			setAuthStatus('you need to agree to the privacy policy and terms first!', '#f66');
 			return;
 		}
 		const altcha = getAltchaValue('signupAltcha');
@@ -1340,6 +1408,14 @@ console.log(performance.now());
 		el('authTabForgot').addEventListener('click', () => switchAuthTab('forgot'));
 
 		el('loginSubmit').addEventListener('click', handleLogin);
+		const galaxyBtn = document.createElement('button');
+		galaxyBtn.type = 'button';
+		galaxyBtn.id = 'galaxyLoginBtn';
+		galaxyBtn.className = 'small';
+		galaxyBtn.style.cssText = 'width:100%;margin-top:8px;';
+		galaxyBtn.textContent = 'log in with galaxy';
+		galaxyBtn.addEventListener('click', startGalaxyLogin);
+		el('loginSubmit').after(galaxyBtn);
 		el('signupSubmit').addEventListener('click', handleSignup);
 		el('forgotSubmit').addEventListener('click', handleForgot);
 
@@ -1384,10 +1460,48 @@ console.log(performance.now());
 		localStorage.setItem('accountsMigrationDone_v1', 'true');
 	}
 
+	function startGalaxyLogin() {
+		window.location.href =
+			'https://accounts.authsrng.xyz/api/accounts/galaxy/login?origin=' +
+			encodeURIComponent(location.origin);
+	}
+
+	async function handleGalaxyReturn() {
+		const query = new URLSearchParams(location.search);
+		const code = query.get('galaxyCode');
+		const error = query.get('galaxyError');
+		const linked = query.get('galaxyLinked');
+		if (!code && !error && !linked) return;
+
+		query.delete('galaxyCode');
+		query.delete('galaxyError');
+		query.delete('galaxyLinked');
+		const qs = query.toString();
+		history.replaceState(null, '', location.pathname + (qs ? '?' + qs : '') + location.hash);
+
+		if (error) {
+			window.showAlert('galaxy: ' + error);
+			return;
+		}
+		if (linked) {
+			openAccountInfo('connections');
+			return;
+		}
+
+		try {
+			const data = await apiCall('/galaxy/exchange', { method: 'POST', body: { code } });
+			setSession(data.token, data.uid, data.username, data.avatarUrl);
+			showSyncLoading();
+		} catch (e) {
+			window.showAlert('galaxy login failed: ' + e.message);
+		}
+	}
+
 	function init() {
 		bindAuthUI();
 		updateAccountBtn();
 		runMigration();
+		handleGalaxyReturn();
 	}
 
 	document.addEventListener('authchange', updateAccountBtn);

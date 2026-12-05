@@ -55,19 +55,23 @@ test.describe('Expeditions system lifecycle logic', () => {
 		expect(res.cooldown).toBeGreaterThan(Date.now());
 	});
 
-	// Generated code starts here on 2026-10-25T03:25:00Z:
-	test('accounts for elapsed background time when calculating recovery cooldown', async ({ page }) => {
+	test('cooldownUntil accounts for background time elapsed since completion', async ({ page }) => {
 		const res = await page.evaluate(() => {
-			// Expedition started 10 minutes ago (600,000ms), 5 minute duration (300,000ms), 2.5 min cooldown (150,000ms).
-			// Completed at t = -300,000ms. Cooldown completed at t = -150,000ms relative to Date.now().
-			const now = Date.now();
+			const duration = 300000; // 5 minutes
+			const cooldown = duration * 0.5; // 2.5 minutes (150,000 ms)
+			// Expedition started 10 minutes ago (600,000 ms ago).
+			// Finished 5 minutes ago (300,000 ms ago).
+			// Cooldown should have ended 2.5 minutes ago (150,000 ms ago).
+			const startTime = Date.now() - 600000;
+			const expectedCooldownUntil = startTime + duration + cooldown;
+
 			localStorage.setItem(
 				'expeditionData',
 				JSON.stringify({
 					active: {
 						lengthId: 'short',
-						startTime: now - 600000,
-						duration: 300000,
+						startTime,
+						duration,
 						riskMode: false,
 						lockedLuck: 1,
 					},
@@ -77,16 +81,11 @@ test.describe('Expeditions system lifecycle logic', () => {
 			globalThis.reloadExpeditionsCache?.();
 			renderExpeditions();
 			const d = JSON.parse(localStorage.getItem('expeditionData') || '{}');
-			return {
-				active: d.active,
-				cooldown: d.cooldownUntil,
-				expectedMaxCooldown: now - 150000 + 1000,
-			};
+			return { cooldownUntil: d.cooldownUntil, expectedCooldownUntil, now: Date.now() };
 		});
-		expect(res.active).toBeNull();
-		expect(res.cooldown).toBeLessThanOrEqual(res.expectedMaxCooldown);
-		expect(res.cooldown).toBeLessThan(Date.now());
+
+		expect(res.cooldownUntil).toBe(res.expectedCooldownUntil);
+		expect(res.cooldownUntil).toBeLessThan(res.now);
 	});
-	// Generated code ends here on 2026-10-25T03:25:00Z:
 });
 // Generated code ends here on 2026-03-31T00:00:00Z:

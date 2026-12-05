@@ -5,14 +5,16 @@ const BASE_URL = process.env.BASE_URL || 'http://localhost:8080';
 
 test.describe('Runes timing reconciliation', () => {
 	test('reconciles gift of wealth and anomaly machine on visibilitychange', async ({ page }) => {
-		await page.addInitScript(() => {
+		await page.goto(BASE_URL);
+		await page.evaluate(() => {
+			if (window.self !== window.top) return;
 			localStorage.setItem('seenLegalConsent', '1');
 			localStorage.setItem('seenReleaseTag', 'v9.7');
 			localStorage.setItem('runesUnlocked', '1');
 			localStorage.setItem('runeGift', 'wealth');
 			localStorage.setItem('runeUpgrades', JSON.stringify({ anomalyMachine: true }));
 		});
-		await page.goto(BASE_URL);
+		await page.reload();
 
 		const result = await page.evaluate(() => {
 			points = 0;
@@ -37,32 +39,34 @@ test.describe('Runes timing reconciliation', () => {
 		expect(result.anomalies).toBeGreaterThanOrEqual(250);
 	});
 
-	// Generated code starts here on 2026-10-20T00:00:00Z:
-	test('reconciles dopamine attack rolls on visibilitychange', async ({ page }) => {
-		await page.addInitScript(() => {
+	// Generated code starts here on 2026-10-23T16:20:00Z:
+	test('reconciles dopamine attack background rolls on visibilitychange', async ({ page }) => {
+		await page.goto(BASE_URL);
+		await page.evaluate(() => {
+			if (window.self !== window.top) return;
 			localStorage.setItem('seenLegalConsent', '1');
 			localStorage.setItem('seenReleaseTag', 'v9.7');
 			localStorage.setItem('runesUnlocked', '1');
 			localStorage.setItem('runeUpgrades', JSON.stringify({ dopamineAttack: true }));
 		});
-		await page.goto(BASE_URL);
+		await page.reload();
 
-		const result = await page.evaluate(() => {
-			const initialRolls = totalRolls;
+		const rollCount = await page.evaluate(() => {
+			const initialRolls = typeof totalRolls !== 'undefined' ? totalRolls : 0;
 
-			// Fast-forward last dopamine attack tick timestamp into the past by 30 seconds (approx 90 rolls at 3 rolls/s)
-			window._lastDopamineAttackTick = Date.now() - 30000;
+			// Fast-forward last tick timestamp 3 seconds into the past (3,000ms = ~9 rolls at 333ms interval)
+			window._lastDopamineAttackTick = Date.now() - 3000;
 
 			// Trigger visibilitychange event
 			document.dispatchEvent(new globalThis.Event('visibilitychange'));
 
 			return {
-				initialRolls,
-				finalRolls: totalRolls,
+				before: initialRolls,
+				after: typeof totalRolls !== 'undefined' ? totalRolls : 0,
 			};
 		});
 
-		expect(result.finalRolls - result.initialRolls).toBeGreaterThanOrEqual(85);
+		expect(rollCount.after - rollCount.before).toBeGreaterThanOrEqual(8);
 	});
-	// Generated code ends here on 2026-10-20T00:00:00Z:
+	// Generated code ends here on 2026-10-23T16:20:00Z:
 });

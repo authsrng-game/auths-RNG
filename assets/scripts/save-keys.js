@@ -50,6 +50,9 @@
 		'catShrineUnlocked',
 		'catShrineEquipped',
 		'catShrineToggle',
+		'dogShrineUnlocked',
+		'dogShrineEquipped',
+		'dogShrineToggle',
 		'mutationTrust',
 		'mutationTrustOwned',
 		'mutationTrustActive',
@@ -59,9 +62,11 @@
 		'notifications',
 		'themeEditorPresets',
 		'themeEditorActive',
+		'userSettings',
 		'startAnimConfig',
 		'_plush_v3',
 		'infoTipsRead',
+		'lategameData',
 	];
 	const PREFIXES = ['voidUnlock_', 'cosmeticUnlock_'];
 	const VOLATILE = new Set([

@@ -6,6 +6,12 @@ Thank you for your interest in contributing to **auth's RNG**! Please follow the
 
 Contributing to auth's RNG is pretty simple! Whether you're fixing a bug, improving the UI, balancing the game, or adding a small feature, contributions are welcome.
 
+auth's RNG is built in casual HTML, CSS, and Javascript. Some Typescript is used but usually only for rarely utilized utility scripts, and it's slowly (albeit slowly) used spread across the repository.
+
+Don't know what to fix? Search the repository for "TODO" or "FIXME" comments, or look through the issue tracker!
+
+![xkcd Git Commit](https://imgs.xkcd.com/comics/git_commit.png)
+
 ### 1. Fork the repository
 
 Click the **Fork** button in the top-right of the GitHub repository page to create your own copy of auth's RNG.
@@ -94,7 +100,7 @@ In your PR description, explain:
 Before submitting a PR, please keep these in mind:
 
 - **Explain your changes clearly.** Give context about what changed and why.
-- **Test and lint your changes.** Run `pnpm lint` (or `pnpm exec eslint .` and `pnpm exec stylelint "**/*.css"`) to check for lint errors. To run tests, ensure Playwright Chromium is installed (`pnpm exec playwright install chromium --with-deps`), serve the repo locally on port 8080 (`python3 -m http.server 8080`), and run all Playwright test suites with `pnpm test` (or target individual suites like `pnpm exec playwright test tests/smoke.spec.js --project=chromium`). You can also just play the game normally.
+- **Test and lint your changes.** Run `pnpm lint` (or `pnpm exec eslint .` and `pnpm exec stylelint "**/*.css"`) to check for lint errors and `pnpm exec tsc --noEmit` to verify TypeScript types. To run tests, ensure Playwright Chromium is installed (`pnpm exec playwright install chromium --with-deps`), serve the repo locally on port 8080 (`python3 -m http.server 8080`), and run all Playwright test suites with `pnpm test` (or target individual suites like `pnpm exec playwright test tests/features/security.spec.js --project=chromium`). You can also just play the game normally.
 - **Keep commits focused.** Avoid mixing unrelated changes together.
 - **Follow the existing code style.** Match the project's formatting, naming conventions, and structure.
 - **Avoid changing unrelated files.** Only modify files needed for your change.

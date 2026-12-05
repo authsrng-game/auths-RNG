@@ -79,6 +79,15 @@
 		return (4294967296 * (2097151 & h2) + (h1 >>> 0)).toString(36);
 	}
 
+	// Generated code starts here on 2026-04-03T00:00:00Z:
+	/**
+	 * Computes a deterministic cyrb53 hash over sorted save state fields.
+	 *
+	 * @param {Record<string, string>} fields - Key-value map of save state keys to raw string values.
+	 * @param {boolean} meaningfulOnly - When true, volatile keys (`totalPlaytime`, `activePotions`, etc.)
+	 *   are excluded to prevent high-frequency background ticks from triggering cloud push traffic.
+	 * @returns {string} Base-36 hash string representing the serialized save state snapshot.
+	 */
 	function hashFields(fields, meaningfulOnly) {
 		let acc = '';
 		Object.keys(fields)
@@ -89,6 +98,7 @@
 			});
 		return cyrb53(acc);
 	}
+	// Generated code ends here on 2026-04-03T00:00:00Z:
 
 	function snapshot() {
 		const all = Keys.collect();
@@ -825,6 +835,8 @@
 
 	function lockOverlay(taken) {
 		if (!document.body) return;
+		const existing = document.getElementById('syncLockOverlay');
+		if (existing) existing.remove();
 		const box = h('div', { style: 'max-width:340px;text-align:center;line-height:1.6;' }, [
 			h('div', {
 				style: 'font-size:1.1em;margin-bottom:8px;',
@@ -838,9 +850,20 @@
 		]);
 		const b = h('button', { textContent: taken ? 'reload this tab' : 'use this tab instead' });
 		b.addEventListener('click', async () => {
-			if (!taken && navigator.locks) {
-				navigator.locks.request(LOCK_NAME, { steal: true }, () => new Promise(() => {}));
-				await new Promise((r) => setTimeout(r, 400));
+			b.disabled = true;
+			if (!taken && navigator.locks && navigator.locks.request) {
+				try {
+					await navigator.locks.request(LOCK_NAME, { steal: true }, async () => {
+						await new Promise((r) => setTimeout(r, 400));
+					});
+				} catch (err) {
+					if (
+						!err ||
+						(err.name !== 'AbortError' && !String(err.message || '').includes('stolen'))
+					) {
+						console.warn('[sync] lock steal error:', err);
+					}
+				}
 			} else if (!taken) {
 				try {
 					origSet.call(LS, LEASE_KEY, JSON.stringify({ id: tabId, ts: Date.now() }));
@@ -895,7 +918,11 @@
 				return new Promise(() => {});
 			})
 			.catch((e) => {
-				if (!decided && e && e.name === 'AbortError') onLockLost(true);
+				if (e && (e.name === 'AbortError' || String(e.message || '').includes('stolen'))) {
+					onLockLost(true);
+					return;
+				}
+				console.warn('[sync] lock acquire error:', e);
 			});
 	}
 
@@ -931,6 +958,14 @@
 		await maybePush('flush', { immediate: true });
 	}
 
+	// Generated code starts here on 2026-10-13T18:00:00Z:
+	/**
+	 * Replaces current local save state with an imported save bundle, sets the
+	 * `import` pending reason tag, and flushes changes to cloud sync if authenticated.
+	 *
+	 * @param {Record<string, string>} bundle - Key-value map of save keys to raw string values.
+	 */
+	// Generated code ends here on 2026-10-13T18:00:00Z:
 	async function importBundle(bundle) {
 		Object.keys(Keys.collect()).forEach((k) => origRemove.call(LS, k));
 		Object.keys(bundle).forEach((k) => {
@@ -941,7 +976,11 @@
 			saveMeta();
 			try {
 				await flush();
-			} catch (_) {}
+			} catch (e) {
+				// Generated code starts here on 2026-03-31T12:00:00Z:
+				console.warn('[sync] import save flush failed:', e);
+				// Generated code ends here on 2026-03-31T12:00:00Z:
+			}
 		}
 	}
 
@@ -951,6 +990,18 @@
 		saveMeta();
 	}
 
+	// Generated code starts here on 2026-04-03T12:00:00Z:
+	/**
+	 * Restores a historic save state entry by ID from the cloud sync backup service.
+	 *
+	 * Requires an initialized sync session (`meta` exists) so that `baseRev` can be passed to the backend
+	 * to prevent overwriting concurrent cloud updates. Upon successful restoration, the page is reloaded
+	 * via `reloadAfterApply` to re-initialize in-memory game state cleanly from the newly written `localStorage` fields.
+	 *
+	 * @param {string} id - Unique historic restore point identifier.
+	 * @returns {Promise<{ok: boolean, error?: string}>} Object indicating restoration outcome or error description.
+	 */
+	// Generated code ends here on 2026-04-03T12:00:00Z:
 	async function restoreFromHistory(id) {
 		if (!meta) return { ok: false, error: 'not synced yet' };
 		const r = await api('POST', '/restore', { id, baseRev: meta.baseRev });
@@ -960,11 +1011,30 @@
 			return { ok: true };
 		}
 		if (r.status === 409) await onStale({ ...r.data, code: 'conflict' });
+		console.warn('[sync] restore from history failed:', r.data.error || 'restore failed', {
+			id,
+			status: r.status,
+		});
 		return { ok: false, error: r.data.error || 'restore failed' };
 	}
 
+	// Generated code starts here on 2026-04-03T12:00:00Z:
+	/**
+	 * Fetches available historic cloud save restore points for the authenticated user.
+	 *
+	 * Queries the backup service for automatic, pre-overwrite, and peak progress restore snapshots.
+	 * Returns `null` if the user is unauthenticated or if network/server errors occur.
+	 *
+	 * @returns {Promise<Array<Object>|null>} List of restore point metadata objects, or `null` on failure.
+	 */
+	// Generated code ends here on 2026-04-03T12:00:00Z:
 	async function listHistory() {
 		const r = await api('GET', '/history');
+		if (r.status !== 200) {
+			console.warn('[sync] failed to list restore history:', r.data?.error || 'request failed', {
+				status: r.status,
+			});
+		}
 		return r.status === 200 ? r.data.entries : null;
 	}
 

@@ -9,6 +9,7 @@
 [![CI](https://img.shields.io/github/actions/workflow/status/authsrng-game/auths-RNG/autofix.yml?branch=nightly&label=autofix&color=5BCEFA)](https://github.com/authsrng-game/auths-RNG/actions/workflows/autofix.yml)
 ![Status](https://img.shields.io/badge/status-actively%20developed-5BCEFA)
 [![OpenSSF Best Practices](https://www.bestpractices.dev/projects/15178/badge)](https://www.bestpractices.dev/projects/15178)
+[![auth's RNG status page](https://badge.uptimerobot.com/psp/b6fed5395dfdda5e96981523fe63c243.svg?style=logo&theme=dark)](https://stats.uptimerobot.com/TAmAzlTA1g?utm_source=status_badge&utm_medium=referral)
 
 <!-- RELEASE-NOTES:START -->
 <!-- RELEASE-NOTES:END -->
@@ -43,6 +44,7 @@ Join us at our Discord server and/or IRC channel at #authsrng!
 | Nightly | https://nightly.authsrng.xyz | Bleeding edge dev branch, updated on every commit (the name is just a vibe, it doesn't actually build nightly sadly). |
 | Native | https://native.authsrng.xyz | Maintained separately as the website client for the mobile apps. Built for speed and privacy, plus more addicting features. |
 | Nosave | https://nosave.authsrng.xyz | Maintained separately as well, does not save game data at all, used for tournaments and events. |
+| Free | https://free.authsrng.xyz | Temporary branch used as the Galaxy version of auth's RNG with copyright-free music used. Once auth's RNG does not use copyrighted material, this will be irrelevant. |
 
 ---
 

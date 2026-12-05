@@ -130,7 +130,7 @@
 				achievementBg: '#1f1500',
 				achievementBorder: '#7a5500',
 			},
-			settings: { radius: 0, borderWidth: 1, textSize: 15, font: 'mono' },
+			settings: { radius: 0, borderWidth: 1, textSize: 15, font: 'default' },
 		},
 		{
 			name: 'ice',
@@ -266,6 +266,7 @@
 			glowSize: 300,
 			glowOpacity: 20,
 			glowSpeed: 20,
+			cutsceneMode: 'first',
 			startAnim: {
 				enabled: true,
 				preset: 'default',
@@ -558,7 +559,8 @@
 			return el(id) ? el(id).value : '';
 		}
 		function intVal(id, def) {
-			return el(id) ? parseInt(el(id).value, 10) || def : def;
+			const n = el(id) ? Number.parseFloat(el(id).value) : NaN;
+			return Number.isFinite(n) ? Math.trunc(n) : def;
 		}
 		function checked(id) {
 			return el(id) ? el(id).checked : false;
@@ -752,7 +754,7 @@
 			el('te-textSize').value = s.textSize ?? 16;
 			el('te-textSizeVal').textContent = s.textSize ?? 16;
 		}
-		if (el('te-font')) el('te-font').value = s.font || 'default';
+		if (el('te-font')) el('te-font').value = !s.font || s.font === 'mono' ? 'default' : s.font;
 		if (el('te-inventoryStyle')) el('te-inventoryStyle').value = s.inventoryStyle || 'compact';
 		if (el('te-spinnerStyle')) el('te-spinnerStyle').value = s.spinnerStyle || 'slot';
 		if (el('te-rollBtnSize')) el('te-rollBtnSize').value = s.rollBtnSize || 'normal';
@@ -959,6 +961,33 @@
 
 		syncRadiusIndependentUI();
 		updateContrastBadges();
+	}
+
+	function applyPresetToEditor(preset) {
+		const isBuiltIn = BUILT_IN_PRESETS.some((p) => p.name === preset.name);
+		if (!isBuiltIn) {
+			writeEditor(preset);
+			return;
+		}
+		const cur = readEditor();
+		const r = preset.settings.radius;
+		writeEditor({
+			vars: { ...cur.vars, ...preset.vars },
+			settings: {
+				...cur.settings,
+				...preset.settings,
+				radiusIndependent: false,
+				buttonRadius: r,
+				rollBtnRadius: r,
+				bgType: 'color',
+				colorMode: {
+					bgColor: 'solid',
+					panelBg: 'solid',
+					buttonBg: 'solid',
+					achievementBg: 'solid',
+				},
+			},
+		});
 	}
 
 	function resolveColorVar(key, vars, settings) {
@@ -1267,24 +1296,18 @@
 			glowSpeed: s.glowSpeed,
 		};
 	}
-
 	function applyAndSave(editorData, presetName) {
 		const v = editorData.vars;
 		const s = editorData.settings;
 
-		applyCSSVars(v, s.borderWidth, s);
-
-		const patch = buildSettingsPatch(editorData);
-		if (window.applySettings) {
-			window.applySettings(patch);
-		}
-
+		const json = JSON.stringify({ name: presetName || 'custom', editorData });
+		let saved = false;
 		try {
-			localStorage.setItem(
-				ACTIVE_KEY,
-				JSON.stringify({ name: presetName || 'custom', editorData })
-			);
-		} catch (_) {}
+			localStorage.setItem(ACTIVE_KEY, json);
+			saved = localStorage.getItem(ACTIVE_KEY) === json;
+		} catch (e) {
+			console.error('[theme] failed to save theme:', e);
+		}
 
 		if (editorData.settings.startAnim) {
 			try {
@@ -1292,10 +1315,19 @@
 			} catch (_) {}
 		}
 
+		applyCSSVars(v, s.borderWidth, s);
+
+		const patch = buildSettingsPatch(editorData);
+		if (window.applySettings) {
+			window.applySettings(patch).catch((e) => console.error('[theme] applySettings failed:', e));
+		}
+
 		const label = el('activeThemeName');
 		if (label) label.textContent = 'current: ' + (presetName || 'custom');
 		const edLabel = el('themeEditorActiveLabel');
 		if (edLabel) edLabel.textContent = presetName || 'custom';
+
+		return saved;
 	}
 
 	function syncStartAnimUI() {
@@ -1695,14 +1727,14 @@
 			const btn = document.createElement('button');
 			btn.textContent = preset.name;
 			btn.addEventListener('click', () => {
-				writeEditor(preset);
+				applyPresetToEditor(preset);
 				livePreview();
 				resetUndoStack();
 			});
 
 			if (!isBuiltIn) {
 				const del = document.createElement('button');
-				del.textContent = '✕';
+				del.textContent = 'x';
 				del.title = 'delete preset';
 				del.addEventListener('click', (e) => {
 					e.stopPropagation();
@@ -1793,18 +1825,27 @@
 			document.body.style.overflow = '';
 		}
 
-		closeBtn.addEventListener('click', closeEditor);
-
-		discardBtn.addEventListener('click', () => {
+		function revertEditor() {
 			if (snapshotBeforeOpen) {
 				document.documentElement.setAttribute('style', snapshotBeforeOpen.style);
 				document.body.setAttribute('style', snapshotBeforeOpen.bodyStyle);
+			}
+			let activeData = null;
+			try {
+				activeData = JSON.parse(localStorage.getItem(ACTIVE_KEY) || 'null');
+			} catch (_) {}
+			if (activeData && activeData.editorData) {
+				const d = activeData.editorData;
+				applyCSSVars(d.vars, d.settings.borderWidth, d.settings);
 			}
 			if (window.applySettings && window.savedSettings) {
 				window.applySettings(window.savedSettings);
 			}
 			closeEditor();
-		});
+		}
+
+		closeBtn.addEventListener('click', revertEditor);
+		discardBtn.addEventListener('click', revertEditor);
 
 		if (undoBtn) {
 			undoBtn.addEventListener('click', () => {
@@ -1823,8 +1864,13 @@
 
 		applyBtn.addEventListener('click', () => {
 			const d = readEditor();
-			applyAndSave(d, null);
+			const ok = applyAndSave(d, null);
 			closeEditor();
+			if (!ok) {
+				window.showAlert(
+					'theme applied but could not be saved. storage may be full, or another tab owns saving! uh oh...'
+				);
+			}
 		});
 
 		savePresetBtn.addEventListener('click', async () => {

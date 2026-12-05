@@ -9,32 +9,29 @@
 
 	const TRUST_KEY = 'mutationTrust';
 
-	document.addEventListener('click', (e) => {
-		const dot = e.target.closest('.page-dot[data-page="3"]');
-		const next = e.target.closest('#nextPage');
-		const prev = e.target.closest('#prevPage');
-		if (dot) {
-			setTimeout(renderMutations, 50);
-			return;
-		}
-		if (next || prev) {
-			setTimeout(() => {
-				if (document.querySelector('.page-dot[data-page="3"]')?.classList.contains('active'))
-					renderMutations();
-			}, 80);
-		}
-	});
+	const mutationsDot = document.querySelector('.page-dot[data-page="5"]');
+	if (mutationsDot) {
+		new MutationObserver(() => {
+			if (mutationsDot.classList.contains('active')) renderMutations();
+		}).observe(mutationsDot, { attributes: true, attributeFilter: ['class'] });
+		if (mutationsDot.classList.contains('active')) renderMutations();
+	}
 
 	function getTrust() {
 		const raw = localStorage.getItem(TRUST_KEY);
 		if (raw !== null && (raw.trim().startsWith('[') || raw.trim().startsWith('{'))) {
+			// Generated code starts here on 2026-11-06T10:14:48Z:
 			try {
 				const parsed = JSON.parse(raw);
 				if (Array.isArray(parsed)) {
 					loadHistory();
+					localStorage.removeItem(TRUST_KEY);
 					return 0;
 				}
-			} catch {}
+			} catch (e) {
+				console.warn('[mutations] failed to parse legacy mutation trust:', e);
+			}
+			// Generated code ends here on 2026-11-06T10:14:48Z:
 		}
 		const val = parseInt(raw || '0', 10);
 		return Number.isNaN(val) ? 0 : val;
@@ -67,25 +64,32 @@
 
 	function loadHistory() {
 		try {
+			const legacy = localStorage.getItem('mutationTrust');
+			if (legacy !== null && (legacy.trim().startsWith('[') || legacy.trim().startsWith('{'))) {
+				try {
+					const parsed = JSON.parse(legacy);
+					if (Array.isArray(parsed)) {
+						if (!localStorage.getItem(MUTATION_HISTORY_KEY)) {
+							saveHistory(parsed);
+						}
+						localStorage.removeItem('mutationTrust');
+						return parsed;
+					}
+				} catch (e) {
+					console.warn('[mutations] failed to parse legacy mutation trust:', e);
+				}
+			}
 			const current = localStorage.getItem(MUTATION_HISTORY_KEY);
 			if (current !== null) {
 				return JSON.parse(current);
 			}
-			// Generated code starts here on 2026-10-24T00:00:00Z:
-			const legacy = localStorage.getItem('mutationTrust');
-			if (legacy !== null) {
-				const parsed = JSON.parse(legacy);
-				if (Array.isArray(parsed)) {
-					saveHistory(parsed);
-					localStorage.removeItem('mutationTrust');
-					return parsed;
-				}
-			}
-			// Generated code ends here on 2026-10-24T00:00:00Z:
 			return [];
-		} catch {
+			// Generated code starts here on 2026-11-06T10:14:48Z:
+		} catch (e) {
+			console.warn('[mutations] failed to parse mutation history:', e);
 			return [];
 		}
+		// Generated code ends here on 2026-11-06T10:14:48Z:
 	}
 	function saveHistory(h) {
 		try {
@@ -176,7 +180,7 @@
 	}
 
 	function rng() {
-		return typeof Beacon !== 'undefined' ? Beacon.float() : Math.random();
+		return typeof Plush !== 'undefined' ? Plush.float() : Math.random();
 	}
 
 	function mutate(nameA, nameB) {
@@ -250,7 +254,7 @@
 
 		const options = invRarities
 			.map((r) => {
-				const d = Math.round(1 / r.chance);
+				const d = Plush.denomOf(r);
 				return `<option value="${escHtml(r.name)}">${escHtml(r.name)} (1/${d.toLocaleString()})</option>`;
 			})
 			.join('');
@@ -379,7 +383,7 @@
 			onDone();
 		}
 
-		const denom = Math.round(1 / result.chance);
+		const denom = Plush.denomOf(result);
 		const sign = trustDelta >= 0 ? '+' : '';
 		const resultEl = document.getElementById('mutationResult');
 		if (resultEl) {

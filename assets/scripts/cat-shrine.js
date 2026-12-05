@@ -71,6 +71,11 @@
 		return `https://cataas.com/cat/${data.id}`;
 	}
 
+	/**
+	 * Re-renders the saved cats grid and updates the counter display.
+	 * Invokes `goToPage` when active on page index 9 to force recalculating `.page-container`
+	 * scroll height after DOM nodes are added or removed dynamically.
+	 */
 	async function refreshGrid() {
 		const cats = await getAllCats();
 		renderGrid(cats);
@@ -198,7 +203,11 @@
 
 	async function summonCat() {
 		const btn = document.getElementById('catShrineSummonBtn');
-		if (btn) btn.disabled = true;
+		const origText = btn ? btn.textContent : '';
+		if (btn) {
+			btn.disabled = true;
+			btn.textContent = 'summoning…';
+		}
 		try {
 			const url = await fetchNewCat();
 			await addCat(url);
@@ -209,7 +218,10 @@
 			// Generated code ends here on 2026-03-31T23:00:00Z:
 			window.showAlert('the shrine failed to summon a cat.. try again?');
 		} finally {
-			if (btn) btn.disabled = false;
+			if (btn) {
+				btn.disabled = false;
+				btn.textContent = origText || 'summon a cat';
+			}
 		}
 	}
 
@@ -224,6 +236,22 @@
 		return localStorage.getItem('catShrineToggle') !== '0';
 	}
 
+	function setShrineEnabled(on) {
+		const toggle = document.getElementById('catShrineEnabled');
+		if (toggle) toggle.checked = on;
+		localStorage.setItem('catShrineToggle', on ? '1' : '0');
+		document.body.classList.toggle('cat-shrine-off', !on);
+		if (on) {
+			const equipped = localStorage.getItem(EQUIP_KEY);
+			if (equipped) equipCat(equipped);
+		} else {
+			const pin = document.getElementById('catShrinePin');
+			if (pin) pin.style.display = 'none';
+		}
+	}
+
+	window.catShrineSetEnabled = setShrineEnabled;
+
 	function bindShrineToggle() {
 		const toggle = document.getElementById('catShrineEnabled');
 		if (!toggle) return;
@@ -231,14 +259,8 @@
 		toggle.checked = on;
 		document.body.classList.toggle('cat-shrine-off', !on);
 		toggle.addEventListener('change', () => {
-			localStorage.setItem('catShrineToggle', toggle.checked ? '1' : '0');
-			document.body.classList.toggle('cat-shrine-off', !toggle.checked);
-			const equipped = localStorage.getItem(EQUIP_KEY);
-			if (toggle.checked && equipped) equipCat(equipped);
-			if (!toggle.checked) {
-				const pin = document.getElementById('catShrinePin');
-				if (pin) pin.style.display = 'none';
-			}
+			setShrineEnabled(toggle.checked);
+			if (toggle.checked && window.dogShrineSetEnabled) window.dogShrineSetEnabled(false);
 		});
 	}
 

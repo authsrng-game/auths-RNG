@@ -22,9 +22,12 @@
 	let fpsRaf = null;
 	let visibilitySeasonListenerAdded = false;
 
-	// Discord-style pending changes
+	let settingsReady;
+	const settingsReadyPromise = new Promise((r) => {
+		settingsReady = r;
+	});
+
 	let savedSettings = {};
-	let hasPendingChanges = false;
 
 	// Music guard::::: THE fix for the tidal wave bug. This was the reason why my ears genuinely ached after when I discovered the bug. Phenomenal. fuck
 	// We only ever start/change audio when the key actually changes.
@@ -251,45 +254,6 @@
 		}
 		localStorage.removeItem('customMusic');
 		console.log('[music] migration complete, localStorage entry removed');
-	}
-
-	// -- Pending bar --------------------------------------------------------
-	function createPendingBar() {
-		if (el('settingsPendingBar')) return;
-		const bar = document.createElement('div');
-		bar.id = 'settingsPendingBar';
-		bar.innerHTML = `
-      <span class="pending-label">careful - unsaved changes</span>
-      <div class="pending-bar-actions">
-        <button id="settingsDiscardBtn" class="small">reset</button>
-        <button id="settingsSaveBtn" class="small">save changes</button>
-      </div>
-    `;
-		document.body.appendChild(bar);
-		el('settingsSaveBtn').addEventListener('click', () => saveChanges().catch(console.error));
-		el('settingsDiscardBtn').addEventListener('click', discardChanges);
-	}
-
-	function showPendingBar() {
-		const bar = el('settingsPendingBar');
-		if (bar) {
-			bar.classList.add('show');
-			hasPendingChanges = true;
-		}
-	}
-
-	function hidePendingBar() {
-		const bar = el('settingsPendingBar');
-		if (bar) {
-			bar.classList.remove('show');
-			hasPendingChanges = false;
-		}
-	}
-
-	function discardChanges() {
-		applyVisuals(savedSettings);
-		syncUIToSettings(savedSettings);
-		hidePendingBar();
 	}
 
 	// -- Background pattern ------------------------------------------------
@@ -544,12 +508,17 @@
 		}
 
 		// -- Tabs --------------------------------------------------------------
-		document.querySelectorAll('.dev-tabs .dev-tab').forEach((btn) => {
+		document.querySelectorAll('#devOverlayPanel .dev-tab').forEach((btn) => {
 			btn.addEventListener('click', () => {
-				document.querySelectorAll('.dev-tabs .dev-tab').forEach((b) => b.classList.remove('active'));
-				document.querySelectorAll('.dev-tabs .dev-tab-content').forEach((c) => (c.style.display = 'none'));
+				document
+					.querySelectorAll('#devOverlayPanel .dev-tab')
+					.forEach((b) => b.classList.remove('active'));
+				document
+					.querySelectorAll('#devOverlayPanel .dev-tab-content')
+					.forEach((c) => (c.style.display = 'none'));
 				btn.classList.add('active');
-				document.getElementById('dct-' + btn.dataset.tab).style.display = 'block';
+				const content = document.getElementById('dct-' + btn.dataset.tab);
+				if (content) content.style.display = 'block';
 				if (btn.dataset.tab === 'storage') renderStorage();
 				if (btn.dataset.tab === 'perf') {
 					startPerfTab();
@@ -1395,8 +1364,12 @@
 	let _musicApplyToken = 0;
 
 	async function applyMusic(settings) {
-		const musicKey = settings.muted ? '__muted__' : settings.music || 'default';
-		const tier = musicKey === 'default' ? getDefaultTierTrack() : null;
+		window.muteAll = !!settings.muteAll;
+
+		const tier = getDefaultTierTrack();
+
+		const silent = !!(settings.muted || settings.muteAll);
+		const musicKey = silent ? '__muted__' : settings.music || 'default';
 		const newKey = musicKey === 'default' ? `default:${tier.file}` : musicKey;
 
 		if (newKey === _activeMusicKey) return;
@@ -1530,9 +1503,12 @@
 				serif: 'serif',
 				mono: 'monospace',
 				dyslexic: 'OpenDyslexic, monospace',
-				default: 'monospace',
 			};
-			document.body.style.fontFamily = fontMap[settings.font] || 'monospace';
+			if (fontMap[settings.font]) {
+				document.body.style.fontFamily = fontMap[settings.font];
+			} else {
+				document.body.style.removeProperty('font-family');
+			}
 		}
 
 		if (settings.textSize) {
@@ -1543,7 +1519,9 @@
 			document.documentElement.style.setProperty('--accent-color', settings.accentColor);
 		}
 
-		if (settings.bgPattern !== undefined) applyBackgroundPattern(settings.bgPattern);
+		if (settings.bgPattern !== undefined && (settings.bgType || 'color') === 'color') {
+			applyBackgroundPattern(settings.bgPattern);
+		}
 		applyGlowBlobs(settings);
 		if (settings.season !== undefined)
 			startSeasonalParticles(settings.season, settings.particleDensity || 'medium');
@@ -1553,11 +1531,17 @@
 		window.spinnerStyleSetting = settings.spinnerStyle || 'slot';
 		window.confettiThreshold = settings.confettiThreshold || 0;
 		window.cutsceneThreshold = settings.cutsceneThreshold || 0;
+		window.cutsceneMode = settings.cutsceneMode || 'first';
 		window.rawNumbers = !!settings.rawNumbers;
 		window.rollSoundSetting = settings.rollSound || 'none';
 		window.rareThreshold = settings.rareThreshold ?? 1000;
 		window.autoSellThreshold = settings.autoSellThreshold || 0;
-		window.cutsceneThreshold = settings.cutsceneThreshold || 0;
+		if (window.NavSystem) window.NavSystem.apply(settings.navStyle, settings.navConfig);
+
+		window.muteAll = !!settings.muteAll;
+		window.luckCap = settings.luckCap || 0;
+		if (window.setBuffsPaused) window.setBuffsPaused(!!settings.pauseBuffs);
+		if (window.applyStarmapLuck) window.applyStarmapLuck();
 
 		const luckBreak = el('luckBreakdown');
 		if (luckBreak) luckBreak.style.display = settings.hideLuckBreakdown ? 'none' : '';
@@ -1577,45 +1561,81 @@
 			rollBtn.style.padding = sizeMap[settings.rollBtnSize || 'normal'];
 		}
 
-		if (settings.bgPattern !== undefined) applyBackgroundPattern(settings.bgPattern);
-		if (settings.season !== undefined)
-			startSeasonalParticles(settings.season, settings.particleDensity || 'medium');
-
 		startDevOverlay(settings);
 
 		if (window.refreshAllDisplays) window.refreshAllDisplays();
 	}
 
-	// -- syncUIToSettings --------------------------------------------------
+	function updateCutsceneRow() {
+		const modeEl = el('cutsceneMode');
+		const thresholdEl = el('cutsceneThreshold');
+		if (!modeEl || !thresholdEl) return;
+		const mode = modeEl.value;
+		const threshold = readNum('cutsceneThreshold', 0);
+		const row = thresholdEl.closest('.setting-row');
+		if (row) row.style.opacity = mode === 'off' ? '0.35' : '';
+		thresholdEl.disabled = mode === 'off';
+		const summary = el('cutsceneSummary');
+		if (!summary) return;
+		if (mode === 'off') {
+			summary.textContent = 'cutscenes are off';
+			return;
+		}
+		const when = mode === 'first' ? 'the first time you roll a rarity' : 'every time';
+		const which =
+			threshold > 0 ? `1/${threshold.toLocaleString()} and rarer` : 'every rarity that has one';
+		summary.textContent = `plays ${when}, for ${which}`;
+	}
+
 	function syncUIToSettings(settings) {
 		if (el('musicSelect')) el('musicSelect').value = settings.music || 'default';
 		if (el('muteMusic')) el('muteMusic').checked = !!settings.muted;
+		if (el('muteAll')) el('muteAll').checked = !!settings.muteAll;
+		if (el('pauseBuffs')) el('pauseBuffs').checked = !!settings.pauseBuffs;
 		if (el('devOverlay')) el('devOverlay').checked = !!settings.dev;
 		if (el('legacyMode')) el('legacyMode').checked = !!settings.legacyMode;
 		if (el('rawNumbers')) el('rawNumbers').checked = !!settings.rawNumbers;
 		if (el('rollSound')) el('rollSound').value = settings.rollSound || 'none';
-		if (el('rareThreshold')) el('rareThreshold').value = settings.rareThreshold || 1000;
+		if (el('rareThreshold')) el('rareThreshold').value = settings.rareThreshold ?? 1000;
 		if (el('autoSellThreshold')) el('autoSellThreshold').value = settings.autoSellThreshold || 0;
+		if (el('cutsceneThreshold')) el('cutsceneThreshold').value = settings.cutsceneThreshold || 0;
+		if (el('cutsceneMode')) el('cutsceneMode').value = settings.cutsceneMode || 'first';
+		if (el('luckCap')) el('luckCap').value = settings.luckCap || 0;
+		updateCutsceneRow();
 	}
-	// blah!
 
-	// -- getCurrentSettings ------------------------------------------------
+	function readNum(id, def) {
+		const n = Number.parseFloat((el(id) || {}).value);
+		return Number.isFinite(n) && n >= 0 ? Math.trunc(n) : def;
+	}
+
 	function getCurrentSettings() {
 		return {
 			music: (el('musicSelect') || {}).value || 'default',
 			muted: !!(el('muteMusic') || {}).checked,
+			muteAll: !!(el('muteAll') || {}).checked,
+			pauseBuffs: !!(el('pauseBuffs') || {}).checked,
 			dev: !!(el('devOverlay') || {}).checked,
 			legacyMode: !!(el('legacyMode') || {}).checked,
 			rawNumbers: !!(el('rawNumbers') || {}).checked,
 			rollSound: (el('rollSound') || {}).value || 'none',
-			rareThreshold: parseInt((el('rareThreshold') || {}).value || 1000, 10),
-			autoSellThreshold: parseInt((el('autoSellThreshold') || {}).value || 0, 10),
+			rareThreshold: readNum('rareThreshold', 1000),
+			autoSellThreshold: readNum('autoSellThreshold', 0),
+			cutsceneThreshold: readNum('cutsceneThreshold', 0),
+			cutsceneMode: (el('cutsceneMode') || {}).value || 'first',
+			luckCap: readNum('luckCap', 0),
 		};
 	}
-
 	function onChange() {
-		applyVisuals({ ...savedSettings, ...getCurrentSettings() });
-		showPendingBar();
+		const current = { ...savedSettings, ...getCurrentSettings() };
+		savedSettings = current;
+		try {
+			localStorage.setItem('userSettings', JSON.stringify(current));
+		} catch (_) {}
+		if (typeof window.invalidateUserSettingsCache === 'function')
+			window.invalidateUserSettingsCache();
+		applyVisuals(current);
+		updateCutsceneRow();
 	}
 
 	async function onMusicChange() {
@@ -1625,38 +1645,40 @@
 		try {
 			localStorage.setItem('userSettings', JSON.stringify(current));
 		} catch (_) {}
+		if (typeof window.invalidateUserSettingsCache === 'function')
+			window.invalidateUserSettingsCache();
 	}
 
-	async function saveChanges() {
+	async function onPauseChange() {
 		const current = { ...savedSettings, ...getCurrentSettings() };
-		applyVisuals(current);
-		await applyMusic(current);
-		syncUIToSettings(current);
 		savedSettings = current;
 		try {
 			localStorage.setItem('userSettings', JSON.stringify(current));
 		} catch (_) {}
-		hidePendingBar();
+		if (typeof window.invalidateUserSettingsCache === 'function')
+			window.invalidateUserSettingsCache();
+		if (window.setBuffsPaused) window.setBuffsPaused(!!current.pauseBuffs);
 	}
 
 	// -- Event binding -----------------------------------------------------
 	function bindSettings() {
-		const ids = ['legacyMode', 'rawNumbers', 'devOverlay'];
-		ids.forEach((id) => {
+		['legacyMode', 'rawNumbers', 'devOverlay', 'cutsceneMode'].forEach((id) => {
 			const n = el(id);
 			if (n) n.addEventListener('change', onChange);
 		});
 
-		const muteMusicEl = el('muteMusic');
-		if (muteMusicEl) muteMusicEl.addEventListener('change', onMusicChange);
+		['muteMusic', 'muteAll', 'musicSelect'].forEach((id) => {
+			const n = el(id);
+			if (n) n.addEventListener('change', onMusicChange);
+		});
 
-		const musicSelectEl = el('musicSelect');
-		if (musicSelectEl) musicSelectEl.addEventListener('change', onMusicChange);
+		const pauseEl = el('pauseBuffs');
+		if (pauseEl) pauseEl.addEventListener('change', onPauseChange);
 
 		const rollSoundEl = el('rollSound');
 		if (rollSoundEl) rollSoundEl.addEventListener('change', onChange);
 
-		['rareThreshold', 'autoSellThreshold'].forEach((id) => {
+		['rareThreshold', 'autoSellThreshold', 'cutsceneThreshold', 'luckCap'].forEach((id) => {
 			const n = el(id);
 			if (n) n.addEventListener('input', onChange);
 		});
@@ -2141,6 +2163,8 @@
 					}
 					if (result.bundle.userSettings)
 						localStorage.setItem('userSettings', result.bundle.userSettings);
+					if (typeof window.invalidateUserSettingsCache === 'function')
+						window.invalidateUserSettingsCache();
 					try {
 						const s = JSON.parse(result.bundle.userSettings);
 						applyVisuals(s);
@@ -2227,7 +2251,6 @@
 	// -- Init --------------------------------------------------------------
 	async function init() {
 		console.log('[settings] initializing...');
-		createPendingBar();
 		bindCustomMusicUpload();
 		bindCustomSoundUploads();
 		refreshCustomSoundLabels();
@@ -2276,6 +2299,9 @@
 			autoSellThreshold: 0,
 			cutsceneThreshold: 0,
 			rawNumbers: false,
+			muteAll: false,
+			pauseBuffs: false,
+			luckCap: 0,
 		};
 
 		savedSettings = { ...defaults, ...loaded };
@@ -2286,10 +2312,15 @@
 		console.log('[settings] initialized.');
 	}
 
+	const startInit = () =>
+		init()
+			.catch((e) => console.error('[settings] init failed:', e))
+			.finally(settingsReady);
+
 	if (document.readyState === 'loading') {
-		document.addEventListener('DOMContentLoaded', init);
+		document.addEventListener('DOMContentLoaded', startInit);
 	} else {
-		init();
+		startInit();
 	}
 
 	Object.defineProperty(window, 'savedSettings', {
@@ -2298,13 +2329,16 @@
 
 	// Expose globals
 	window.applySettings = async function (settings) {
+		await settingsReadyPromise;
 		savedSettings = { ...savedSettings, ...settings };
-		applyVisuals(savedSettings);
-		await applyMusic(savedSettings);
-		syncUIToSettings(savedSettings);
 		try {
 			localStorage.setItem('userSettings', JSON.stringify(savedSettings));
 		} catch (_) {}
+		if (typeof window.invalidateUserSettingsCache === 'function')
+			window.invalidateUserSettingsCache();
+		applyVisuals(savedSettings);
+		await applyMusic(savedSettings);
+		syncUIToSettings(savedSettings);
 	};
 	window.getCurrentSettings = getCurrentSettings;
 
@@ -2312,6 +2346,7 @@
 
 	async function playThemeSound(slot) {
 		try {
+			if (window.muteAll) return;
 			let entry = soundAudioCache[slot];
 			if (entry === undefined) {
 				const record = await getCustomSound(slot);

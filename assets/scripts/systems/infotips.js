@@ -30,7 +30,7 @@
 			id: 'sell-rarity',
 			container: () => document.querySelector('#inventoryContainer #collectedCounter'),
 			pos: 'inline',
-			text: 'double click or double tap a rarity to sell extras. you keep one copy always!',
+			text: 'double click or double tap a rarity to sell it for points. you always keep the rarity. there is also a sell all button..',
 		},
 		{
 			id: 'wishing-well',
@@ -54,7 +54,7 @@
 			id: 'gauntlets',
 			container: () => document.getElementById('gauntletRollDisplay'),
 			pos: 'right',
-			text: 'collect every rarity in a tier to claim its reward, one time only.',
+			text: 'collect every rarity in a tier to claim its reward. tiers can be re-claimed after cooldown when all required rarities are freshly obtained.',
 		},
 	];
 
@@ -90,20 +90,23 @@
 		return wrap;
 	}
 
-	// Generated code starts here on 2026-10-27T00:00:00Z:
-	// Cache tip icon elements, avoid redundant getComputedStyle layout flushes, and guard display style assignment to eliminate DOM style write overhead on periodic scans.
 	function tryPlace(tip) {
 		const container = tip.container();
 		if (!container) return;
 
 		let icon = tip._icon;
-		if (!icon || !container.contains(icon)) {
+		if (!icon || tip._host !== container) {
+			if (tip._obs) {
+				tip._obs.disconnect();
+				tip._obs = null;
+			}
 			icon = container.querySelector(`:scope > .info-tip[data-tip-id="${tip.id}"]`);
 			if (!icon) {
 				icon = createIcon(tip);
 				container.appendChild(icon);
 			}
 			tip._icon = icon;
+			tip._host = container;
 			if (
 				tip.pos !== 'inline' &&
 				container.style.position !== 'relative' &&
@@ -111,18 +114,35 @@
 			) {
 				container.style.position = 'relative';
 			}
+			tip._obs = new MutationObserver(() => {
+				if (!container.contains(icon)) container.appendChild(icon);
+			});
+			tip._obs.observe(container, { childList: true });
 		}
+
+		if (!container.contains(icon)) container.appendChild(icon);
 
 		const desiredDisplay = isVisible(container) ? '' : 'none';
 		if (icon.style.display !== desiredDisplay) {
 			icon.style.display = desiredDisplay;
 		}
 	}
-	// Generated code ends here on 2026-10-27T00:00:00Z:
 
+	// Generated code starts here on 2026-11-20T00:00:00Z:
+	// Early-return when document.hidden is true to avoid redundant DOM queries and layout geometry checks (offsetWidth/offsetHeight) in background tabs, and reconcile immediately on visibilitychange.
 	function scanAll() {
+		if (document.hidden) return;
 		TOOLTIPS.forEach(tryPlace);
 	}
+
+	window.scanAll = scanAll;
+
+	document.addEventListener('visibilitychange', () => {
+		if (!document.hidden) {
+			scanAll();
+		}
+	});
+	// Generated code ends here on 2026-11-20T00:00:00Z:
 
 	let popoverEl = null;
 
@@ -179,6 +199,7 @@
 	}
 
 	document.addEventListener('click', (e) => {
+		if (!e.isTrusted) return;
 		if (!popoverEl || !popoverEl.classList.contains('show')) return;
 		if (popoverEl.contains(e.target) || e.target.closest('.info-tip')) return;
 		closePopover();
@@ -186,7 +207,13 @@
 	document.addEventListener('keydown', (e) => {
 		if (e.key === 'Escape') closePopover();
 	});
-	window.addEventListener('scroll', closePopover, true);
+	window.addEventListener(
+		'scroll',
+		(e) => {
+			if (e.target === document) closePopover();
+		},
+		true
+	);
 	window.addEventListener('resize', closePopover);
 
 	function init() {

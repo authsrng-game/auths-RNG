@@ -1,7 +1,13 @@
 console.log(performance.now());
 
 // cleanup.js
-// cleanup shit because im too damn lazy to patch stupid memory leaks
+/**
+ * Used as a service file that keeps auth's RNG smooth when left idle for a long
+ * time. Since auth's RNG is mostly an idle game but with tons of elements to it,
+ * it may degrade performance over time and needs a refresh to get it back on speed,
+ * but this file prevents that, allowing auth's RNG to be ran as how much the player
+ * desires.
+ */
 
 (function () {
 	'use strict';
@@ -252,6 +258,13 @@ console.log(performance.now());
 	let lastMediumPassAt = 0;
 	let lastHeavyPassAt = 0;
 
+	// Generated code starts here on 2026-10-16T20:35:07Z:
+	/**
+	 * Evaluates and executes scheduled medium (30s) and heavy (120s) maintenance passes during light pass ticks.
+	 * Consolidates pass scheduling checks within the primary light tick loop to avoid managing multiple interval
+	 * timers and reduce background thread wakeups during continuous auto-rolling.
+	 */
+	// Generated code ends here on 2026-10-16T20:35:07Z:
 	function maybeRunMediumAndHeavy() {
 		const now = Date.now();
 		if (now - lastMediumPassAt >= MEDIUM_PASS_INTERVAL_MS) {

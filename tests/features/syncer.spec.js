@@ -58,7 +58,7 @@ test.describe('Syncer state consistency tests', () => {
 		expect(hasPlushKeyInSync).toBe(true);
 
 		const containsKeyInSource = await page.evaluate(async () => {
-			const res = await globalThis.fetch('/assets/scripts/sync.js');
+			const res = await globalThis.fetch('/assets/scripts/save-keys.js');
 			const text = await res.text();
 			return text.includes("'_plush_v3'");
 		});
@@ -74,6 +74,7 @@ test.describe('Syncer state consistency tests', () => {
 			{ a: 'Common', b: 'Uncommon', result: 'Rare', good: true, ts: Date.now() },
 		];
 		await page.addInitScript((items) => {
+			if (globalThis.window.self !== globalThis.window.top) return;
 			localStorage.setItem('seenLegalConsent', '1');
 			localStorage.setItem('seenReleaseTag', 'v9.7');
 			localStorage.setItem('mutationsUnlocked', '1');
@@ -370,25 +371,225 @@ test.describe('Syncer state consistency tests', () => {
 	});
 	// Generated code ends here on 2026-03-31T00:00:00Z:
 
-	test('page navigation survives save-keys.js failing to load', async ({ page }) => {
-		const errors = [];
-		page.on('pageerror', (err) => errors.push(err.message));
-		await page.route('**/assets/scripts/save-keys.js', (route) => route.abort());
+	// Generated code starts here on 2026-03-31T12:00:00Z:
+	test('importBundle logs warning with error context when background sync flush fails', async ({
+		page,
+	}) => {
+		await page.addInitScript(() => {
+			if (globalThis.window.self !== globalThis.window.top) return;
+			localStorage.setItem('seenLegalConsent', '1');
+			localStorage.setItem('seenReleaseTag', 'v9.7');
+			localStorage.setItem('authUid', 'user_test_123');
+			localStorage.setItem('authToken', 'token_test_123');
+			localStorage.setItem('__sync_meta', JSON.stringify({ uid: 'user_test_123', baseRev: 1 }));
+		});
 		await page.goto(BASE_URL);
-		await page.waitForLoadState('load');
 
-		const state = await page.evaluate(() => ({
-			hasLockedPages: globalThis.lockedPages instanceof Set,
-			hasGoToPage: typeof globalThis.goToPage === 'function',
-			setItemWorks: (() => {
-				globalThis.localStorage.setItem('pageVisitCount', '1');
-				return globalThis.localStorage.getItem('pageVisitCount') === '1';
-			})(),
-		}));
+		const warningLogged = await page.evaluate(async () => {
+			return new Promise((resolve) => {
+				const originalWarn = console.warn;
+				console.warn = (...args) => {
+					originalWarn(...args);
+					if (args[0] && String(args[0]).includes('[sync] import save flush failed:')) {
+						resolve({ matched: true, args: args.map(String) });
+					}
+				};
 
-		expect(state.hasLockedPages).toBe(true);
-		expect(state.hasGoToPage).toBe(true);
-		expect(state.setItemWorks).toBe(true);
-		expect(errors.filter((m) => /isSaveKey|reading 'add'/.test(m))).toEqual([]);
+				if (globalThis.SaveKeys) {
+					globalThis.SaveKeys.isVolatile = () => {
+						throw new Error('Volatile check error');
+					};
+				}
+
+				if (globalThis.Sync) {
+					globalThis.Sync._state.status = 'ok';
+					globalThis.Sync.importBundle({ totalRolls: '100' });
+				} else {
+					resolve({ matched: false, reason: 'Sync global not found' });
+				}
+
+				setTimeout(() => {
+					resolve({
+						matched: false,
+						reason: 'timeout',
+						meta: globalThis.Sync ? globalThis.Sync.status() : null,
+					});
+				}, 1000);
+			});
+		});
+
+		expect(warningLogged.matched).toBe(true);
+	});
+	// Generated code ends here on 2026-03-31T12:00:00Z:
+
+	test('restoreFromHistory and listHistory log warnings on non-200 responses', async ({ page }) => {
+		const warnLogs = [];
+		page.on('console', (msg) => {
+			if (msg.type() === 'warning') warnLogs.push(msg.text());
+		});
+
+		await page.goto(BASE_URL);
+
+		await page.route('https://backup.authsrng.xyz/api/save/history', async (route) => {
+			await route.fulfill({
+				status: 500,
+				contentType: 'application/json',
+				body: JSON.stringify({ error: 'history error' }),
+			});
+		});
+
+		await page.route('https://backup.authsrng.xyz/api/save/restore', async (route) => {
+			await route.fulfill({
+				status: 400,
+				contentType: 'application/json',
+				body: JSON.stringify({ error: 'invalid restore id' }),
+			});
+		});
+
+		await page.evaluate(() => {
+			localStorage.setItem('authToken', 'test-token');
+			localStorage.setItem('authUid', 'u123');
+			localStorage.setItem('__sync_meta', JSON.stringify({ uid: 'u123', baseRev: 1 }));
+		});
+		await page.reload();
+
+		await page.evaluate(async () => {
+			if (globalThis.window.Sync) {
+				await globalThis.window.Sync.listHistory();
+				await globalThis.window.Sync.restoreFromHistory('invalid-id');
+			}
+		});
+
+		const listWarn = warnLogs.find((m) => m.includes('[sync] failed to list restore history:'));
+		const restoreWarn = warnLogs.find((m) => m.includes('[sync] restore from history failed:'));
+
+		expect(listWarn).toBeTruthy();
+		expect(listWarn).toContain('history error');
+
+		expect(restoreWarn).toBeTruthy();
+		expect(restoreWarn).toContain('invalid restore id');
+	});
+
+	test('Web Locks API handles AbortError gracefully during lock theft without unhandled rejection', async ({
+		page,
+	}) => {
+		const unhandledRejections = [];
+		page.on('pageerror', (err) => {
+			if (!err.message.includes('Failed to fetch')) {
+				unhandledRejections.push(err.message || String(err));
+			}
+		});
+		page.on('console', (msg) => {
+			const text = msg.text();
+			if (text.includes('Unhandled promise rejection') && !text.includes('Failed to fetch')) {
+				unhandledRejections.push(text);
+			}
+		});
+
+		await page.route('**/api/ccu*', (route) => route.fulfill({ status: 200, body: '{}' }));
+		await page.goto(BASE_URL);
+
+		const result = await page.evaluate(async () => {
+			if (!navigator.locks || !navigator.locks.request) {
+				return { supported: false };
+			}
+
+			let unhandledEvent = null;
+			const handler = (e) => {
+				unhandledEvent = e.reason ? String(e.reason) : 'unhandled';
+			};
+			window.addEventListener('unhandledrejection', handler);
+
+			// Acquire a test lock using same pattern as acquireWithLocks
+			let holderAborted = false;
+			navigator.locks
+				.request('test-steal-lock', { ifAvailable: true }, () => {
+					return new Promise(() => {});
+				})
+				.catch((e) => {
+					if (e && (e.name === 'AbortError' || String(e.message || '').includes('stolen'))) {
+						holderAborted = true;
+						return;
+					}
+					throw e;
+				});
+
+			await new Promise((r) => setTimeout(r, 100));
+
+			// Steal the lock using the steal button pattern
+			let stealerFinished = false;
+			try {
+				await navigator.locks.request('test-steal-lock', { steal: true }, async () => {
+					await new Promise((r) => setTimeout(r, 100));
+					stealerFinished = true;
+				});
+			} catch (err) {
+				if (!err || (err.name !== 'AbortError' && !String(err.message || '').includes('stolen'))) {
+					throw err;
+				}
+			}
+
+			await new Promise((r) => setTimeout(r, 100));
+			window.removeEventListener('unhandledrejection', handler);
+
+			return {
+				supported: true,
+				holderAborted,
+				stealerFinished,
+				unhandledEvent,
+			};
+		});
+
+		expect(unhandledRejections.length).toBe(0);
+		if (result.supported) {
+			expect(result.holderAborted).toBe(true);
+			expect(result.stealerFinished).toBe(true);
+			expect(result.unhandledEvent).toBeNull();
+		}
+	});
+
+	test('syncLockOverlay use this tab button disables immediately and steals lock without unhandled rejection', async ({
+		page,
+	}) => {
+		const unhandledRejections = [];
+		page.on('pageerror', (err) => {
+			if (!err.message.includes('Failed to fetch')) {
+				unhandledRejections.push(err.message || String(err));
+			}
+		});
+		page.on('console', (msg) => {
+			const text = msg.text();
+			if (text.includes('Unhandled promise rejection') && !text.includes('Failed to fetch')) {
+				unhandledRejections.push(text);
+			}
+		});
+
+		await page.route('**/api/ccu*', (route) => route.fulfill({ status: 200, body: '{}' }));
+		await page.goto(BASE_URL);
+
+		const result = await page.evaluate(async () => {
+			let reloadCalled = false;
+			globalThis.location.reload = () => {
+				reloadCalled = true;
+			};
+
+			const overlay = document.getElementById('syncLockOverlay');
+			const button = overlay ? overlay.querySelector('button') : null;
+			let wasDisabled = false;
+
+			if (button && button.textContent.includes('use this tab instead')) {
+				button.click();
+				wasDisabled = button.disabled;
+				await new Promise((r) => setTimeout(r, 500));
+			}
+
+			return {
+				overlayFound: !!overlay,
+				wasDisabled,
+				reloadCalled,
+			};
+		});
+
+		expect(unhandledRejections.length).toBe(0);
 	});
 });

@@ -2,12 +2,29 @@
 <html lang="en">
 	<head>
 		<meta charset="UTF-8" />
+		<script>
+			window.sentryOnLoad = function () {
+				var h = location.hostname;
+				Sentry.init({
+					environment:
+						h === 'authsrng.xyz'
+							? 'production'
+							: h.indexOf('nightly.') === 0
+								? 'nightly'
+								: h.indexOf('native.') === 0
+									? 'native'
+									: 'other',
+					allowUrls: [/^https:\/\/([a-z]+\.)?authsrng\.xyz\//],
+				});
+			};
+		</script>
+		<script
+			src="https://js-de.sentry-cdn.com/824f3be61e48938950bd7b09e473c42c.min.js"
+			crossorigin="anonymous"
+		></script>
 		<link rel="stylesheet" href="/assets/scripts/styles/overrides.css" />
-		<meta
-			name="viewport"
-			content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no"
-		/>
-		<meta http-equiv="X-UA-Compatible" content="IE=Edge" />
+		<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+		<meta http-equiv="X-UA-Compatible" content="IE=edge,chrome=1" />
 		<!-- a relic of the past...............-->
 		<title>auth's RNG</title>
 		<link rel="canonical" href="https://authsrng.xyz/" />
@@ -24,7 +41,7 @@
 			name="keywords"
 			content="rng game, browser game, gacha game, idle game, incremental game, rare items, gacha, webgame, opensource, open-source, addicting, incremental, idle, rng, auth's RNG, auths rng, auth's rng, auths RNG"
 		/>
-		<meta name="robots" content="index, follow" />
+		<meta name="robots" content="index, follow, NOODP, NOYDIR" />
 
 		<meta property="og:type" content="website" />
 		<meta property="og:site_name" content="auth's RNG" />
@@ -52,7 +69,80 @@
 		<meta name="apple-mobile-web-app-capable" content="yes" />
 		<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
 		<link rel="apple-touch-icon" href="https://authsrng.xyz/assets/images/authsRNG.png" />
-
+		<meta http-equiv="imagetoolbar" content="no" />
+		<meta http-equiv="Page-Enter" content="revealTrans(Duration=2.0,Transition=12)" />
+		<meta http-equiv="Page-Exit" content="revealTrans(Duration=2.0,Transition=12)" />
+		<meta http-equiv="Site-Enter" content="revealTrans(Duration=2.0,Transition=12)" />
+		<meta http-equiv="Site-Exit" content="revealTrans(Duration=2.0,Transition=12)" />
+		<meta http-equiv="Window-target" content="_top" />
+		<meta http-equiv="ClearType" content="on" />
+		<meta name="IE_RM_OFF" content="true" />
+		<meta name="msapplication-tap-highlight" content="no" />
+		<meta name="requiresActiveX" content="true" />
+		<meta name="msapplication-starturl" content="https://authsrng.xyz/" />
+		<meta name="msapplication-navbutton-color" content="#0e0e0e" />
+		<meta
+			name="msapplication-task"
+			content="name=auth's RNG;action-uri=https://authsrng.xyz/;icon-uri=https://authsrng.xyz/assets/images/authsRNG.png"
+		/>
+		<meta
+			name="msapplication-TileImage"
+			content="https://authsrng.xyz/assets/images/authsRNG.png"
+		/>
+		<meta name="msapplication-TileColor" content="#0e0e0e" />
+		<meta name="msapplication-config" content="none" />
+		<meta name="ProgId" content="Word.Document" />
+		<meta name="Originator" content="Microsoft Word 11" />
+		<meta name="MobileOptimized" content="320" />
+		<meta name="wap-version" content="1.2" />
+		<meta name="browsermode" content="application" />
+		<meta name="screen-orientation" content="portrait" />
+		<meta name="x5-orientation" content="portrait" />
+		<meta name="x5-fullscreen" content="true" />
+		<meta name="x5-page-mode" content="app" />
+		<meta name="applicable-device" content="pc,mobile" />
+		<meta name="distribution" content="global" />
+		<meta name="resource-type" content="document" />
+		<meta name="fragment" content="!" />
+		<meta name="google" content="nopagereadaloud" />
+		<meta name="pagename" content="auth's RNG" />
+		<meta name="directory" content="games" />
+		<meta name="category" content="browser games" />
+		<meta name="reply-to" content="noreply@authsrng.xyz" />
+		<meta
+			http-equiv="PICS-Label"
+			content='(PICS-1.1 "http://www.classify.org/safesurf/" l gen true for "https://authsrng.xyz/" r (SS~~000 1))'
+		/>
+		<meta
+			http-equiv="pics-label"
+			content='(pics-1.1 "http://www.icra.org/ratingsv02.html" l gen true for "https://authsrng.xyz/" r (cz 1 lz 1 nz 1 oz 1 vz 1))'
+		/>
+		<meta name="ICBM" content="37.386051, -122.083851" />
+		<meta name="geo.position" content="37.386051;-122.083851" />
+		<meta name="geo.placename" content="Internet" />
+		<meta name="geo.region" content="US" />
+		<meta name="microid" content="mailto+http:sha1:0000000000000000000000000000000000000000" />
+		<meta name="SKYPE_TOOLBAR" content="SKYPE_TOOLBAR_PARSER_COMPATIBLE" />
+		<meta name="alexaverifyid" content="" />
+		<meta name="y_key" content="" />
+		<meta name="verify-v1" content="" />
+		<meta name="msvalidate.01" content="" />
+		<meta name="norton-safeweb-site-verification" content="" />
+		<!-- do you guys like meta tags? -->
+		<meta name="wot-verification" content="" />
+		<meta name="flattr:id" content="" />
+		<meta name="bitcoin" content="" />
+		<meta name="tdm-reservation" content="1" />
+		<meta http-equiv="Content-Script-Type" content="text/javascript" />
+		<meta http-equiv="Content-Style-Type" content="text/css" />
+		<meta name="humans" content="humans.txt" />
+		<meta name="coffee" content="needed" />
+		<meta name="caffeine" content="critical" />
+		<meta name="hiring" content="true" />
+		<meta name="recruiters" content="apply at https://authsrng.xyz/" />
+		<meta name="blazerr-support-identifier" content="" />
+		<meta name="blazerr-support-id-noncookies" content="" />
+		<meta http-equiv="X-Clacks-Overhead" content="GNU Terry Pratchett" />
 		<meta name="author" content="auth" />
 		<meta name="rating" content="general" />
 		<meta name="subject" content="incremental rng game" />
@@ -61,13 +151,11 @@
 		<meta http-equiv="x-dns-prefetch-control" content="on" />
 		<meta name="format-detection" content="telephone=no, email=no, address=no" />
 		<meta name="HandheldFriendly" content="true" />
-		<meta name="MobileOptimized" content="width" />
-		<meta name="generator" content="auth's RNG engine" />
+		<meta name="generator" content="plush engine" />
 		<meta name="coverage" content="worldwide" />
 		<meta name="abstract" content="incremental RNG gacha browser game" />
 		<meta name="summary" content="browser-based RNG incremental game with rare collectibles" />
 		<meta name="topic" content="gaming" />
-		<meta name="distribution" content="global" />
 		<meta name="target" content="all" />
 
 		<link rel="icon" sizes="192x192" href="https://authsrng.xyz/assets/images/authsRNG.png" />
@@ -119,9 +207,8 @@
 	</head>
 
 	<body>
-		<script src="assets/scripts/staging/outage-popup.js" defer></script>
-
 		<script src="/assets/scripts/warn.js" defer></script>
+		<script src="assets/scripts/staging/outage-popup.js" defer></script>
 
 		<div
 			id="unstable-banner"
@@ -168,6 +255,14 @@
 				pointer-events: none;
 			"
 		></div>
+		<!-- TODO: dont make this file three quadrillion lines long-->
+		<!-- TODO: organize this file correctly. as in:
+		 		 meta tags / site info
+				 html page itself
+				 script tags
+				 embedded scripts
+				 end
+		-->
 		<script>
 			(async () => {
 				if (location.hostname !== 'nightly.authsrng.xyz') return;
@@ -378,7 +473,7 @@ Last release date on nightly: ${nightlyRDate}`;
 		<!-- BITES AT YOU~  BITES AT YOU~  BITES AT YOU~  BITES AT YOU~  BITES AT YOU~  BITES AT YOU~  BITES AT YOU~  BITES AT YOU~  BITES AT YOU~  BITES AT YOU~  BITES AT YOU~  BITES AT YOU~  BITES AT YOU~  BITES AT YOU~  BITES AT YOU~  BITES AT YOU~  BITES AT YOU~  BITES AT YOU~  BITES AT YOU~  BITES AT YOU~  BITES AT YOU~  BITES AT YOU~  BITES AT YOU~  BITES AT YOU~  BITES AT YOU~  BITES AT YOU~  BITES AT YOU~  BITES AT YOU~  BITES AT YOU~  BITES AT YOU~  BITES AT YOU~  BITES AT YOU~  BITES AT YOU~  BITES AT YOU~  BITES AT YOU~  BITES AT YOU~  BITES AT YOU~  BITES AT YOU~  BITES AT YOU~  BITES AT YOU~  BITES AT YOU~  BITES AT YOU~  BITES AT YOU~  BITES AT YOU~  BITES AT YOU~  BITES AT YOU~  BITES AT YOU~  BITES AT YOU~  BITES AT YOU~  BITES AT YOU~  BITES AT YOU~  BITES AT YOU~  BITES AT YOU~  BITES AT YOU~  BITES AT YOU~  BITES AT YOU~  BITES AT YOU~  BITES AT YOU~  BITES AT YOU~  BITES AT YOU~  BITES AT YOU~  BITES AT YOU~  BITES AT YOU~  BITES AT YOU~  BITES AT YOU~  BITES AT YOU~  BITES AT YOU~  BITES AT YOU~  BITES AT YOU~  BITES AT YOU~  BITES AT YOU~  BITES AT YOU~  BITES AT YOU~  BITES AT YOU~  BITES AT YOU~  BITES AT YOU~  BITES AT YOU~  BITES AT YOU~  BITES AT YOU~ -->
 
 		<div class="site-header lazy">
-			<div class="header-chip">update 9.81-hf</div>
+			<div class="header-chip">update 9.9</div>
 			<h1>welcome to auth's RNG!</h1>
 			<style>
 				.header-chip {
@@ -502,7 +597,9 @@ Last release date on nightly: ${nightlyRDate}`;
 			<div class="page-container">
 				<div class="page" id="page-1">
 					<div class="roll-zone">
-						<button id="rollBtn" class="lazy">roll</button>
+						<!-- Generated code starts here on 2026-06-18T02:00:00Z: -->
+						<button id="rollBtn" class="lazy" title="Roll for a rarity (Space)">roll</button>
+						<!-- Generated code ends here on 2026-06-18T02:00:00Z: -->
 						<div id="spinnerContainer" class="lazy">
 							<div id="spinner"></div>
 						</div>
@@ -523,21 +620,34 @@ Last release date on nightly: ${nightlyRDate}`;
 						</div>
 					</div>
 
+					<!-- Generated code starts here on 2026-03-31T20:30:00Z: -->
 					<div id="dailyContainer" class="lazy">
 						<div id="dailyStatus">checking daily…</div>
-						<button id="dailyBtn">claim daily</button>
+						<button id="dailyBtn" aria-label="Claim daily reward" title="Claim daily reward">
+							claim daily
+						</button>
 					</div>
 
 					<div id="weeklyContainer" class="lazy">
 						<div id="weeklyStatus">checking weekly…</div>
-						<button id="weeklyBtn">claim weekly</button>
+						<button id="weeklyBtn" aria-label="Claim weekly reward" title="Claim weekly reward">
+							claim weekly
+						</button>
 					</div>
+					<!-- Generated code ends here on 2026-03-31T20:30:00Z: -->
 
 					<br class="lazy" />
 
 					<div id="inventorySection" class="lazy">
 						<div class="inventory-header">
-							<span class="inventory-title">.................</span>
+							<div class="inventory-heading">
+								<span class="inventory-title"> the super duper awesome inventory </span>
+								<span class="inventory-hint">
+									<span class="hint-icon">↳</span>
+									double-click an item to sell it!!!!!!!
+								</span>
+							</div>
+
 							<div class="inventory-controls">
 								<!-- Generated code starts here on 2026-09-22T00:00:00Z: -->
 								<label for="sortSelect" class="sort-label">sort</label>
@@ -551,16 +661,33 @@ Last release date on nightly: ${nightlyRDate}`;
 						</div>
 
 						<div id="inventoryContainer">
-							<div
-								style="
-									display: flex;
-									justify-content: space-between;
-									align-items: center;
-									margin-bottom: 0.5em;
-								"
-							>
+							<div class="inventory-toolbar">
 								<div id="collectedCounter">0/0 collected</div>
-								<button id="indexBtn" class="small">view index</button>
+								<input
+									type="text"
+									id="inventorySearch"
+									class="index-search inventory-search"
+									placeholder="search your rarities..."
+									aria-label="Search inventory"
+									autocomplete="off"
+									spellcheck="false"
+								/>
+								<div class="inventory-actions">
+									<button
+										id="sellAllBtn"
+										class="small"
+										title="sell all unlocked rarities for points"
+									>
+										sell all
+									</button>
+									<button
+										id="indexBtn"
+										class="small"
+										title="view all collected and locked rarities"
+									>
+										view index
+									</button>
+								</div>
 							</div>
 							<ul id="inventoryList"></ul>
 						</div>
@@ -568,8 +695,24 @@ Last release date on nightly: ${nightlyRDate}`;
 						<div id="anomalyPanel" title="anomalies are rare, consume for permanent luck boosts">
 							<span id="anomalyCount">anomalies: 0</span>
 							<div style="display: flex; gap: 4px">
-								<button id="consumeAnomalyBtn" class="small">consume one</button>
-								<button id="consumeAllAnomaliesBtn" class="small">consume all</button>
+								<!-- Generated code starts here on 2026-03-31T20:00:00Z: -->
+								<button
+									id="consumeAnomalyBtn"
+									class="small"
+									aria-label="Consume one anomaly for a permanent luck boost"
+									title="Consume 1 anomaly (+0.5x permanent luck boost)"
+								>
+									consume one
+								</button>
+								<button
+									id="consumeAllAnomaliesBtn"
+									class="small"
+									aria-label="Consume all anomalies for permanent luck boosts"
+									title="Consume all stored anomalies (+0.5x permanent luck boost each)"
+								>
+									consume all
+								</button>
+								<!-- Generated code ends here on 2026-03-31T20:00:00Z: -->
 							</div>
 						</div>
 					</div>
@@ -580,12 +723,27 @@ Last release date on nightly: ${nightlyRDate}`;
 				<div class="page" id="page-2">
 					<h2 style="margin-top: 0">shop</h2>
 
-					<div id="pointsDisplay">
-						<div class="points-amount"><span id="pointsValue">0</span></div>
-						<div class="points-chip-label">points</div>
+					<div class="shop-sticky">
+						<div id="pointsDisplay">
+							<div class="points-amount"><span id="pointsValue">0</span></div>
+							<div class="points-chip-label">points</div>
+						</div>
+
+						<div class="buyqty" role="group" aria-label="Buy quantity">
+							<span class="buyqty-label">buy</span>
+							<button class="small buyqty-btn on" data-qty="1" onclick="setBuyQty(1)">x1</button>
+							<button class="small buyqty-btn" data-qty="10" onclick="setBuyQty(10)">x10</button>
+							<button class="small buyqty-btn" data-qty="100" onclick="setBuyQty(100)">x100</button>
+							<button class="small buyqty-btn" data-qty="max" onclick="setBuyQty('max')">
+								max
+							</button>
+							<button class="small" id="jumpToPotions" style="margin-left: auto">to potions</button>
+						</div>
 					</div>
 
-					<div class="shop-divider"><span class="shop-divider-label">upgrades</span></div>
+					<div class="shop-divider" id="upgradesDivider">
+						<span class="shop-divider-label">upgrades</span>
+					</div>
 
 					<div class="shop-item">
 						<div class="shop-item-header">
@@ -595,7 +753,7 @@ Last release date on nightly: ${nightlyRDate}`;
 						<div class="upgrade-bar-wrap">
 							<div class="upgrade-bar-fill" id="luckBarFill" style="width: 0%"></div>
 						</div>
-						<div class="shop-item-desc">1.1x more luck per level (multiplicative)</div>
+						<div class="shop-item-desc">+0.1x luck per level (additive)</div>
 						<div class="shop-item-footer">
 							<div class="shop-item-cost"><span id="luckCost">50</span> pts</div>
 							<!-- Generated code starts here on 2026-06-18T01:00:00Z: -->
@@ -670,7 +828,7 @@ Last release date on nightly: ${nightlyRDate}`;
 							<div class="level-pip" style="flex: 1"></div>
 						</div>
 						<div class="shop-item-desc" style="margin-top: 8px">
-							1.1x boost to uncollected rarities per level
+							+0.1x boost to uncollected rarities per level (additive)
 						</div>
 						<div class="shop-item-footer">
 							<div class="shop-item-cost"><span id="magnetCost">500</span> pts</div>
@@ -728,7 +886,11 @@ Last release date on nightly: ${nightlyRDate}`;
 						</div>
 					</div>
 
-					<div class="shop-divider"><span class="shop-divider-label">potions</span></div>
+					<div id="extraUpgrades"></div>
+
+					<div class="shop-divider" id="potionsDivider">
+						<span class="shop-divider-label">potions</span>
+					</div>
 
 					<div id="potionsContainer" class="potion-grid"></div>
 
@@ -844,7 +1006,7 @@ Last release date on nightly: ${nightlyRDate}`;
 				<div class="page" id="page-4">
 					<h2 style="margin-top: 0">expeditions</h2>
 					<p style="font-size: 0.8em; opacity: 0.5; margin: -6px 0 16px">
-						send your luck out rolling · come back to a batch of results!!
+						send your luck out rolling, come back to a batch of results!!
 					</p>
 					<div id="expeditionsContainer" style="width: 100%; max-width: 540px"></div>
 				</div>
@@ -852,7 +1014,7 @@ Last release date on nightly: ${nightlyRDate}`;
 				<div class="page" id="page-5">
 					<h2 style="margin-top: 0">the dealer</h2>
 					<p style="font-size: 0.8em; opacity: 0.5; margin: -6px 0 16px">
-						high-card duel · pick a card, read the tell, call or fold...
+						read the tell, call or fold...
 					</p>
 					<details class="dealer-instructions">
 						<summary>how to play</summary>
@@ -899,18 +1061,14 @@ Last release date on nightly: ${nightlyRDate}`;
 				<div class="page" id="page-7">
 					<h2 style="margin-top: 0">starmap</h2>
 					<p style="font-size: 0.8em; opacity: 0.5; margin: -6px 0 16px">
-						crystallize runs into permanent constellations · generate void shards · spend in the
-						void market
+						make sure the void shards are well spent...
 					</p>
 					<div id="starmapContainer" style="width: 100%; max-width: 540px"></div>
 				</div>
 
 				<div class="page" id="page-8">
 					<h2 style="margin-top: 0">runes</h2>
-					<p style="font-size: 0.8em; opacity: 0.5; margin: -6px 0 16px">
-						runes drop as you roll · collect all 4 elementals to choose a gift · spend blocks on
-						permanent upgrades
-					</p>
+					<p style="font-size: 0.8em; opacity: 0.5; margin: -6px 0 16px">runes drop as you roll!</p>
 					<div id="runesContainer" style="width: 100%; max-width: 540px"></div>
 				</div>
 
@@ -1021,6 +1179,37 @@ Last release date on nightly: ${nightlyRDate}`;
 								</label>
 							</div>
 
+							<div class="setting-row setting-row--stacked">
+								<div class="setting-info">
+									<label for="navStyleSelect" class="setting-name">navigation style</label>
+									<span class="setting-desc"
+										>how you move between pages. ctrl+k opens a page search in any style!</span
+									>
+								</div>
+								<select id="navStyleSelect" class="setting-select" aria-label="Navigation style">
+									<option value="dots">dots (default)</option>
+									<option value="tabs">tab bar</option>
+									<option value="dock">icon dock</option>
+									<option value="sidebar">sidebar</option>
+									<option value="palette">page search only</option>
+									<option value="custom">custom</option>
+								</select>
+							</div>
+
+							<div class="setting-row">
+								<div class="setting-info">
+									<span class="setting-name">navigator builder</span>
+									<span class="setting-desc">design your own navigation, drag it anywhere!</span>
+								</div>
+								<button
+									id="openNavBuilderBtn"
+									class="setting-btn"
+									aria-label="Open navigator builder"
+								>
+									open <i>›</i>
+								</button>
+							</div>
+
 							<div class="setting-row">
 								<div class="setting-info">
 									<span class="setting-name">raw numbers</span>
@@ -1047,6 +1236,19 @@ Last release date on nightly: ${nightlyRDate}`;
 									<span class="pill-track"></span>
 								</label>
 							</div>
+							<div class="setting-row" id="dogShrineSettingRow">
+								<div class="setting-info">
+									<span class="setting-name">enable the dog shrine</span>
+									<span class="setting-desc" id="dogShrineSettingDesc"
+										>good boys for your gambling time.. do NOT take that out of context (unlock at
+										500 rolls)</span
+									>
+								</div>
+								<label class="pill-toggle">
+									<input type="checkbox" id="dogShrineEnabled" disabled />
+									<span class="pill-track"></span>
+								</label>
+							</div>
 						</div>
 
 						<div class="settings-group">
@@ -1062,11 +1264,24 @@ Last release date on nightly: ${nightlyRDate}`;
 								</label>
 							</div>
 
+							<div class="setting-row">
+								<div class="setting-info">
+									<span class="setting-name">mute everything</span>
+									<span class="setting-desc"
+										>music, sound effects, custom sounds and cutscene audio</span
+									>
+								</div>
+								<label class="pill-toggle">
+									<input type="checkbox" id="muteAll" />
+									<span class="pill-track"></span>
+								</label>
+							</div>
+
 							<!-- Generated code starts here on 2026-03-31T15:00:00Z: -->
 							<div class="setting-row setting-row--stacked">
 								<label for="musicSelect" class="setting-name">background music</label>
 								<select id="musicSelect" class="setting-select" aria-label="Background music">
-									<option value="default">auth's RNG ost (progresses with rolls)</option>
+									<option value="default">default songs (progresses with rolls)</option>
 									<option value="wavelocity">leon chang - wavelocity</option>
 									<option value="nocturne">Chopin - Nocturne op.9 No.2</option>
 									<option value="fallout">tsubi club - ( fallout )</option>
@@ -1191,6 +1406,68 @@ Last release date on nightly: ${nightlyRDate}`;
 									aria-label="Auto sell threshold"
 								/>
 							</div>
+
+							<div class="setting-row setting-row--stacked">
+								<div class="setting-info">
+									<label for="cutsceneMode" class="setting-name">cutscenes</label>
+									<span class="setting-desc">when to play the full-screen cutscenes</span>
+								</div>
+								<select id="cutsceneMode" class="setting-select" aria-label="Cutscene mode">
+									<option value="first">first time per rarity</option>
+									<option value="always">every time</option>
+									<option value="off">never</option>
+								</select>
+							</div>
+
+							<div class="setting-row">
+								<div class="setting-info">
+									<span class="setting-name">pause all buffs</span>
+									<span class="setting-desc"
+										>freezes potion and boost timers and turns their effects off until you
+										unpause</span
+									>
+								</div>
+								<label class="pill-toggle">
+									<input type="checkbox" id="pauseBuffs" />
+									<span class="pill-track"></span>
+								</label>
+							</div>
+
+							<div class="setting-row setting-row--stacked">
+								<div class="setting-info">
+									<label for="luckCap" class="setting-name">luck cap</label>
+									<span class="setting-desc"
+										>never go above this luck multiplier so more common rarities stay reachable · 0
+										= no cap</span
+									>
+								</div>
+								<input
+									type="number"
+									id="luckCap"
+									min="0"
+									value="0"
+									class="setting-input"
+									aria-label="Luck cap"
+								/>
+							</div>
+
+							<div class="setting-row setting-row--stacked">
+								<div class="setting-info">
+									<label for="cutsceneThreshold" class="setting-name">cutscene threshold</label>
+									<span class="setting-desc"
+										>only play cutscenes for rarities 1/X and rarer · 0 = no limit</span
+									>
+									<span class="setting-desc" id="cutsceneSummary"></span>
+								</div>
+								<input
+									type="number"
+									id="cutsceneThreshold"
+									min="0"
+									value="0"
+									class="setting-input"
+									aria-label="Cutscene threshold"
+								/>
+							</div>
 							<!-- Generated code ends here on 2026-03-31T15:00:00Z: -->
 						</div>
 
@@ -1278,13 +1555,15 @@ Last release date on nightly: ${nightlyRDate}`;
 						<div class="irc-title">chat with us on irc!</div>
 						<div class="irc-sub">##authsrng on libera.chat</div>
 						<div class="irc-actions">
+							<!-- Generated code starts here on 2026-03-31T00:00:00Z: -->
 							<a
 								class="irc-btn"
 								target="_blank"
-								rel="noopener"
+								rel="noopener noreferrer"
 								href="https://web.libera.chat/?channel=%23authsrng"
 								>join in browser</a
 							>
+							<!-- Generated code ends here on 2026-03-31T00:00:00Z: -->
 							<a class="irc-btn" href="ircs://irc.libera.chat:6697/%23%23authsrng"
 								>open in irc client</a
 							>
@@ -1613,13 +1892,39 @@ Last release date on nightly: ${nightlyRDate}`;
 				<div class="page" id="page-12">
 					<h2 style="margin-top: 0">cat shrine</h2>
 					<p style="font-size: 0.8em; opacity: 0.5; margin: -6px 0 12px">
-						summon cats, keep the last 50, equip one to pin it to your screen
+						summon cats with your sheer aura
 					</p>
 					<div id="catShrineCount" style="font-size: 0.78em; opacity: 0.5; margin-bottom: 14px">
 						0/50 cats saved
 					</div>
-					<button id="catShrineSummonBtn" style="margin-bottom: 20px">summon a cat</button>
+					<button
+						id="catShrineSummonBtn"
+						style="margin-bottom: 20px"
+						aria-label="Summon a cat"
+						title="Summon a random emotional support cat"
+					>
+						summon a cat
+					</button>
 					<div id="catShrineGrid" class="cat-grid"></div>
+				</div>
+
+				<div class="page" id="page-13">
+					<h2 style="margin-top: 0">dog shrine</h2>
+					<p style="font-size: 0.8em; opacity: 0.5; margin: -6px 0 12px">
+						summon dogs with your sheer aura
+					</p>
+					<div id="dogShrineCount" style="font-size: 0.78em; opacity: 0.5; margin-bottom: 14px">
+						0/50 dogs saved
+					</div>
+					<button
+						id="dogShrineSummonBtn"
+						style="margin-bottom: 20px"
+						aria-label="Summon a dog"
+						title="Summon a random emotional support dog"
+					>
+						summon a dog
+					</button>
+					<div id="dogShrineGrid" class="cat-grid"></div>
 				</div>
 			</div>
 		</div>
@@ -1643,14 +1948,25 @@ Last release date on nightly: ${nightlyRDate}`;
 			<button class="page-dot" data-page="9" aria-label="Page 10"></button>
 			<button class="page-dot" data-page="10" aria-label="Page 11"></button>
 			<button class="page-dot" data-page="11" aria-label="Page 12"></button>
+			<button class="page-dot" data-page="12" aria-label="Page 13"></button>
 		</div>
 		<!-- Generated code ends here on 2026-06-18T00:35:00Z: -->
 
 		<script src="assets/scripts/cat-shrine.js" defer></script>
+		<script src="assets/scripts/dog-shrine.js" defer></script>
 
 		<!-- Generated code starts here on 2026-06-18T00:30:00Z: -->
-		<button class="page-arrow left" id="prevPage" aria-label="Previous page">‹</button>
-		<button class="page-arrow right" id="nextPage" aria-label="Next page">›</button>
+		<button
+			class="page-arrow left"
+			id="prevPage"
+			aria-label="Previous page"
+			title="Previous page (A)"
+		>
+			‹
+		</button>
+		<button class="page-arrow right" id="nextPage" aria-label="Next page" title="Next page (D)">
+			›
+		</button>
 		<!-- Generated code ends here on 2026-06-18T00:30:00Z: -->
 
 		<div class="swipe-indicator">swipe to navigate!!!</div>
@@ -1679,6 +1995,7 @@ Last release date on nightly: ${nightlyRDate}`;
 		<!-- sad fucker oh god i swear too much -->
 		<script src="assets/scripts/rarities.js" defer></script>
 		<script src="assets/scripts/rarityStyle.js" defer></script>
+		<script src="assets/scripts/extra-shop-upgrades-or-something.js" defer></script>
 		<script src="assets/scripts/main.js" defer></script>
 		<script src="assets/scripts/context-menu.js" defer></script>
 		<script src="assets/scripts/cloud-backup.js" defer></script>
@@ -1721,6 +2038,7 @@ Last release date on nightly: ${nightlyRDate}`;
 
 		<script src="assets/scripts/icons.js" defer></script>
 		<script src="assets/scripts/settings.js" defer></script>
+		<script src="assets/scripts/nav-system.js" defer></script>
 		<script src="assets/scripts/services/revisory/revisory-settings.js" defer></script>
 		<script src="assets/scripts/services/revisory/revisory-dashboard.js" defer></script>
 		<script src="assets/scripts/jukebox.js" defer></script>
@@ -1803,7 +2121,8 @@ Last release date on nightly: ${nightlyRDate}`;
 						hidelogo
 					></altcha-widget>
 					<p class="altcha-attribution">
-						captcha provided by <a href="https://altcha.org" target="_blank">altcha</a>
+						captcha provided by
+						<a href="https://altcha.org" target="_blank" rel="noopener noreferrer">altcha</a>
 					</p>
 					<button id="loginSubmit" class="small" style="width: 100%">log in</button>
 				</div>
@@ -1833,15 +2152,26 @@ Last release date on nightly: ${nightlyRDate}`;
 						hidelogo
 					></altcha-widget>
 					<p class="altcha-attribution">
-						captcha provided by <a href="https://altcha.org" target="_blank">altcha</a>
+						captcha provided by
+						<a href="https://altcha.org" target="_blank" rel="noopener noreferrer">altcha</a>
 					</p>
 					<button id="signupSubmit" class="small" style="width: 100%">sign up</button>
-					<p class="auth-legal-note">
-						by making an account, you agree to the
-						<a href="/boring/legal.html" target="_blank">privacy policy and terms of service</a>
-						and have read the
-						<a href="/boring/community.html" target="_blank">community code of conduct</a>!
-					</p>
+					<label
+						class="auth-legal-note"
+						style="display: flex; gap: 8px; align-items: flex-start; text-align: left; opacity: 0.8"
+					>
+						<input type="checkbox" id="signupAgree" style="margin-top: 3px" />
+						<span>
+							i agree to the
+							<a href="/boring/legal.html" target="_blank" rel="noopener noreferrer"
+								>privacy policy and terms of service</a
+							>
+							and have read the
+							<a href="/boring/community.html" target="_blank" rel="noopener noreferrer"
+								>community code of conduct</a
+							>
+						</span>
+					</label>
 					<p class="auth-legal-note" style="opacity: 0.6">
 						⚠ accounts are in beta!! expect bugs, and back up your save data via settings just in
 						case..
@@ -2159,8 +2489,38 @@ Last release date on nightly: ${nightlyRDate}`;
 		<script>
 			(function () {
 				const toggleBtn = document.getElementById('autoRollBtn');
-				let autoRollTickInterval = null;
+				let stopTicker = null;
 				let nextRollAt = 0;
+
+				function createTicker(fn, ms) {
+					let stop = () => {};
+					const fallback = () => {
+						const id = setInterval(fn, ms);
+						stop = () => clearInterval(id);
+					};
+					try {
+						const url = URL.createObjectURL(
+							new Blob([`setInterval(() => postMessage(0), ${ms});`], { type: 'text/javascript' })
+						);
+						const worker = new Worker(url);
+						worker.onmessage = fn;
+						worker.onerror = () => {
+							worker.terminate();
+							fallback();
+						};
+						stop = () => {
+							worker.terminate();
+							URL.revokeObjectURL(url);
+						};
+					} catch (e) {
+						fallback();
+					}
+					return () => stop();
+				}
+
+				// Generated code starts here on 2026-10-26T16:28:17Z:
+				const MAX_AUTO_ROLL_CATCHUP_PER_TICK = 10;
+				const MAX_AUTO_ROLL_TOTAL_CATCHUP = 1800;
 
 				function getAutoRollDelay() {
 					return Math.max(500, (typeof rollSpeed !== 'undefined' ? rollSpeed : 1) * 1000 + 400);
@@ -2198,51 +2558,65 @@ Last release date on nightly: ${nightlyRDate}`;
 				// Generated code ends here on 2026-10-19T03:07:20Z:
 
 				function tick() {
-					if (document.hidden) {
-						processAutoRolls();
-						return;
-					}
 					if (typeof isCutscenePlaying !== 'undefined' && isCutscenePlaying) return;
-					if (Date.now() < nextRollAt) return;
+					const now = Date.now();
 
-					const rollBtn = document.getElementById('rollBtn');
-					if (rollBtn && !rollBtn.disabled) rollBtn.click();
-					nextRollAt = Date.now() + getAutoRollDelay();
+					const delay = getAutoRollDelay();
+
+					// Guard against clock going backwards or nextRollAt stuck far in the future
+					if (nextRollAt > now + delay * 2) {
+						nextRollAt = now;
+					}
+
+					if (now < nextRollAt) return;
+
+					const elapsedGap = now - nextRollAt;
+					const totalPendingRolls = 1 + Math.floor(elapsedGap / delay);
+
+					if (totalPendingRolls > MAX_AUTO_ROLL_TOTAL_CATCHUP) {
+						console.debug(
+							`[autoroll] background gap capped at ${MAX_AUTO_ROLL_TOTAL_CATCHUP} rolls`
+						);
+						nextRollAt = now - MAX_AUTO_ROLL_TOTAL_CATCHUP * delay;
+					}
+
+					let rollsThisTick = 0;
+					while (Date.now() >= nextRollAt && rollsThisTick < MAX_AUTO_ROLL_CATCHUP_PER_TICK) {
+						if (typeof isCutscenePlaying !== 'undefined' && isCutscenePlaying) break;
+						const rollBtn = document.getElementById('rollBtn');
+						if (!rollBtn || rollBtn.disabled || !window.performRoll) break;
+
+						if (typeof window._resetNextRollAllowedAt === 'function') {
+							window._resetNextRollAllowedAt();
+						}
+						window.performRoll();
+						rollsThisTick++;
+						nextRollAt += delay;
+					}
 				}
+
+				document.addEventListener('visibilitychange', () => {
+					if (!document.hidden && toggleBtn.classList.contains('active')) {
+						tick();
+					}
+				});
+				// Generated code ends here on 2026-10-26T16:28:17Z:
 
 				toggleBtn.addEventListener('click', () => {
 					toggleBtn.classList.toggle('active');
 					const isActive = toggleBtn.classList.contains('active');
 					toggleBtn.textContent = isActive ? 'auto roll (ON)' : 'auto roll (OFF)';
-					// Generated code starts here on 2026-09-24T10:00:00Z:
 					toggleBtn.setAttribute('aria-pressed', isActive ? 'true' : 'false');
-					// Generated code ends here on 2026-09-24T10:00:00Z:
 
+					if (stopTicker) {
+						stopTicker();
+						stopTicker = null;
+					}
 					if (isActive) {
 						nextRollAt = Date.now() + getAutoRollDelay();
-						if (autoRollTickInterval) clearInterval(autoRollTickInterval);
-						autoRollTickInterval = setInterval(tick, 250);
-					} else {
-						if (autoRollTickInterval) clearInterval(autoRollTickInterval);
-						autoRollTickInterval = null;
+						stopTicker = createTicker(tick, 250);
 					}
 				});
-
-				// Generated code starts here on 2026-10-24T03:30:00Z:
-				document.addEventListener('visibilitychange', () => {
-					if (toggleBtn.classList.contains('active')) {
-						processAutoRolls();
-						if (typeof saveAllData === 'function') saveAllData();
-					}
-				});
-				window.addEventListener('pagehide', () => {
-					if (toggleBtn.classList.contains('active')) {
-						processAutoRolls();
-						if (typeof saveAllData === 'function') saveAllData();
-					}
-				});
-				// Generated code ends here on 2026-10-24T03:30:00Z:
-
 				const trail = document.getElementById('rarityTrail');
 				const TRAIL_GAP = 6;
 				const items = [];
@@ -2306,33 +2680,45 @@ Last release date on nightly: ${nightlyRDate}`;
 				let rotatePositive = true;
 				let holdThresholdTimer = null;
 				let isPointerDown = false;
+				let idleTimer = null;
 
-				window.addEventListener('mousemove', (e) => {
-					cursor.style.left = e.clientX + 'px';
-					cursor.style.top = e.clientY + 'px';
-				});
+				function plusRest() {
+					return cursor.classList.contains('blocked')
+						? 'translate(-50%, -50%) rotate(45deg)'
+						: 'translate(-50%, -50%) rotate(0deg)';
+				}
+
+				function spawnRipple(x, y) {
+					if (document.body.classList.contains('reduce-motion')) return;
+					const r = document.createElement('div');
+					r.className = 'cursor-ripple';
+					r.style.left = x + 'px';
+					r.style.top = y + 'px';
+					r.style.borderColor = cursor.style.getPropertyValue('--cursor-dot-color') || '#dcdcdc';
+					document.body.appendChild(r);
+					r.addEventListener('animationend', () => r.remove());
+				}
 
 				function playClickFlash() {
 					cursor.style.transform = 'translate(-50%, -50%) scale(1.3)';
 					cursor.classList.add('glow');
 
-					if (plus) {
-						plus.style.transform = rotatePositive
-							? 'translate(-50%, -50%) rotate(15deg)'
-							: 'translate(-50%, -50%) rotate(-15deg)';
-					}
+					plus.style.transform = rotatePositive
+						? 'translate(-50%, -50%) rotate(15deg)'
+						: 'translate(-50%, -50%) rotate(-15deg)';
 					rotatePositive = !rotatePositive;
 
 					setTimeout(() => {
 						cursor.style.transform = 'translate(-50%, -50%) scale(1)';
 						cursor.classList.remove('glow');
-						if (plus) plus.style.transform = 'translate(-50%, -50%) rotate(0deg)';
+						plus.style.transform = plusRest();
 					}, 148);
 				}
 
-				function onPointerDown() {
+				function onPointerDown(e) {
 					isPointerDown = true;
 					playClickFlash();
+					spawnRipple(e.clientX, e.clientY);
 
 					clearTimeout(holdThresholdTimer);
 					holdThresholdTimer = setTimeout(() => {
@@ -2345,6 +2731,22 @@ Last release date on nightly: ${nightlyRDate}`;
 					clearTimeout(holdThresholdTimer);
 					cursor.classList.remove('holding');
 				}
+
+				window.addEventListener('mousemove', (e) => {
+					cursor.style.left = e.clientX + 'px';
+					cursor.style.top = e.clientY + 'px';
+
+					cursor.classList.remove('idle');
+					clearTimeout(idleTimer);
+					idleTimer = setTimeout(() => cursor.classList.add('idle'), 2500);
+				});
+
+				window.addEventListener('pointerover', (e) => {
+					const t = e.target.closest('button, a, select, input, label, .shop-item, .potion-item');
+					cursor.classList.toggle('hovering', !!t && !t.disabled);
+					cursor.classList.toggle('blocked', !!t && !!t.disabled);
+					plus.style.transform = plusRest();
+				});
 
 				window.addEventListener('pointerdown', onPointerDown);
 				window.addEventListener('pointerup', onPointerUp);
@@ -2409,47 +2811,29 @@ Last release date on nightly: ${nightlyRDate}`;
 					setTimeout(() => cursor.classList.remove('rainbow-active'), 1000);
 				};
 			})();
-
-			// TODO: add holding animation for when the cursor spins when holding
-			// i dont wanna do it now because its a hell fire to implement
 		</script>
 
 		<script>
 			const lazyObserver = new IntersectionObserver(
 				(entries) => {
 					entries.forEach((entry) => {
-						if (entry.isIntersecting) {
-							entry.target.classList.add('visible');
-						} else {
-							entry.target.classList.remove('visible');
-						}
+						if (!entry.isIntersecting) return;
+						entry.target.classList.add('visible');
+						lazyObserver.unobserve(entry.target);
 					});
 				},
-				{
-					root: null,
-					rootMargin: '120px',
-					threshold: 0.4,
-				}
+				{ root: null, rootMargin: '120px', threshold: 0.1 }
 			);
 
-			document.querySelectorAll('.lazy').forEach((el) => {
-				lazyObserver.observe(el);
-			});
-
 			function observeLazyElements() {
-				document.querySelectorAll('.lazy').forEach((el) => {
-					if (!el.dataset.observed) {
-						lazyObserver.observe(el);
-						el.dataset.observed = 'true';
-					}
+				document.querySelectorAll('.lazy:not([data-observed])').forEach((el) => {
+					el.dataset.observed = 'true';
+					lazyObserver.observe(el);
 				});
 			}
 
-			const mutationObserver = new MutationObserver(() => {
-				observeLazyElements();
-			});
-
-			mutationObserver.observe(document.body, {
+			observeLazyElements();
+			new MutationObserver(observeLazyElements).observe(document.body, {
 				childList: true,
 				subtree: true,
 			});
@@ -2464,7 +2848,7 @@ Last release date on nightly: ${nightlyRDate}`;
 				const swipeIndicator = document.querySelector('.swipe-indicator');
 
 				let currentPage = 0;
-				const totalPages = 12;
+				const totalPages = 13;
 				const lockedPages = new Set();
 				// Expose before anything below can throw (e.g. a failing localStorage write),
 				// so hidePageDot/unlockPageDot always have a set to work with.
@@ -2493,6 +2877,11 @@ Last release date on nightly: ${nightlyRDate}`;
 					return offset;
 				}
 
+				function syncPageHeight() {
+					const active = document.getElementById(`page-${currentPage + 1}`);
+					if (active) container.style.height = active.scrollHeight + 'px';
+				}
+
 				function goToPage(index) {
 					if (index < 0 || index >= totalPages) return;
 					if (lockedPages.has(index)) {
@@ -2501,6 +2890,7 @@ Last release date on nightly: ${nightlyRDate}`;
 						return;
 					}
 
+					const changed = index !== currentPage;
 					const prevOffset = getPageLeft(currentPage);
 					const newOffset = getPageLeft(index);
 					const pageWidth = container.offsetWidth;
@@ -2520,19 +2910,17 @@ Last release date on nightly: ${nightlyRDate}`;
 						);
 					}
 
-					const activePage = document.getElementById(`page-${currentPage + 1}`);
-					if (activePage) container.style.height = activePage.scrollHeight + 'px';
+					syncPageHeight();
+					if (changed) window.scrollTo(0, 0);
 
 					dots.forEach((dot, i) => {
 						const isActive = i === currentPage;
 						dot.classList.toggle('active', isActive);
-						// Generated code starts here on 2026-10-25T00:00:00Z:
 						if (isActive) {
 							dot.setAttribute('aria-current', 'page');
 						} else {
 							dot.removeAttribute('aria-current');
 						}
-						// Generated code ends here on 2026-10-25T00:00:00Z:
 					});
 
 					prevBtn.disabled = currentPage === 0;
@@ -2572,6 +2960,7 @@ Last release date on nightly: ${nightlyRDate}`;
 				);
 
 				function handleSwipe() {
+					if (document.body.classList.contains('nav-no-swipe')) return;
 					const swipeThreshold = 80;
 					const diffX = touchStartX - touchEndX;
 					const diffY = touchStartY - touchEndY;
@@ -2601,6 +2990,21 @@ Last release date on nightly: ${nightlyRDate}`;
 				document.addEventListener('keydown', (e) => {
 					if (e.key === 'ArrowLeft') goToPage(currentPage - 1);
 					if (e.key === 'ArrowRight') goToPage(currentPage + 1);
+				});
+
+				window.lockedPages = lockedPages;
+				window.goToPage = goToPage;
+				window._currentPage = 0;
+
+				const pageObserver = new ResizeObserver(syncPageHeight);
+				document.querySelectorAll('.page').forEach((p) => pageObserver.observe(p));
+				window.addEventListener('resize', () => goToPage(currentPage));
+
+				dots.forEach((dot, i) => {
+					const heading = document.querySelector(`#page-${i + 1} > h2`);
+					const name = heading ? heading.textContent.trim() : 'roll';
+					dot.title = name;
+					dot.setAttribute('aria-label', name);
 				});
 			})();
 		</script>
@@ -2647,6 +3051,8 @@ Last release date on nightly: ${nightlyRDate}`;
 		<script src="assets/scripts/systems/mutations.js" defer></script>
 		<script src="assets/scripts/systems/expeditions.js" defer></script>
 		<script src="assets/scripts/systems/dealer.js" defer></script>
+		<script src="assets/scripts/systems/dealer-gun.js" defer></script>
+		<script src="assets/scripts/systems/lategame.js" defer></script>
 
 		<style>
 			#updatePopup {
@@ -3309,8 +3715,8 @@ container.addEventListener('click', () => {
 						<select id="te-font" style="width: 100%; margin-bottom: 12px">
 							<option value="default">default (monospace)</option>
 							<option value="serif">serif</option>
-							<option value="mono">monospace</option>
 							<option value="dyslexic">opendyslexic</option>
+							<option value="custom">custom (uploaded)</option>
 						</select>
 
 						<label style="display: block; margin-bottom: 10px; font-size: 0.85em; opacity: 0.7"
@@ -4251,6 +4657,7 @@ container.addEventListener('click', () => {
 		<!-- a lone ugly ass soul-->
 
 		<script>
+			// scary!
 			function hidePageDot(pageIndex) {
 				const dot = document.querySelector(`.page-dot[data-page="${pageIndex}"]`);
 				if (dot) dot.classList.add('dot-hidden');
@@ -4294,6 +4701,7 @@ container.addEventListener('click', () => {
 			if (localStorage.getItem('starmapUnlocked') !== '1') hidePageDot(6); // was 4
 			if (localStorage.getItem('runesUnlocked') !== '1') hidePageDot(7); // was 5
 			if (localStorage.getItem('catShrineUnlocked') !== '1') hidePageDot(11); // was 9
+			if (localStorage.getItem('dogShrineUnlocked') !== '1') hidePageDot(12);
 			if (localStorage.getItem('expeditionsUnlocked') !== '1') hidePageDot(3);
 			if (localStorage.getItem('dealerUnlocked') !== '1') hidePageDot(4);
 
@@ -4303,52 +4711,34 @@ container.addEventListener('click', () => {
 
 		<script>
 			(function (W, D) {
-				var P = [
-					'Y3JlYXRlRWxlbWVudA==',
-					'aHJlZg==',
-					'dGV4dENvbnRlbnQ=',
-					'YXBwZW5kQ2hpbGQ=',
-					'cmVtb3Zl',
-					'aW1hZ2UtbGluaw==',
-					'bGluay10ZXh0',
-					'X2dvbmVMaW5r',
-					'YXNzZXRzL2Zyb250ZW5kL2dvbmUuaHRtbA==',
-					'dGhleSB3ZXJlIGdvbmU=',
-				];
-
-				var X = (i) => atob(P[i]);
-
-				var e = 0,
-					l =
-						D.querySelector('.page:last-of-type .image-column:last-of-type') ||
-						D.querySelector('#page-11 .image-column:last-of-type');
+				let link = null;
+				const column =
+					D.querySelector('.page:last-of-type .image-column:last-of-type') ||
+					D.querySelector('#page-11 .image-column:last-of-type');
 
 				W._showGoneLink = function () {
-					if (e) return;
-
-					var a = D[X(0)]('a'),
-						s = D[X(0)]('span');
-
-					a.className = X(5);
-					a[X(1)] = X(8);
-
-					s.className = X(6);
-					s[X(2)] = X(9);
-
-					a[X(3)](s);
-					l && l[X(3)](a);
-
-					e = a;
+					if (link) return;
+					const a = D.createElement('a');
+					const s = D.createElement('span');
+					a.className = 'image-link';
+					a.href = 'assets/frontend/gone.html';
+					s.className = 'link-text';
+					s.textContent = 'they were gone';
+					a.appendChild(s);
+					if (column) column.appendChild(a);
+					link = a;
 				};
 
 				W._hideGoneLink = function () {
-					if (!e) return;
-					e[X(4)]();
-					e = 0;
+					if (!link) return;
+					link.remove();
+					link = null;
 				};
 
-				if (W[X(7)]) W._showGoneLink();
+				if (W._goneLink) W._showGoneLink();
 			})(window, document);
 		</script>
+
+		<!-- <script src="assets/scripts/staging/tea.js" defer></script> -->
 	</body>
 </html>

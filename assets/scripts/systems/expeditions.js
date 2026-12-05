@@ -27,7 +27,8 @@
 				{ active: null, cooldownUntil: 0 },
 				JSON.parse(localStorage.getItem(EXPED_KEY) || '{}')
 			);
-		} catch {
+		} catch (e) {
+			console.warn('[expeditions] failed to parse expedition state:', e);
 			_cachedExpedData = { active: null, cooldownUntil: 0 };
 		}
 		return _cachedExpedData;
@@ -94,6 +95,7 @@
 		const effLuck = exp.lockedLuck * (exp.riskMode ? 2 : 1);
 		let best = null;
 		let anomalyGain = 0;
+		const seen = new Set();
 
 		for (let i = 0; i < numRolls; i++) {
 			const result = Plush.roll(rarities, effLuck, inventoryData, shopUpgrades, false);
@@ -105,6 +107,7 @@
 				inventoryData.set(rarity.name, { rarityObj: rarity, count: 1, liElement: li });
 			}
 			window.rarityTimestamps.set(rarity.name, Date.now());
+			seen.add(rarity);
 			if (Plush.denomOf(rarity) > 10000) anomalyGain++;
 			if (!best || rarity.chance < best.chance) best = rarity;
 		}
@@ -120,15 +123,16 @@
 			inventoryList.appendChild(entry.liElement);
 		});
 		updateCollectedCounter();
-		if (best) checkAchievements(best);
+		seen.forEach((r) => checkAchievements(r));
 		saveAllData();
 
-		// Generated code starts here on 2026-10-25T03:25:00Z:
-		const completedAt = exp.startTime + exp.duration;
+		// Generated code starts here on 2026-03-31T23:30:00Z:
 		d.active = null;
-		d.cooldownUntil = completedAt + len.durationMs * 0.5;
-		// Generated code ends here on 2026-10-25T03:25:00Z:
+		const completionTime =
+			exp.startTime && exp.duration ? exp.startTime + exp.duration : Date.now();
+		d.cooldownUntil = completionTime + len.durationMs * 0.5;
 		saveData(d);
+		// Generated code ends here on 2026-03-31T23:30:00Z:
 
 		showExpeditionSummary(numRolls, best, anomalyGain, len);
 	}
