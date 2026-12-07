@@ -98,7 +98,16 @@
 		const seen = new Set();
 
 		for (let i = 0; i < numRolls; i++) {
-			const result = Plush.roll(rarities, effLuck, inventoryData, shopUpgrades, false);
+			// Generated code starts here on 2026-12-07T00:00:00Z:
+			const result = Plush.roll(
+				rarities,
+				effLuck,
+				inventoryData,
+				shopUpgrades,
+				false,
+				totalRolls + i
+			);
+			// Generated code ends here on 2026-12-07T00:00:00Z:
 			const rarity = result.rarity;
 			if (inventoryData.has(rarity.name)) {
 				inventoryData.get(rarity.name).count++;

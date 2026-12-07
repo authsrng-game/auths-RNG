@@ -550,14 +550,27 @@
 		return card;
 	}
 
+	// Generated code starts here on 2026-12-07T12:00:00Z:
+	function isMarketItemMaxed(item, bought) {
+		return (item.oneTime && bought > 0) || (item.maxStack && bought >= item.maxStack);
+	}
+
+	// A rarity unlock only does something when the rarity actually exists in the roll pool.
+	function isMarketItemAvailable(item) {
+		if (item.type !== 'rarity_unlock') return true;
+		return typeof rarities !== 'undefined' && rarities.some((r) => r.name === item.name);
+	}
+	// Generated code ends here on 2026-12-07T12:00:00Z:
+
 	function buildMarketItem(item, d, shards) {
 		const el = document.createElement('div');
 		el.className = 'starmap-market-item';
 
 		const bought = d.shopPurchases?.[item.id] || 0;
-		const maxed = (item.oneTime && bought > 0) || (item.maxStack && bought >= item.maxStack);
+		const maxed = isMarketItemMaxed(item, bought);
+		const available = isMarketItemAvailable(item);
 		const canAfford = shards >= item.cost;
-		const disabled = maxed || !canAfford;
+		const disabled = maxed || !available || !canAfford;
 
 		el.innerHTML = `
       <div class="market-item-info">
@@ -567,7 +580,7 @@
       </div>
       <div class="market-item-right">
         <div class="market-item-cost">${fmt(item.cost)} ✦</div>
-        <button class="small market-buy-btn" ${disabled ? 'disabled' : ''}>${maxed ? 'owned' : 'buy'}</button>
+        <button class="small market-buy-btn" ${disabled ? 'disabled' : ''}>${maxed ? 'owned' : available ? 'buy' : 'unavailable'}</button>
       </div>
     `;
 
@@ -580,6 +593,15 @@
 	function buyItem(item) {
 		const d = getData();
 		accrueShards(d);
+		// Generated code starts here on 2026-12-07T12:00:00Z:
+		// Re-check purchase limits at purchase time; the rendered button can be stale.
+		const alreadyBought = d.shopPurchases?.[item.id] || 0;
+		if (isMarketItemMaxed(item, alreadyBought)) return;
+		if (!isMarketItemAvailable(item)) {
+			window.showAlert?.('this rarity is not available yet.');
+			return;
+		}
+		// Generated code ends here on 2026-12-07T12:00:00Z:
 		if (Math.floor(d.voidShards) < item.cost) {
 			window.showAlert?.(`need ${fmt(item.cost)} void shards!`);
 			return;
@@ -590,7 +612,6 @@
 
 		if (item.type === 'permanent_luck') {
 			d.voidMarketLuck = (d.voidMarketLuck || 0) + 0.25;
-			window.applyStarmapLuck?.();
 			showAnomalyPopup?.('✦ +0.25x permanent luck!');
 		} else if (item.type === 'rarity_unlock') {
 			localStorage.setItem('voidUnlock_' + item.id, '1');
@@ -609,6 +630,10 @@
 		}
 
 		saveData(d);
+		// Generated code starts here on 2026-12-07T12:00:00Z:
+		// saveData refreshes the cached luck bonus; apply it only after that cache is fresh.
+		if (item.type === 'permanent_luck') window.applyStarmapLuck?.();
+		// Generated code ends here on 2026-12-07T12:00:00Z:
 		renderStarmap();
 	}
 
