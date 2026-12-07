@@ -128,7 +128,15 @@
 			return _roller.roll(rarities, luckMult, inventory, upgrades, boostActive, rollNumber);
 		},
 
-		probabilityOf: function (rarity, rarities, luckMult, inventory, upgrades, boostActive, rollNumber) {
+		probabilityOf: function (
+			rarity,
+			rarities,
+			luckMult,
+			inventory,
+			upgrades,
+			boostActive,
+			rollNumber
+		) {
 			return _roller.probabilityOf(
 				rarity,
 				rarities,
