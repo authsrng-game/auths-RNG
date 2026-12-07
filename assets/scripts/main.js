@@ -220,9 +220,9 @@ function bulkUpgrade(key, costFn, max) {
 		n++;
 	}
 	if (!n) return;
-	shopLuckMultiplier = 1 + shopUpgrades.luck * 0.1;
-	rollSpeed = Math.max(0.25, 1.0 - shopUpgrades.speed * 0.2);
-	pointDivisor = Math.max(1.0, 3.0 - shopUpgrades.pointMult * 0.2);
+	// Generated code starts here on 2026-12-07T12:00:00Z:
+	recalcShopDerivedStats();
+	// Generated code ends here on 2026-12-07T12:00:00Z:
 	recalcLuckMultiplier();
 	updatePointsDisplay();
 	updateShopUI();
@@ -413,7 +413,6 @@ if (shopExtraBox) {
 }
 
 function updateShopUI() {
-	document.addEventListener('pointsChanged', updateShopUI);
 	for (const row of SHOP_ROWS) {
 		const def = UPGRADE_DEFS[row.key];
 		const lvl = shopUpgrades[row.key] || 0;
@@ -465,6 +464,13 @@ function updateShopUI() {
 		luckBarFill.style.width = ((shopUpgrades.luck || 0) / UPGRADE_DEFS.luck.max) * 100 + '%';
 	}
 }
+
+// Generated code starts here on 2026-12-07T12:00:00Z:
+// Register the points listener exactly once. Calling addEventListener inside updateShopUI re-registered
+// the same handler on every points change, doubling the listener count each time and eventually
+// freezing the page.
+document.addEventListener('pointsChanged', updateShopUI);
+// Generated code ends here on 2026-12-07T12:00:00Z:
 
 function updatePotionUI() {
 	for (const [key, count] of Object.entries(playerPotions)) {
@@ -748,6 +754,16 @@ function anomalyLuckMult() {
 
 let globalLuckMultiplier = 1;
 
+// Generated code starts here on 2026-12-07T12:00:00Z:
+// Single source of truth for the values derived from core shop upgrade levels. Anything that
+// changes those levels (loading, resetting, the dealer taking a level away) must refresh them.
+function recalcShopDerivedStats() {
+	shopLuckMultiplier = 1 + shopUpgrades.luck * 0.1;
+	rollSpeed = Math.max(0.25, 1.0 - shopUpgrades.speed * 0.2);
+	pointDivisor = Math.max(1.0, 3.0 - shopUpgrades.pointMult * 0.2);
+}
+// Generated code ends here on 2026-12-07T12:00:00Z:
+
 function recalcLuckMultiplier() {
 	shopLuckMultiplier = 1 + shopUpgrades.luck * 0.1;
 	const anomalyMult = anomalyLuckMult();
@@ -792,12 +808,16 @@ function updateLuckDisplay() {
 
 	const parts = [];
 	if (anomaliesUsed > 0) {
-		const anomalyMult = 1 + anomaliesUsed * 0.5;
+		// Generated code starts here on 2026-12-07T12:00:00Z:
+		const anomalyMult = 1 + anomaliesUsed * ShopX.val('anomalyResonance');
+		// Generated code ends here on 2026-12-07T12:00:00Z:
 		parts.push(`anomalies: ${formatMult(anomalyMult)}x (${anomaliesUsed} consumed)`);
 	}
 	if (shopUpgrades.luck > 0)
 		parts.push(`shop: ${formatMult(shopLuckMultiplier)}x (level ${shopUpgrades.luck})`);
-	if (luckBoostActive) parts.push(`boost: 4.0x (active)`);
+	// Generated code starts here on 2026-12-07T12:00:00Z:
+	if (luckBoostActive) parts.push(`boost: ${formatMult(ShopX.val('boostPower'))}x (active)`);
+	// Generated code ends here on 2026-12-07T12:00:00Z:
 	if (potionLuckMultiplier > 1) parts.push(`potions: ${formatMult(potionLuckMultiplier)}x`);
 	if (duplicateRollsLeft > 0) parts.push(`duplicate: ${duplicateRollsLeft} rolls left`);
 	if (buffsPaused) parts.push('buffs paused');
@@ -1460,9 +1480,9 @@ function loadAllData() {
 	if (saAnomUsed !== null) anomaliesUsed = parseInt(saAnomUsed, 10) || 0;
 
 	// re-derive upgrade-dependent values from loaded shopUpgrades
-	shopLuckMultiplier = 1 + shopUpgrades.luck * 0.1;
-	rollSpeed = Math.max(0.25, 1.0 - shopUpgrades.speed * 0.2);
-	pointDivisor = Math.max(1.0, 3.0 - shopUpgrades.pointMult * 0.2);
+	// Generated code starts here on 2026-12-07T12:00:00Z:
+	recalcShopDerivedStats();
+	// Generated code ends here on 2026-12-07T12:00:00Z:
 
 	recalcLuckMultiplier();
 	console.log('[main] all data loaded.');
@@ -1578,14 +1598,17 @@ function showRollChoice(res, onDone) {
 	document.getElementById('rollChoiceSell').onclick = () =>
 		cleanup(() => {
 			addToInventory(res, true);
-			const currentData = inventoryData.get(res.name);
-			if (currentData) {
-				soldOutRarities.set(res.name, { count: currentData.count });
-			}
-			points += pts;
+			// Generated code starts here on 2026-12-07T12:00:00Z:
+			// Sell every unsold copy via the shared path. The old code paid for one copy but marked
+			// every existing copy sold, silently destroying any earlier unsold duplicates.
+			const earned = sellRarity(res.name, true);
 			updatePointsDisplay();
 			updateShopUI();
-			showAnomalyPopup(`sold ${res.name} for ${formatNum(pts)} pts`);
+			saveAllData();
+			showAnomalyPopup(
+				earned > 0 ? `sold ${res.name} for ${formatNum(earned)} pts` : `already sold ${res.name}`
+			);
+			// Generated code ends here on 2026-12-07T12:00:00Z:
 		});
 
 	document.getElementById('rollChoiceKeep').onclick = () =>
@@ -1604,32 +1627,32 @@ function showRollChoice(res, onDone) {
 window._lastPrinterTick = Date.now();
 
 function updatePrinterPoints() {
-	if (shopUpgrades.printer > 0) {
-		const now = Date.now();
-		const elapsedMs = now - (window._lastPrinterTick || now);
-		const elapsedSeconds = Math.floor(elapsedMs / 1000);
-
-		if (elapsedSeconds > 0) {
-			const cappedSeconds = Math.min(3600, elapsedSeconds);
-			window._lastPrinterTick = now - (elapsedMs % 1000);
-			points +=
-				shopUpgrades.printer *
-				cappedSeconds *
-				(window.Lategame ? window.Lategame.printerMult() : 1);
-			updatePointsDisplay();
-		}
-
-		const cappedSeconds = Math.min(ShopX.val('printerStorage'), elapsedSeconds);
-		window._lastPrinterTick = now - (elapsedMs % 1000);
-		points += Math.floor(
-			shopUpgrades.printer *
-				cappedSeconds *
-				ShopX.val('printerBoost') *
-				(window.Lategame ? window.Lategame.printerMult() : 1)
-		);
-	} else {
+	if (shopUpgrades.printer <= 0) {
 		window._lastPrinterTick = Date.now();
+		return;
 	}
+
+	// Generated code starts here on 2026-12-07T12:00:00Z:
+	// Credit the printer exactly once per tick. The old version paid a base amount and then paid a
+	// second boosted amount, and the first payment ignored both printerBoost and printerStorage.
+	const now = Date.now();
+	const elapsedMs = now - (window._lastPrinterTick || now);
+	const elapsedSeconds = Math.floor(elapsedMs / 1000);
+	if (elapsedSeconds <= 0) return;
+
+	const cappedSeconds = Math.min(ShopX.val('printerStorage'), elapsedSeconds);
+	window._lastPrinterTick = now - (elapsedMs % 1000);
+	const earned = Math.floor(
+		shopUpgrades.printer *
+			cappedSeconds *
+			ShopX.val('printerBoost') *
+			(window.Lategame ? window.Lategame.printerMult() : 1)
+	);
+	if (earned > 0) {
+		points += earned;
+		updatePointsDisplay();
+	}
+	// Generated code ends here on 2026-12-07T12:00:00Z:
 }
 
 setInterval(updatePrinterPoints, 1000);
@@ -1720,12 +1743,17 @@ function updateItem(d) {
 
 // Generated code starts here on 2026-10-29T16:38:33Z:
 function getRandomRarity() {
-	if (luckBoostActive && Date.now() >= luckBoostEndTime) {
-		endLuckBoost();
+	// Generated code starts here on 2026-12-07T12:00:00Z:
+	// While buffs are paused their timers are frozen, so do not expire them based on wall-clock time.
+	if (!buffsPaused) {
+		if (luckBoostActive && Date.now() >= luckBoostEndTime) {
+			endLuckBoost();
+		}
+		if (activePotions.length > 0 && activePotions.some((p) => p.endTime <= Date.now())) {
+			recalcPotionLuck();
+		}
 	}
-	if (activePotions.length > 0 && activePotions.some((p) => p.endTime <= Date.now())) {
-		recalcPotionLuck();
-	}
+	// Generated code ends here on 2026-12-07T12:00:00Z:
 	return Plush.roll(
 		rarities,
 		globalLuckMultiplier,
@@ -1756,9 +1784,12 @@ function performBackgroundRoll(count = 1, delayOverride = null) {
 			endLuckBoost();
 		}
 
-		if (totalRolls > 0 && totalRolls % 100 === 0) {
+		// Generated code starts here on 2026-12-07T12:00:00Z:
+		const boostCycle = ShopX.val('boostCycle');
+		if (totalRolls > 0 && boostCycle > 0 && totalRolls % boostCycle === 0) {
 			startLuckBoost(simulatedNow);
 		}
+		// Generated code ends here on 2026-12-07T12:00:00Z:
 
 		if (activePotions.length > 0 && activePotions.some((p) => p.endTime <= simulatedNow)) {
 			recalcPotionLuck(simulatedNow);
@@ -2178,9 +2209,9 @@ if (savedSoldOut) {
 	} catch {}
 }
 
-shopLuckMultiplier = 1 + shopUpgrades.luck * 0.1;
-rollSpeed = Math.max(0.25, 1.0 - shopUpgrades.speed * 0.2);
-pointDivisor = Math.max(1.0, 3.0 - shopUpgrades.pointMult * 0.2);
+// Generated code starts here on 2026-12-07T12:00:00Z:
+recalcShopDerivedStats();
+// Generated code ends here on 2026-12-07T12:00:00Z:
 
 const savedPotions = localStorage.getItem(POTIONS_KEY);
 if (savedPotions) {
@@ -2222,6 +2253,12 @@ window.doCrystallizeReset = function () {
 	rarityTimestamps = new Map();
 	window.rarityTimestamps = rarityTimestamps;
 	localStorage.setItem(RARITY_TIMESTAMPS_KEY, JSON.stringify([]));
+	// Generated code starts here on 2026-12-07T12:00:00Z:
+	// The inventory is emptied, so old "sold out" counts no longer describe anything. Leaving them
+	// behind marked fresh copies as sold and made every new roll of those rarities unsellable.
+	soldOutRarities.clear();
+	localStorage.removeItem(SOLD_OUT_KEY);
+	// Generated code ends here on 2026-12-07T12:00:00Z:
 	saveAllData();
 };
 
@@ -2294,6 +2331,15 @@ async function resetInventory() {
 	localStorage.removeItem('themeEditorActive');
 	localStorage.removeItem('startAnimConfig');
 	// Generated code ends here on 2026-10-30T00:00:00Z:
+	// Generated code starts here on 2026-12-07T12:00:00Z:
+	// Void-market and cosmetic unlock keys are dynamic, so remove them by prefix on a full reset.
+	for (let i = localStorage.length - 1; i >= 0; i--) {
+		const key = localStorage.key(i);
+		if (key && (key.startsWith('voidUnlock_') || key.startsWith('cosmeticUnlock_'))) {
+			localStorage.removeItem(key);
+		}
+	}
+	// Generated code ends here on 2026-12-07T12:00:00Z:
 	rarityTimestamps = new Map();
 	window.rarityTimestamps = rarityTimestamps;
 	notifications = [];
@@ -2397,7 +2443,10 @@ function updateLuckTimer() {
 	_lastLuckSecondsLeft = secondsLeft;
 
 	if (_luckTimerEl) _luckTimerEl.textContent = secondsLeft;
-	if (_luckBoostBadgeEl) _luckBoostBadgeEl.textContent = `4x luck active > ${secondsLeft}s left`;
+	// Generated code starts here on 2026-12-07T12:00:00Z:
+	if (_luckBoostBadgeEl)
+		_luckBoostBadgeEl.textContent = `${formatMult(ShopX.val('boostPower'))}x luck active > ${secondsLeft}s left`;
+	// Generated code ends here on 2026-12-07T12:00:00Z:
 }
 // Generated code ends here on 2026-10-23T03:08:00Z:
 
