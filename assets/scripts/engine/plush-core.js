@@ -121,13 +121,33 @@
 			return _rng.pick(arr);
 		},
 
-		roll: function (rarities, luckMult, inventory, upgrades, boostActive) {
-			return _roller.roll(rarities, luckMult, inventory, upgrades, boostActive);
+		// Generated code starts here on 2026-12-07T00:00:00Z:
+		// rollNumber is the player's total completed rolls; it only gates very rare
+		// rarities during the first few rolls of a new save.
+		roll: function (rarities, luckMult, inventory, upgrades, boostActive, rollNumber) {
+			return _roller.roll(rarities, luckMult, inventory, upgrades, boostActive, rollNumber);
 		},
 
-		probabilityOf: function (rarity, rarities, luckMult, inventory, upgrades, boostActive) {
-			return _roller.probabilityOf(rarity, rarities, luckMult, inventory, upgrades, boostActive);
+		probabilityOf: function (
+			rarity,
+			rarities,
+			luckMult,
+			inventory,
+			upgrades,
+			boostActive,
+			rollNumber
+		) {
+			return _roller.probabilityOf(
+				rarity,
+				rarities,
+				luckMult,
+				inventory,
+				upgrades,
+				boostActive,
+				rollNumber
+			);
 		},
+		// Generated code ends here on 2026-12-07T00:00:00Z:
 
 		spendFortune: function () {
 			return _roller.spendFortune();
