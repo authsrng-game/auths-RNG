@@ -767,7 +767,6 @@ function recalcLuckMultiplier() {
 		shopLuckMultiplier * anomalyMult * starmapMult * runeTripMult * runeGiftMult * runeCloverMult;
 	if (luckBoostActive && !buffsPaused) globalLuckMultiplier *= ShopX.val('boostPower');
 	globalLuckMultiplier *= potionLuckMultiplier;
-	globalLuckMultiplier *= potionLuckMultiplier;
 	globalLuckMultiplier *= ShopX.val('luckMult');
 	if (window.Lategame) globalLuckMultiplier = window.Lategame.applyLuck(globalLuckMultiplier);
 	const cap = window.luckCap || 0;
@@ -1727,7 +1726,14 @@ function getRandomRarity() {
 	if (activePotions.length > 0 && activePotions.some((p) => p.endTime <= Date.now())) {
 		recalcPotionLuck();
 	}
-	return Plush.roll(rarities, globalLuckMultiplier, inventoryData, shopUpgrades, luckBoostActive);
+	return Plush.roll(
+		rarities,
+		globalLuckMultiplier,
+		inventoryData,
+		shopUpgrades,
+		luckBoostActive,
+		totalRolls
+	);
 }
 // Generated code ends here on 2026-10-29T16:38:33Z:
 
@@ -2377,7 +2383,9 @@ function updateLuckTimer() {
 	_luckTimerEl = _luckTimerEl || document.getElementById('luckTimer');
 	_luckBoostBadgeEl = _luckBoostBadgeEl || document.getElementById('luckBoostBadge');
 
-	const msLeft = luckBoostEndTime - now;
+	// Generated code starts here on 2026-12-07T00:00:00Z:
+	const msLeft = luckBoostEndTime - buffNow();
+	// Generated code ends here on 2026-12-07T00:00:00Z:
 
 	if (msLeft <= 0) {
 		endLuckBoost();
@@ -2800,6 +2808,10 @@ if (ls) {
 		if (obj.active && obj.endTime > Date.now()) {
 			luckBoostActive = true;
 			luckBoostEndTime = obj.endTime;
+			// Generated code starts here on 2026-12-07T00:00:00Z:
+			// Restored boosts must be folded into the luck multiplier immediately.
+			recalcLuckMultiplier();
+			// Generated code ends here on 2026-12-07T00:00:00Z:
 			const badge = document.getElementById('luckBoostBadge');
 			if (badge) badge.style.display = 'block';
 			updateLuckTimer();
