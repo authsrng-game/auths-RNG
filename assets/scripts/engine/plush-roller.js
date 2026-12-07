@@ -7,6 +7,13 @@
 	const MULT_PRECISION = 1000000n;
 	const NOTICEABLE_DENOM = 100n;
 	const SCALE_REDUCED = SCALE / MULT_PRECISION;
+	// Generated code starts here on 2026-12-07T00:00:00Z:
+	// Very rare rarities are held back for the first few rolls so a 1/50,000+ item
+	// cannot show up on a brand-new save. This only gates eligibility; the rarity
+	// chance (1/number) is untouched once the gate opens.
+	const EARLY_RARE_DENOM = 50000n;
+	const EARLY_RARE_MIN_ROLLS = 100;
+	// Generated code ends here on 2026-12-07T00:00:00Z:
 
 	/*
 
@@ -89,15 +96,28 @@
 			this._pendingFortuneMult = this.fortune.spend();
 			return this._pendingFortuneMult;
 		}
-		_buildWeightTable(rarities, luckMultiplier, inventoryData, shopUpgrades, luckBoostActive) {
+		_buildWeightTable(
+			rarities,
+			luckMultiplier,
+			inventoryData,
+			shopUpgrades,
+			luckBoostActive,
+			rollNumber
+		) {
 			const weights = new Array(rarities.length).fill(0n);
 			const streakMult = this.streak.getLuckMultiplier();
 			const momentumMult = this.momentum.getMultiplier();
 			const fortuneMult = this._pendingFortuneMult || 1.0;
-
 			const baseNonNoticeableMult = streakMult * momentumMult;
-			const baseNoticeableMult =
-				baseNonNoticeableMult * (luckBoostActive ? 4.0 : 1.0) * luckMultiplier * fortuneMult;
+			// Generated code starts here on 2026-12-07T00:00:00Z:
+			// luckBoostActive is kept for API compatibility, but the caller already
+			// folds the milestone boost (including boostPower upgrades) into
+			// luckMultiplier. Applying it again here doubled the boost.
+			const baseNoticeableMult = baseNonNoticeableMult * luckMultiplier * fortuneMult;
+			// Generated code ends here on 2026-12-07T00:00:00Z:
+			// Generated code starts here on 2026-12-07T00:00:00Z:
+			const rollsBefore = Number.isFinite(rollNumber) ? rollNumber : this._rollCount;
+			// Generated code ends here on 2026-12-07T00:00:00Z:
 			const hasMagnet = shopUpgrades.magnet > 0;
 			const magnetFactor = hasMagnet ? 1 + shopUpgrades.magnet * 0.1 : 1.0;
 
@@ -111,7 +131,12 @@
 				const meta = getRarityMeta(r);
 
 				let p;
-				if (this.pity.isHardPity(r)) {
+				// Generated code starts here on 2026-12-07T00:00:00Z:
+				const earlyBlocked = meta.denom >= EARLY_RARE_DENOM && rollsBefore < EARLY_RARE_MIN_ROLLS;
+				// Generated code ends here on 2026-12-07T00:00:00Z:
+				if (earlyBlocked) {
+					p = 0n; // too rare to be eligible this early
+				} else if (this.pity.isHardPity(r)) {
 					p = FULL; // hard pity is a guarantee
 				} else {
 					let mult = baseNoticeableMult;
@@ -167,13 +192,14 @@
 			return { weights: weights, totalWeight: totalWeight };
 		}
 
-		roll(rarities, luckMultiplier, inventoryData, shopUpgrades, luckBoostActive) {
+		roll(rarities, luckMultiplier, inventoryData, shopUpgrades, luckBoostActive, rollNumber) {
 			const table = this._buildWeightTable(
 				rarities,
 				luckMultiplier,
 				inventoryData,
 				shopUpgrades,
-				luckBoostActive
+				luckBoostActive,
+				rollNumber
 			);
 			this._pendingFortuneMult = null;
 			const weights = table.weights;
@@ -236,13 +262,22 @@
 			};
 		}
 
-		probabilityOf(rarity, rarities, luckMultiplier, inventoryData, shopUpgrades, luckBoostActive) {
+		probabilityOf(
+			rarity,
+			rarities,
+			luckMultiplier,
+			inventoryData,
+			shopUpgrades,
+			luckBoostActive,
+			rollNumber
+		) {
 			const table = this._buildWeightTable(
 				rarities,
 				luckMultiplier,
 				inventoryData,
 				shopUpgrades,
-				luckBoostActive
+				luckBoostActive,
+				rollNumber
 			);
 			const idx = rarities.findIndex(function (r) {
 				return r.name === rarity.name;

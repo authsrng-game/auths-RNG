@@ -167,6 +167,11 @@
 
 	function startHand(data) {
 		const s = data.session;
+		// Generated code starts here on 2026-12-07T12:00:00Z:
+		// Ignore a second deal while a hand is already on the table. Without this, a double-click
+		// could deal twice and quietly discard the first hand's cards.
+		if (!s || s.active) return;
+		// Generated code ends here on 2026-12-07T12:00:00Z:
 		const playerHand = drawCards(s, 3);
 		const dealerHand = drawCards(s, 3);
 		const dealerBest = Math.max(...dealerHand);
@@ -191,12 +196,18 @@
 	}
 
 	function chooseActive(data, idx) {
+		// Generated code starts here on 2026-12-07T12:00:00Z:
+		if (!data.session || !data.session.active) return;
+		// Generated code ends here on 2026-12-07T12:00:00Z:
 		data.session.active.chosenIdx = idx;
 		saveData(data);
 		renderDealer();
 	}
 
 	function setStake(data, stake) {
+		// Generated code starts here on 2026-12-07T12:00:00Z:
+		if (!data.session || !data.session.active) return;
+		// Generated code ends here on 2026-12-07T12:00:00Z:
 		data.session.active.stake = stake;
 		saveData(data);
 		renderDealer();
@@ -217,6 +228,11 @@
 	 */
 	function resolveHand(data, action) {
 		const s = data.session;
+		// Generated code starts here on 2026-12-07T12:00:00Z:
+		// Re-entry guard: a rapid second click can arrive after the first click cleared the hand.
+		if (!s || !s.active || s.active.chosenIdx == null) return;
+		if (action !== 'call' && action !== 'fold') return;
+		// Generated code ends here on 2026-12-07T12:00:00Z:
 		const hand = s.active;
 		const playerCard = hand.playerHand[hand.chosenIdx];
 
@@ -310,7 +326,13 @@
 		if (keys.length) {
 			const key = keys[Math.floor(rnd() * keys.length)];
 			shopUpgrades[key]--;
+			// Generated code starts here on 2026-12-07T12:00:00Z:
+			// Losing a core level must also refresh the cached derived values used for roll speed,
+			// sell value, and luck. Previously only the visible shop UI was refreshed.
+			if (typeof recalcShopDerivedStats === 'function') recalcShopDerivedStats();
+			// Generated code ends here on 2026-12-07T12:00:00Z:
 			updateShopUI?.();
+			if (typeof recalcLuckMultiplier === 'function') recalcLuckMultiplier();
 			saveAllData?.();
 			return `-1 ${key} upgrade level`;
 		}
@@ -589,6 +611,10 @@
 					return;
 				}
 			}
+			// Generated code starts here on 2026-12-07T12:00:00Z:
+			// Once the cooldown runs out, redraw so the "sit down" button appears again.
+			if (isUnlocked() && !document.getElementById('dealerSitBtn')) renderDealer();
+			// Generated code ends here on 2026-12-07T12:00:00Z:
 			return;
 		}
 
