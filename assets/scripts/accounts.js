@@ -1471,13 +1471,22 @@ console.log(performance.now());
 		const code = query.get('galaxyCode');
 		const error = query.get('galaxyError');
 		const linked = query.get('galaxyLinked');
-		if (!code && !error && !linked) return;
+		// legacy galaxy redirects carried the token in the hash; clear it if it is still around.
+		const hashQuery = new URLSearchParams(location.hash.slice(1));
+		const staleToken = hashQuery.has('galaxyToken');
+		if (!code && !error && !linked && !staleToken) return;
 
 		query.delete('galaxyCode');
 		query.delete('galaxyError');
 		query.delete('galaxyLinked');
 		const qs = query.toString();
-		history.replaceState(null, '', location.pathname + (qs ? '?' + qs : '') + location.hash);
+		let hash = location.hash;
+		if (staleToken) {
+			hashQuery.delete('galaxyToken');
+			const hashBody = hashQuery.toString();
+			hash = hashBody ? '#' + hashBody : '';
+		}
+		history.replaceState(null, '', location.pathname + (qs ? '?' + qs : '') + hash);
 
 		if (error) {
 			window.showAlert('galaxy: ' + error);
