@@ -191,13 +191,21 @@
 	}
 
 	function accrueShards(d) {
-		if (!d.constellations?.length) return d;
 		const now = Date.now();
+		// Generated code starts here on 2026-12-07T13:15:00Z:
+		// No constellation means no income, but the clock still has to advance. Otherwise the first
+		// crystallized constellation back-pays up to 24h of shards for time before it existed.
+		if (!d.constellations?.length) {
+			d.lastShardCalc = now;
+			return d;
+		}
 		// use 0 explicitly - if lastShardCalc was never set, full elapsed since epoch
-		// would be wrong, so cap to a sane max of 24h to avoid absurd catch-up grants
+		// would be wrong, so cap to a sane max of 24h to avoid absurd catch-up grants.
+		// Clamp negatives so a backwards clock change cannot subtract earned shards.
 		const last = d.lastShardCalc ?? now;
-		const elapsed = Math.min((now - last) / 3600000, 24); // cap at 24h
-		d.voidShards = (d.voidShards || 0) + totalShardsPerHour(d.constellations) * elapsed;
+		const elapsed = Math.max(0, Math.min((now - last) / 3600000, 24)); // cap at 24h
+		d.voidShards = (Number(d.voidShards) || 0) + totalShardsPerHour(d.constellations) * elapsed;
+		// Generated code ends here on 2026-12-07T13:15:00Z:
 		d.lastShardCalc = now;
 		return d;
 	}

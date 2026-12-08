@@ -6,6 +6,9 @@
 	const MUTATIONS_KEY = 'mutationsUnlocked';
 	const MUTATION_HISTORY_KEY = 'mutationHistory';
 	const MUTATION_HISTORY_MAX = 50;
+	// Generated code starts here on 2026-12-07T13:05:00Z:
+	const MUTATION_LAST_KEY = 'mutationLastTime';
+	// Generated code ends here on 2026-12-07T13:05:00Z:
 
 	const TRUST_KEY = 'mutationTrust';
 
@@ -141,7 +144,15 @@
 	]);
 	const EXCLUDED_COUNT = 6;
 
-	let lastMutationTime = 0;
+	// Generated code starts here on 2026-12-07T13:05:00Z:
+	function readLastMutationTime() {
+		const saved = Number(localStorage.getItem(MUTATION_LAST_KEY));
+		return Number.isFinite(saved) && saved > 0 ? saved : 0;
+	}
+
+	// Keep the cooldown across reloads so closing the tab cannot skip it.
+	let lastMutationTime = readLastMutationTime();
+	// Generated code ends here on 2026-12-07T13:05:00Z:
 	let cooldownTimer = null;
 
 	function isUnlocked() {
@@ -322,7 +333,12 @@
 			clearTimeout(cooldownTimer);
 			cooldownTimer = null;
 		}
-		const rem = MUTATION_COOLDOWN - (Date.now() - lastMutationTime);
+		// Generated code starts here on 2026-12-07T13:05:00Z:
+		let elapsed = Date.now() - lastMutationTime;
+		// A future timestamp means the system clock moved backwards; do not lock the button forever.
+		if (elapsed < 0) elapsed = MUTATION_COOLDOWN;
+		const rem = MUTATION_COOLDOWN - elapsed;
+		// Generated code ends here on 2026-12-07T13:05:00Z:
 		if (rem > 0) {
 			btn.disabled = true;
 			cdEl.textContent = `cooldown: ${Math.ceil(rem / 1000)}s`;
@@ -341,6 +357,11 @@
 	// Generated code ends here on 2026-04-03T00:00:00Z:
 
 	function doMutation() {
+		// Generated code starts here on 2026-12-07T13:05:00Z:
+		// Guard the action itself, not just the button, so a stale/re-entered click cannot skip the cooldown.
+		const elapsed = Date.now() - lastMutationTime;
+		if (elapsed >= 0 && elapsed < MUTATION_COOLDOWN) return;
+		// Generated code ends here on 2026-12-07T13:05:00Z:
 		const selA = document.getElementById('mutateSelectA');
 		const selB = document.getElementById('mutateSelectB');
 		if (!selA || !selB) return;
@@ -356,7 +377,14 @@
 		const result = mutate(nameA, nameB);
 		if (!result) return;
 
+		// Generated code starts here on 2026-12-07T13:05:00Z:
 		lastMutationTime = Date.now();
+		try {
+			localStorage.setItem(MUTATION_LAST_KEY, String(lastMutationTime));
+		} catch (e) {
+			console.warn('[mutations] failed to persist cooldown:', e);
+		}
+		// Generated code ends here on 2026-12-07T13:05:00Z:
 
 		const idxA = getRarityIndex(nameA);
 		const idxB = getRarityIndex(nameB);

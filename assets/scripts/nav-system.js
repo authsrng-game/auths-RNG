@@ -17,6 +17,10 @@
 		{ icon: '⚙️', name: 'settings' },
 		{ icon: '🔗', name: 'links' },
 		{ icon: '🐱', name: 'cat shrine' },
+		// Generated code starts here on 2026-12-07T13:20:00Z:
+		// page-13 is the dog shrine and needs an entry or it is unreachable from custom navigation.
+		{ icon: '🐶', name: 'dog shrine' },
+		// Generated code ends here on 2026-12-07T13:20:00Z:
 	];
 
 	const PRESET_PATCH = {

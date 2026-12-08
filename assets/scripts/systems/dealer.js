@@ -143,12 +143,24 @@
 	}
 
 	function drawCards(session, n) {
+		// Generated code starts here on 2026-12-07T13:25:00Z:
+		// A malformed saved session could otherwise return undefined cards and poison every hand.
+		if (!Array.isArray(session.deck)) session.deck = [...RANKS];
+		if (!Array.isArray(session.discard)) session.discard = [];
 		if (session.deck.length < n) {
 			session.deck = session.deck.concat(session.discard);
 			session.discard = [];
 		}
+		if (session.deck.length < n) {
+			session.deck = [...RANKS];
+			session.discard = [];
+		}
+		// Generated code ends here on 2026-12-07T13:25:00Z:
 		const out = [];
 		for (let i = 0; i < n; i++) {
+			// Generated code starts here on 2026-12-07T13:25:00Z:
+			if (!session.deck.length) break;
+			// Generated code ends here on 2026-12-07T13:25:00Z:
 			const idx = Math.floor(rnd() * session.deck.length);
 			out.push(session.deck.splice(idx, 1)[0]);
 		}

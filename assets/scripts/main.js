@@ -524,11 +524,16 @@ function usePotion(potionType) {
 }
 window.usePotion = usePotion;
 
-function recalcPotionLuck() {
+function recalcPotionLuck(now = Date.now()) {
+	// Generated code starts here on 2026-12-07T13:10:00Z:
+	// Background catch-up simulates rolls at past timestamps; use that timestamp instead of wall time
+	// so a potion is not expired before it actually ran out in the simulated timeline.
+	const at = Number.isFinite(now) ? now : Date.now();
+	// Generated code ends here on 2026-12-07T13:10:00Z:
 	if (activePotions.length === 0 && potionLuckMultiplier === 1) return;
 	potionLuckMultiplier = 1;
 	if (!buffsPaused) {
-		if (!isCutscenePlaying) activePotions = activePotions.filter((p) => p.endTime > Date.now());
+		if (!isCutscenePlaying) activePotions = activePotions.filter((p) => p.endTime > at);
 		activePotions.forEach((p) => {
 			potionLuckMultiplier += p.multiplier - 1;
 		});
@@ -1742,15 +1747,16 @@ function updateItem(d) {
 }
 
 // Generated code starts here on 2026-10-29T16:38:33Z:
-function getRandomRarity() {
+function getRandomRarity(now = Date.now()) {
 	// Generated code starts here on 2026-12-07T12:00:00Z:
 	// While buffs are paused their timers are frozen, so do not expire them based on wall-clock time.
+	const at = Number.isFinite(now) ? now : Date.now();
 	if (!buffsPaused) {
-		if (luckBoostActive && Date.now() >= luckBoostEndTime) {
+		if (luckBoostActive && at >= luckBoostEndTime) {
 			endLuckBoost();
 		}
-		if (activePotions.length > 0 && activePotions.some((p) => p.endTime <= Date.now())) {
-			recalcPotionLuck();
+		if (activePotions.length > 0 && activePotions.some((p) => p.endTime <= at)) {
+			recalcPotionLuck(at);
 		}
 	}
 	// Generated code ends here on 2026-12-07T12:00:00Z:
@@ -1797,7 +1803,9 @@ function performBackgroundRoll(count = 1, delayOverride = null) {
 		}
 
 		totalRolls++;
-		const result = getRandomRarity();
+		// Generated code starts here on 2026-12-07T13:10:00Z:
+		const result = getRandomRarity(simulatedNow);
+		// Generated code ends here on 2026-12-07T13:10:00Z:
 		const res = result.rarity;
 		lastRolledRarity = res;
 		addToInventory(res);
@@ -2305,6 +2313,9 @@ async function resetInventory() {
 	localStorage.removeItem('mutationTrustActive');
 	localStorage.removeItem('mutationHistory');
 	localStorage.removeItem('mutationBestResult');
+	// Generated code starts here on 2026-12-07T13:05:00Z:
+	localStorage.removeItem('mutationLastTime');
+	// Generated code ends here on 2026-12-07T13:05:00Z:
 	localStorage.removeItem('runesData');
 	// Generated code starts here on 2026-03-29T12:00:00Z:
 	localStorage.removeItem('runesUnlocked');
@@ -2402,26 +2413,38 @@ let _luckTimerEl = null;
 let _luckBoostBadgeEl = null;
 let _lastLuckSecondsLeft = -1;
 
-function startLuckBoost() {
+function startLuckBoost(atTime) {
+	// Generated code starts here on 2026-12-07T13:10:00Z:
+	// An explicit timestamp means a background catch-up roll is simulating the boost start.
+	// Its duration must be anchored to that roll, not to the wall clock when the tab reopens.
+	const simulated = Number.isFinite(atTime);
+	const now = simulated ? atTime : buffNow();
 	luckBoostActive = true;
-	luckBoostEndTime = buffNow() + ShopX.val('boostLength');
+	luckBoostEndTime = now + ShopX.val('boostLength');
+	// Generated code ends here on 2026-12-07T13:10:00Z:
 	_lastLuckSecondsLeft = -1;
 	recalcLuckMultiplier();
 
 	_luckBoostBadgeEl = _luckBoostBadgeEl || document.getElementById('luckBoostBadge');
 	if (_luckBoostBadgeEl) _luckBoostBadgeEl.style.display = 'block';
-	updateLuckTimer();
+	// Generated code starts here on 2026-12-07T13:10:00Z:
+	// A simulated boost that has already ended by now needs no timer or persisted state; the final
+	// catch-up reconciliation ends it. One that is still running takes over the normal UI timer.
+	if (!simulated || luckBoostEndTime > Date.now()) {
+		updateLuckTimer();
 
-	localStorage.setItem(
-		LUCK_KEY,
-		JSON.stringify({
-			active: luckBoostActive,
-			endTime: luckBoostEndTime,
-		})
-	);
+		localStorage.setItem(
+			LUCK_KEY,
+			JSON.stringify({
+				active: luckBoostActive,
+				endTime: luckBoostEndTime,
+			})
+		);
 
-	if (luckInterval) clearInterval(luckInterval);
-	luckInterval = setInterval(updateLuckTimer, 200);
+		if (luckInterval) clearInterval(luckInterval);
+		luckInterval = setInterval(updateLuckTimer, 200);
+	}
+	// Generated code ends here on 2026-12-07T13:10:00Z:
 }
 
 function updateLuckTimer() {

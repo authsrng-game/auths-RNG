@@ -119,20 +119,25 @@
 	function setTrust(v) {
 		localStorage.setItem(TRUST_KEY, String(Math.max(0, v)));
 	}
+	// Generated code starts here on 2026-12-07T13:25:00Z:
+	// Corrupt or legacy save values must not break the whole mutation page.
 	function getOwned() {
 		try {
-			return JSON.parse(localStorage.getItem(TRUST_OWNED_KEY) || '[]');
+			const parsed = JSON.parse(localStorage.getItem(TRUST_OWNED_KEY) || '[]');
+			return Array.isArray(parsed) ? parsed.filter((id) => typeof id === 'string') : [];
 		} catch {
 			return [];
 		}
 	}
 	function getActive() {
 		try {
-			return JSON.parse(localStorage.getItem(TRUST_ACTIVE_KEY) || '{}');
+			const parsed = JSON.parse(localStorage.getItem(TRUST_ACTIVE_KEY) || '{}');
+			return parsed && typeof parsed === 'object' && !Array.isArray(parsed) ? parsed : {};
 		} catch {
 			return {};
 		}
 	}
+	// Generated code ends here on 2026-12-07T13:25:00Z:
 	function isAutoMutateOn() {
 		return getOwned().includes('upgrade_automutate') && !getActive().automutatePaused;
 	}

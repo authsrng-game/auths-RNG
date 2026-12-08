@@ -73,7 +73,7 @@
 
 	/**
 	 * Re-renders the saved cats grid and updates the counter display.
-	 * Invokes `goToPage` when active on page index 9 to force recalculating `.page-container`
+	 * Invokes `goToPage` when active on the cat shrine page to force recalculating `.page-container`
 	 * scroll height after DOM nodes are added or removed dynamically.
 	 */
 	async function refreshGrid() {
@@ -81,7 +81,10 @@
 		renderGrid(cats);
 		const countEl = document.getElementById('catShrineCount');
 		if (countEl) countEl.textContent = `${cats.length}/${MAX_CATS} cats saved`;
-		if (window._currentPage === 9 && window.goToPage) window.goToPage(9);
+		// Generated code starts here on 2026-12-07T13:20:00Z:
+		// The cat shrine is page-12 (index 11), not index 9.
+		if (window._currentPage === 11 && window.goToPage) window.goToPage(11);
+		// Generated code ends here on 2026-12-07T13:20:00Z:
 	}
 
 	// Generated code starts here on 2026-09-30T12:00:00Z:

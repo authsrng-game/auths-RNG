@@ -58,6 +58,9 @@
 		'mutationTrustActive',
 		'mutationHistory',
 		'mutationBestResult',
+		// Generated code starts here on 2026-12-07T13:05:00Z:
+		'mutationLastTime',
+		// Generated code ends here on 2026-12-07T13:05:00Z:
 		'rarityTimestamps',
 		'notifications',
 		'themeEditorPresets',
