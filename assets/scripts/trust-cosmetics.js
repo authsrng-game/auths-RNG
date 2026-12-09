@@ -91,11 +91,17 @@
 		},
 	];
 
+	// Generated code starts here on 2026-12-09T12:00:00Z:
+	function iconMarkup(name) {
+		return typeof window.iconSVG === 'function' ? window.iconSVG(name) : '';
+	}
+
 	const CAT_LABELS = {
-		frame: '🖼 frames',
-		trail: '✨ trails',
-		click: '💥 click effects',
+		frame: iconMarkup('image') + ' frames',
+		trail: iconMarkup('sparkle') + ' trails',
+		click: iconMarkup('burst') + ' click effects',
 	};
+	// Generated code ends here on 2026-12-09T12:00:00Z:
 
 	// Generated code starts here on 2026-03-31T22:00:00Z:
 	function getTrust() {
@@ -463,7 +469,7 @@
     <div class="trust-shop">
       <div class="trust-shop-title">trust shop</div>
       <div class="trust-shop-balance">trust balance: <strong id="trustShopBal">${trust}</strong></div>
-      <div class="trust-shop-cat">⚙ upgrades</div>
+      <div class="trust-shop-cat">${iconMarkup('gear')} upgrades</div>
       <div class="trust-shop-grid">`;
 
 		for (const upg of UPGRADES) {

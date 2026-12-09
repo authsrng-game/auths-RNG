@@ -6,10 +6,16 @@
 	const EXPED_KEY = 'expeditionData';
 	const MAX_SIM_ROLLS = 4000;
 
+	// Generated code starts here on 2026-12-09T12:00:00Z:
+	function iconMarkup(name) {
+		return typeof window.iconSVG === 'function' ? window.iconSVG(name) : '';
+	}
+	// Generated code ends here on 2026-12-09T12:00:00Z:
+
 	const LENGTHS = [
-		{ id: 'short', name: 'short', emoji: ':)', durationMs: 5 * 60000, unlockRolls: 0 },
-		{ id: 'long', name: 'long', emoji: ':o', durationMs: 30 * 60000, unlockRolls: 2000 },
-		{ id: 'extended', name: 'extended', emoji: '🐢', durationMs: 120 * 60000, unlockRolls: 8000 },
+		{ id: 'short', name: 'short', icon: 'bolt', durationMs: 5 * 60000, unlockRolls: 0 },
+		{ id: 'long', name: 'long', icon: 'hourglass', durationMs: 30 * 60000, unlockRolls: 2000 },
+		{ id: 'extended', name: 'extended', icon: 'hourglass', durationMs: 120 * 60000, unlockRolls: 8000 },
 	];
 
 	function isUnlocked() {
@@ -66,7 +72,7 @@
 			lockedLuck: typeof globalLuckMultiplier !== 'undefined' ? globalLuckMultiplier : 1,
 		};
 		saveData(d);
-		showAnomalyPopup?.(`⏳ ${len.name} expedition launched!`);
+		showAnomalyPopup?.(`${len.name} expedition launched!`);
 		renderExpeditions();
 	}
 	window.startExpedition = startExpedition;
@@ -153,7 +159,7 @@
 		const denom = best ? Math.round(1 / best.chance).toLocaleString() : '-';
 		modal.innerHTML = `
       <div class="modal-content" style="max-width:380px;">
-        <h3 style="margin-top:0;">${len.emoji} ${len.name} expedition complete</h3>
+        <h3 style="margin-top:0;">${iconMarkup(len.icon)} ${len.name} expedition complete</h3>
         <p style="margin-bottom:0.4em;">rolls gained: <strong>${numRolls.toLocaleString()}</strong></p>
         <p style="margin-bottom:0.4em;">rarest found: <strong>${best ? best.name : 'none'}</strong> ${best ? `(1/${denom})` : ''}</p>
         <p style="margin-bottom:1.2em;">anomalies gained: <strong>${anomalyGain}</strong></p>
@@ -173,7 +179,7 @@
 		if (!isUnlocked()) {
 			container.innerHTML = `
         <div class="starmap-locked">
-          <div class="starmap-locked-icon">⏳</div>
+          <div class="starmap-locked-icon">${iconMarkup('hourglass')}</div>
           <div class="starmap-locked-text">expeditions are locked</div>
           <div class="starmap-locked-sub">complete the hard gauntlet to unlock</div>
         </div>`;
@@ -197,7 +203,7 @@
 			const box = document.createElement('div');
 			box.className = 'expedition-active-box';
 			box.innerHTML = `
-        <div class="expedition-active-title">${len.emoji} ${len.name} expedition in progress${d.active.riskMode ? ' <span class="expedition-risk-tag">risky</span>' : ''}</div>
+        <div class="expedition-active-title">${iconMarkup(len.icon)} ${len.name} expedition in progress${d.active.riskMode ? ' <span class="expedition-risk-tag">risky</span>' : ''}</div>
         <div class="gauntlet-bar-wrap" style="margin:10px 0;"><div class="gauntlet-bar" style="width:${pct}%;background:#8af;"></div></div>
         <div class="expedition-active-timer">returns in ${fmtTime(Math.max(0, remaining))}</div>
       `;
@@ -220,12 +226,12 @@
 			card.className = 'expedition-card' + (locked ? ' expedition-locked' : '');
 			card.innerHTML = `
         <div class="expedition-card-header">
-          <span class="expedition-card-name">${len.emoji} ${len.name}</span>
+          <span class="expedition-card-name">${iconMarkup(len.icon)} ${len.name}</span>
           <span class="expedition-card-dur">${fmtTime(len.durationMs)}</span>
         </div>
         ${
 					locked
-						? `<div class="expedition-card-locked">🔒 unlocks at ${len.unlockRolls.toLocaleString()} rolls</div>`
+						? `<div class="expedition-card-locked">${iconMarkup('lock')} unlocks at ${len.unlockRolls.toLocaleString()} rolls</div>`
 						: `<div class="expedition-card-desc">sends your current luck (${(typeof globalLuckMultiplier !== 'undefined' ? globalLuckMultiplier : 1).toFixed(1)}x) out rolling. can't roll manually while active.</div>
            <div class="expedition-card-actions">
              <button class="small" data-len="${len.id}" data-risk="0" ${onCooldown ? 'disabled' : ''}>launch</button>
@@ -238,7 +244,7 @@
 					btn.addEventListener('click', () => {
 						const risk = btn.dataset.risk === '1';
 						showConfirmModal(
-							`${len.emoji} launch ${len.name} expedition?`,
+							`launch ${len.name} expedition?`,
 							risk
 								? 'risky mode: 2x luck but half the roll count. cannot cancel once started.'
 								: 'cannot cancel once started.',

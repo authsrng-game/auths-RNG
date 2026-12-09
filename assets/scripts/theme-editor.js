@@ -829,7 +829,16 @@
 			'seasonSummer',
 			'seasonFall',
 		].forEach((k) => {
-			if (el('te-icon-' + k)) el('te-icon-' + k).value = iconOv[k] || '';
+			const input = el('te-icon-' + k);
+			if (!input) return;
+			const value = iconOv[k] || '';
+			// Generated code starts here on 2026-12-09T12:00:00Z:
+			// Old saves may contain emoji overrides; ignore anything that is not an icon name.
+			input.value =
+				Array.isArray(window.ICON_NAMES) && value && window.ICON_NAMES.indexOf(value) === -1
+					? ''
+					: value;
+			// Generated code ends here on 2026-12-09T12:00:00Z:
 		});
 
 		if (el('te-confettiThreshold')) el('te-confettiThreshold').value = s.confettiThreshold ?? 0;
@@ -1974,9 +1983,25 @@
 		}
 	}
 
+	// Generated code starts here on 2026-12-09T12:00:00Z:
+	// icons.js loads after this script, so the icon name list is filled on load.
+	function fillIconNameList() {
+		const list = el('te-icon-names');
+		if (!list || !Array.isArray(window.ICON_NAMES)) return;
+		list.innerHTML = window.ICON_NAMES.map(
+			(n) => '<option value="' + n + '"></option>'
+		).join('');
+	}
+	// Generated code ends here on 2026-12-09T12:00:00Z:
+
 	if (document.readyState === 'loading') {
 		document.addEventListener('DOMContentLoaded', init);
 	} else {
 		init();
 	}
+
+	// Generated code starts here on 2026-12-09T12:00:00Z:
+	if (document.readyState === 'complete') fillIconNameList();
+	else window.addEventListener('load', fillIconNameList);
+	// Generated code ends here on 2026-12-09T12:00:00Z:
 })();

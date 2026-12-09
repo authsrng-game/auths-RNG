@@ -3,6 +3,12 @@
 	console.log(performance.now());
 
 	const DEALER_KEY = 'dealerData';
+
+	// Generated code starts here on 2026-12-09T12:00:00Z:
+	function iconMarkup(name) {
+		return typeof window.iconSVG === 'function' ? window.iconSVG(name) : '';
+	}
+	// Generated code ends here on 2026-12-09T12:00:00Z:
 	const RANKS = [2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14]; // 11=J 12=Q 13=K 14=A
 	const RANK_LABEL = { 11: 'J', 12: 'Q', 13: 'K', 14: 'A' };
 	const ENCOUNTER_COOLDOWN = 3 * 60 * 60 * 1000;
@@ -469,7 +475,7 @@
 			if (scene) scene.style.display = 'none';
 			container.innerHTML = `
       <div class="starmap-locked">
-        <div class="starmap-locked-icon">🎭</div>
+        <div class="starmap-locked-icon">${iconMarkup('mask')}</div>
         <div class="starmap-locked-text">the table is empty</div>
         <div class="starmap-locked-sub">complete the insane gauntlet to unlock</div>
       </div>`;

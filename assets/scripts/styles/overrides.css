@@ -32,6 +32,30 @@
 	--panel-bg-rgb: 250, 250, 250;
 }
 
+
+/* Generated code starts here on 2026-12-09T12:00:00Z: */
+.icon {
+	display: inline-block;
+	width: 1em;
+	height: 1em;
+	flex: none;
+	vertical-align: -0.125em;
+	overflow: visible;
+}
+
+.icon-slot {
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
+	line-height: 0;
+}
+
+.icon-slot > .icon {
+	display: block;
+}
+
+/* Generated code ends here on 2026-12-09T12:00:00Z: */
+
 @keyframes scale-up-center {
 	0% {
 		transform: scale(0.5);
@@ -1583,10 +1607,12 @@ body.reduce-motion .glow-blob {
 	margin-bottom: 7px;
 }
 
-.potion-emoji {
+.potion-icon {
 	font-size: 1.3em;
 	flex-shrink: 0;
 	margin-bottom: 0;
+	display: inline-flex;
+	align-items: center;
 }
 
 .potion-name {

@@ -500,7 +500,7 @@ Last release date on nightly: ${nightlyRDate}`;
 					/*
 					if you see this issue:
 
-					"🚨️ Property is nonstandard. Avoid using it.
+					"warning: Property is nonstandard. Avoid using it.
 
 					The mask CSS property alters the visibility of
 					an element by either partially or fully hiding it.
@@ -897,32 +897,33 @@ Last release date on nightly: ${nightlyRDate}`;
 					<script>
 						(function () {
 							const potions = [
-								{ id: 'luck2x', emoji: '✨', name: '2× luck', effect: '30s', cost: '2,000' },
-								{ id: 'luck4x', emoji: '💫', name: '4x luck', effect: '30s', cost: '5,000' },
-								{ id: 'luck10x', emoji: '🌟', name: '10x luck', effect: '30s', cost: '15,000' },
-								{ id: 'luck50x', emoji: '⭐', name: '50x luck', effect: '30s', cost: '30,000' },
-								{ id: 'luck100x', emoji: '🔥', name: '100x luck', effect: '30s', cost: '45,000' },
-								{ id: 'luck150x', emoji: '💥', name: '150x luck', effect: '30s', cost: '60,000' },
-								{ id: 'luck250x', emoji: '⚡', name: '250x luck', effect: '30s', cost: '80,000' },
-								{ id: 'luck300x', emoji: '💎', name: 'OMEGA', effect: '30s', cost: '150,000' },
-								{ id: 'luck800x', emoji: '☁️', name: 'HEAVENLY', effect: '20s', cost: '500,000' },
+								// Generated code starts here on 2026-12-09T12:00:00Z:
+								{ id: 'luck2x', icon: 'sparkle', name: '2× luck', effect: '30s', cost: '2,000' },
+								{ id: 'luck4x', icon: 'star', name: '4x luck', effect: '30s', cost: '5,000' },
+								{ id: 'luck10x', icon: 'sun', name: '10x luck', effect: '30s', cost: '15,000' },
+								{ id: 'luck50x', icon: 'crown', name: '50x luck', effect: '30s', cost: '30,000' },
+								{ id: 'luck100x', icon: 'flame', name: '100x luck', effect: '30s', cost: '45,000' },
+								{ id: 'luck150x', icon: 'burst', name: '150x luck', effect: '30s', cost: '60,000' },
+								{ id: 'luck250x', icon: 'bolt', name: '250x luck', effect: '30s', cost: '80,000' },
+								{ id: 'luck300x', icon: 'gem', name: 'OMEGA', effect: '30s', cost: '150,000' },
+								{ id: 'luck800x', icon: 'cloud', name: 'HEAVENLY', effect: '20s', cost: '500,000' },
 								{
 									id: 'luck1500x',
-									emoji: '🍀',
+									icon: 'horseshoe',
 									name: 'RAW LUCK',
 									effect: '30s',
 									cost: '1,500,000',
 								},
 								{
 									id: 'luck3000x',
-									emoji: '🔮',
+									icon: 'orb',
 									name: 'philosopher luck',
 									effect: '40s',
 									cost: '2,500,000',
 								},
 								{
 									id: 'duplicate',
-									emoji: '🎭',
+									icon: 'mask',
 									name: 'duplicate',
 									effect: 'next 10 rolls x2',
 									cost: '5,000',
@@ -932,22 +933,22 @@ Last release date on nightly: ${nightlyRDate}`;
 							const POTION_PACKS = {
 								default: {},
 								retro: {
-									luck2x: '🎲',
-									luck4x: '🎯',
-									luck10x: '🏆',
-									luck50x: '👑',
-									luck100x: '💣',
-									luck150x: '🚀',
-									luck250x: '⚔️',
-									luck300x: '🗿',
-									luck800x: '🌈',
-									luck1500x: '🎇',
-									luck3000x: '🧿',
-									duplicate: '🪞',
+									luck2x: 'dice',
+									luck4x: 'target',
+									luck10x: 'trophy',
+									luck50x: 'crown',
+									luck100x: 'bomb',
+									luck150x: 'rocket',
+									luck250x: 'shield',
+									luck300x: 'gem',
+									luck800x: 'rainbow',
+									luck1500x: 'horseshoe',
+									luck3000x: 'eye',
+									duplicate: 'mirror',
 								},
 							};
 
-							function potionEmoji(p) {
+							function potionIcon(p) {
 								let pack = 'default';
 								try {
 									const raw = JSON.parse(localStorage.getItem('themeEditorActive') || 'null');
@@ -959,8 +960,9 @@ Last release date on nightly: ${nightlyRDate}`;
 										'default';
 								} catch (_) {}
 								const override = POTION_PACKS[pack] && POTION_PACKS[pack][p.id];
-								return override || p.emoji;
+								return override || p.icon;
 							}
+							// Generated code ends here on 2026-12-09T12:00:00Z:
 
 							const container = document.getElementById('potionsContainer');
 
@@ -970,7 +972,7 @@ Last release date on nightly: ${nightlyRDate}`;
 								el.dataset.potion = p.id;
 								el.innerHTML = `
                 <div class="potion-header">
-                    <span class="potion-emoji">${potionEmoji(p)}</span>
+                    <span class="potion-icon" data-icon="${potionIcon(p)}"></span>
                     <div>
                         <div class="potion-name">${p.name}</div>
                         <div class="potion-effect">${p.effect}</div>
@@ -1077,7 +1079,7 @@ Last release date on nightly: ${nightlyRDate}`;
 
 					<div class="well-container">
 						<div class="well-header">
-							<div class="well-visual" id="wellVisual">🌊</div>
+							<div class="well-visual" id="wellVisual" data-icon-key="wellVisual"></div>
 							<div class="well-title">ancient wishing well</div>
 							<div class="well-subtitle">throw points in and make a wish...</div>
 
@@ -2014,7 +2016,7 @@ Last release date on nightly: ${nightlyRDate}`;
 			aria-expanded="false"
 			aria-controls="notifPanel"
 		>
-			🔔
+			<span class="icon-slot" data-icon-key="notifBell"></span>
 			<span id="notifBadge" class="notif-badge"></span>
 		</button>
 
@@ -2063,7 +2065,7 @@ Last release date on nightly: ${nightlyRDate}`;
 			title="friends"
 			aria-label="Friends"
 		>
-			👥
+			<span class="icon-slot" data-icon-key="friendsBtn"></span>
 			<span id="friendsBadge" class="notif-badge"></span>
 		</button>
 		<button
@@ -2073,7 +2075,7 @@ Last release date on nightly: ${nightlyRDate}`;
 			title="messages"
 			aria-label="Messages"
 		>
-			✉️
+			<span class="icon-slot" data-icon-key="messagesBtn"></span>
 			<span id="messagesBadge" class="notif-badge"></span>
 		</button>
 		<!-- Generated code ends here on 2026-06-18T00:30:00Z: -->
@@ -2173,8 +2175,8 @@ Last release date on nightly: ${nightlyRDate}`;
 						</span>
 					</label>
 					<p class="auth-legal-note" style="opacity: 0.6">
-						⚠ accounts are in beta!! expect bugs, and back up your save data via settings just in
-						case..
+						<span class="icon-slot" data-icon="alert"></span> accounts are in beta!! expect bugs, and back
+						up your save data via settings just in case..
 					</p>
 				</div>
 				<div id="authFormForgot" style="display: none">
@@ -4504,8 +4506,8 @@ container.addEventListener('click', () => {
 						<input
 							type="text"
 							id="te-icon-notifBell"
-							maxlength="4"
-							placeholder="leave blank to use pack"
+							list="te-icon-names"
+							placeholder="icon name (blank = pack)"
 							style="width: 100%; padding: 6px 8px; margin-bottom: 8px"
 						/>
 
@@ -4515,8 +4517,8 @@ container.addEventListener('click', () => {
 						<input
 							type="text"
 							id="te-icon-friendsBtn"
-							maxlength="4"
-							placeholder="leave blank to use pack"
+							list="te-icon-names"
+							placeholder="icon name (blank = pack)"
 							style="width: 100%; padding: 6px 8px; margin-bottom: 8px"
 						/>
 
@@ -4526,8 +4528,8 @@ container.addEventListener('click', () => {
 						<input
 							type="text"
 							id="te-icon-messagesBtn"
-							maxlength="4"
-							placeholder="leave blank to use pack"
+							list="te-icon-names"
+							placeholder="icon name (blank = pack)"
 							style="width: 100%; padding: 6px 8px; margin-bottom: 8px"
 						/>
 
@@ -4537,8 +4539,8 @@ container.addEventListener('click', () => {
 						<input
 							type="text"
 							id="te-icon-wellVisual"
-							maxlength="4"
-							placeholder="leave blank to use pack"
+							list="te-icon-names"
+							placeholder="icon name (blank = pack)"
 							style="width: 100%; padding: 6px 8px; margin-bottom: 8px"
 						/>
 
@@ -4548,8 +4550,8 @@ container.addEventListener('click', () => {
 						<input
 							type="text"
 							id="te-icon-seasonWinter"
-							maxlength="4"
-							placeholder="leave blank to use pack"
+							list="te-icon-names"
+							placeholder="icon name (blank = pack)"
 							style="width: 100%; padding: 6px 8px; margin-bottom: 8px"
 						/>
 
@@ -4559,8 +4561,8 @@ container.addEventListener('click', () => {
 						<input
 							type="text"
 							id="te-icon-seasonSpring"
-							maxlength="4"
-							placeholder="leave blank to use pack"
+							list="te-icon-names"
+							placeholder="icon name (blank = pack)"
 							style="width: 100%; padding: 6px 8px; margin-bottom: 8px"
 						/>
 
@@ -4570,8 +4572,8 @@ container.addEventListener('click', () => {
 						<input
 							type="text"
 							id="te-icon-seasonSummer"
-							maxlength="4"
-							placeholder="leave blank to use pack"
+							list="te-icon-names"
+							placeholder="icon name (blank = pack)"
 							style="width: 100%; padding: 6px 8px; margin-bottom: 8px"
 						/>
 
@@ -4581,10 +4583,11 @@ container.addEventListener('click', () => {
 						<input
 							type="text"
 							id="te-icon-seasonFall"
-							maxlength="4"
-							placeholder="leave blank to use pack"
+							list="te-icon-names"
+							placeholder="icon name (blank = pack)"
 							style="width: 100%; padding: 6px 8px; margin-bottom: 10px"
 						/>
+						<datalist id="te-icon-names"></datalist>
 
 						<div
 							style="font-size: 0.75em; opacity: 0.4; letter-spacing: 0.06em; margin: 16px 0 12px"

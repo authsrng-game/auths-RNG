@@ -302,13 +302,24 @@
 		const ctx = canvas.getContext('2d');
 		ctx.clearRect(0, 0, canvas.width, canvas.height);
 		if (!['winter', 'spring', 'summer', 'fall'].includes(season)) return;
-		const emojiMap = {
-			winter: window.getIcon ? window.getIcon('seasonWinter') : '❄️',
-			spring: window.getIcon ? window.getIcon('seasonSpring') : '🌸',
-			summer: window.getIcon ? window.getIcon('seasonSummer') : '☀️',
-			fall: window.getIcon ? window.getIcon('seasonFall') : '🍁',
+		// Generated code starts here on 2026-12-09T12:00:00Z:
+		const iconKeys = {
+			winter: 'seasonWinter',
+			spring: 'seasonSpring',
+			summer: 'seasonSummer',
+			fall: 'seasonFall',
 		};
-		const emoji = emojiMap[season];
+		const iconColor = getComputedStyle(document.body).color || '#dcdcdc';
+		const iconImages = {};
+		Object.keys(iconKeys).forEach((name) => {
+			const key = iconKeys[name];
+			const resolved = window.iconName ? window.iconName(key) : 'snowflake';
+			const img = new Image();
+			if (window.iconDataUri) img.src = window.iconDataUri(resolved, iconColor);
+			iconImages[name] = img;
+		});
+		const iconImage = iconImages[season];
+		// Generated code ends here on 2026-12-09T12:00:00Z:
 		const w = (canvas.width = window.innerWidth);
 		const h = (canvas.height = window.innerHeight);
 		const maxP = { low: 50, medium: 200, high: 400 }[density] || 200;
@@ -320,8 +331,8 @@
 				y: -20,
 				speed: 1 + Math.random() * 2,
 				drift: (Math.random() - 0.5) * 1.2,
-				size: 14,
-				char: emoji,
+				size: 16,
+				img: iconImage,
 				alpha: 0.4 + Math.random() * 0.3,
 			});
 		}
@@ -364,8 +375,7 @@
 				p.y += p.speed;
 				p.x += p.drift;
 				ctx.globalAlpha = p.alpha;
-				ctx.font = p.size + 'px sans-serif';
-				ctx.fillText(p.char, p.x, p.y);
+				if (p.img && p.img.complete) ctx.drawImage(p.img, p.x, p.y, p.size, p.size);
 			});
 			particles = particles.filter((p) => p.y < h + 30);
 			particleRaf = requestAnimationFrame(loop);

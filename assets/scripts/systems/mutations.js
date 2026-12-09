@@ -4,6 +4,12 @@
 	console.log(performance.now());
 
 	const MUTATIONS_KEY = 'mutationsUnlocked';
+
+	// Generated code starts here on 2026-12-09T12:00:00Z:
+	function iconMarkup(name) {
+		return typeof window.iconSVG === 'function' ? window.iconSVG(name) : '';
+	}
+	// Generated code ends here on 2026-12-09T12:00:00Z:
 	const MUTATION_HISTORY_KEY = 'mutationHistory';
 	const MUTATION_HISTORY_MAX = 50;
 	// Generated code starts here on 2026-12-07T13:05:00Z:
@@ -126,7 +132,7 @@
 				const time = `${d.getHours()}:${String(d.getMinutes()).padStart(2, '0')}`;
 				return `<div class="mutation-history-entry ${e.good ? 'mh-good' : 'mh-bad'}">
       <div class="mh-formula">${escHtml(e.a)} + ${escHtml(e.b)}</div>
-      <div class="mh-result">${e.good ? '✨' : '💀'} ${escHtml(e.result)}</div>
+      <div class="mh-result">${e.good ? iconMarkup('sparkle') : iconMarkup('skull')} ${escHtml(e.result)}</div>
       <div class="mh-time">${time}</div>
     </div>`;
 			})
@@ -251,7 +257,7 @@
 		if (!isUnlocked()) {
 			container.innerHTML = `
       <div style="text-align:center;opacity:0.4;margin-top:48px;">
-        <div style="font-size:2.2em;margin-bottom:14px;">🧬</div>
+        <div style="font-size:2.2em;margin-bottom:14px;">${iconMarkup('dna')}</div>
         <div style="font-size:0.9em;">complete the eon gauntlet to unlock mutations</div>
       </div>`;
 			return;
@@ -272,7 +278,7 @@
 
 		container.innerHTML = `
     <div class="mutation-trust-header">
-      <span class="mutation-trust-label">🧬 trust</span>
+      <span class="mutation-trust-label">${iconMarkup('dna')} trust</span>
       <span class="mutation-trust-value"><span id="mutationTrustAmt">${getTrust()}</span></span>
     </div>
 
@@ -285,7 +291,7 @@
           <div class="mutation-slot-label">rarity A</div>
           <select id="mutateSelectA" class="mutation-select">${options}</select>
         </div>
-        <div class="mutation-plus">🧬</div>
+        <div class="mutation-plus">${iconMarkup('dna')}</div>
         <div class="mutation-slot">
           <div class="mutation-slot-label">rarity B</div>
           <select id="mutateSelectB" class="mutation-select">${options}</select>
@@ -417,7 +423,7 @@
 		if (resultEl) {
 			resultEl.innerHTML = `
       <div class="mutation-result ${wasGood ? 'result-good' : 'result-bad'}">
-        <div class="mutation-result-quality">${wasGood ? '✨ better!' : '💀 worse...'}</div>
+        <div class="mutation-result-quality">${wasGood ? iconMarkup('sparkle') + ' better!' : iconMarkup('skull') + ' worse...'}</div>
         <div class="mutation-result-name">${escHtml(result.name)}</div>
         <div class="mutation-result-chance">1/${denom.toLocaleString()}</div>
         <div class="mutation-trust-delta ${trustDelta >= 0 ? 'trust-gain' : 'trust-loss'}">${sign}${trustDelta} trust</div>

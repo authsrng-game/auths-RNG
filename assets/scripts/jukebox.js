@@ -3,6 +3,12 @@
 
 	console.log(performance.now());
 
+	// Generated code starts here on 2026-12-09T12:00:00Z:
+	function iconMarkup(name) {
+		return typeof window.iconSVG === 'function' ? window.iconSVG(name) : '';
+	}
+	// Generated code ends here on 2026-12-09T12:00:00Z:
+
 	// -- Inject styles >:DDDDDDDDDDDDDD ------------------------------------------------------
 	const style = document.createElement('style');
 	style.textContent = `
@@ -256,6 +262,11 @@
 	    opacity: 1 !important;
 	    background: var(--button-hover, var(--button-bg, #222));
 	  }
+
+	  .jb-btn .icon {
+	    width: 11px;
+	    height: 11px;
+	  }
 	
 	  body.legacy-mode #jukebox {
 	    top: 52px;
@@ -276,9 +287,9 @@
 	    </div>
 	    <div id="jb-panel">
 	      <div id="jb-row-controls">
-	        <button class="jb-btn" id="jb-prev" title="previous" aria-label="Previous track">&#9664;&#9664;</button>
-	        <button class="jb-btn" id="jb-play" title="pause/play" aria-label="Pause background music">&#9646;&#9646;</button>
-	        <button class="jb-btn" id="jb-next" title="next" aria-label="Next track">&#9654;&#9654;</button>
+	        <button class="jb-btn" id="jb-prev" title="previous" aria-label="Previous track">${iconMarkup('prev')}</button>
+	        <button class="jb-btn" id="jb-play" title="pause/play" aria-label="Pause background music">${iconMarkup('pause')}</button>
+	        <button class="jb-btn" id="jb-next" title="next" aria-label="Next track">${iconMarkup('next')}</button>
 	        <span id="jb-name">-</span>
 	        <span id="jb-time"></span>
 	      </div>
@@ -532,7 +543,7 @@
 			_lastPlaying = playing;
 			disc.classList.toggle('jb-active', active);
 			disc.classList.toggle('jb-spinning', playing);
-			btnPlay.textContent = muted ? '▶' : '❚❚';
+			btnPlay.innerHTML = muted ? iconMarkup('play') : iconMarkup('pause');
 			btnPlay.title = muted ? 'play' : 'pause';
 			btnPlay.setAttribute(
 				'aria-label',

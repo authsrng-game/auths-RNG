@@ -5,21 +5,21 @@
 	const STYLES = ['dots', 'tabs', 'dock', 'sidebar', 'palette', 'custom'];
 
 	const PAGES = [
-		{ icon: '🎲', name: 'roll' },
-		{ icon: '🛒', name: 'shop' },
-		{ icon: '🏆', name: 'gauntlets' },
-		{ icon: '🧭', name: 'expeditions' },
-		{ icon: '🃏', name: 'the dealer' },
-		{ icon: '🧬', name: 'mutations' },
-		{ icon: '✨', name: 'starmap' },
-		{ icon: '🔮', name: 'runes' },
-		{ icon: '🌊', name: 'wishing well' },
-		{ icon: '⚙️', name: 'settings' },
-		{ icon: '🔗', name: 'links' },
-		{ icon: '🐱', name: 'cat shrine' },
+		{ icon: 'dice', name: 'roll' },
+		{ icon: 'cart', name: 'shop' },
+		{ icon: 'trophy', name: 'gauntlets' },
+		{ icon: 'compass', name: 'expeditions' },
+		{ icon: 'cards', name: 'the dealer' },
+		{ icon: 'dna', name: 'mutations' },
+		{ icon: 'sparkle', name: 'starmap' },
+		{ icon: 'orb', name: 'runes' },
+		{ icon: 'waves', name: 'wishing well' },
+		{ icon: 'gear', name: 'settings' },
+		{ icon: 'link', name: 'links' },
+		{ icon: 'cat', name: 'cat shrine' },
 		// Generated code starts here on 2026-12-07T13:20:00Z:
 		// page-13 is the dog shrine and needs an entry or it is unreachable from custom navigation.
-		{ icon: '🐶', name: 'dog shrine' },
+		{ icon: 'dog', name: 'dog shrine' },
 		// Generated code ends here on 2026-12-07T13:20:00Z:
 	];
 
@@ -125,6 +125,29 @@
 		return list.indexOf(v) !== -1 ? v : d;
 	}
 
+	// Generated code starts here on 2026-12-09T12:00:00Z:
+	function iconMarkup(name) {
+		return typeof window.iconSVG === 'function' ? window.iconSVG(name) : '';
+	}
+
+	function iconOptions(current) {
+		const names = Array.isArray(window.ICON_NAMES) ? window.ICON_NAMES : [];
+		const list = names.indexOf(current) === -1 ? [current].concat(names) : names;
+		return list
+			.map(
+				(n) =>
+					'<option value="' +
+					escAttr(n) +
+					'"' +
+					(n === current ? ' selected' : '') +
+					'>' +
+					escAttr(n) +
+					'</option>'
+			)
+			.join('');
+	}
+	// Generated code ends here on 2026-12-09T12:00:00Z:
+
 	function escAttr(s) {
 		return String(s)
 			.replace(/&/g, '&amp;')
@@ -157,9 +180,14 @@
 			const page = Number(it && it.page);
 			if (!Number.isInteger(page) || page < 0 || page >= PAGES.length || seen.has(page)) return;
 			seen.add(page);
+			const rawIcon = String(it.icon == null ? PAGES[page].icon : it.icon);
+			const icon =
+				Array.isArray(window.ICON_NAMES) && window.ICON_NAMES.indexOf(rawIcon) === -1
+					? PAGES[page].icon
+					: rawIcon;
 			items.push({
 				page: page,
-				icon: String(it.icon == null ? PAGES[page].icon : it.icon).slice(0, 4),
+				icon: icon,
 				label: String(it.label || PAGES[page].name).slice(0, 24),
 				hidden: !!it.hidden && page !== SETTINGS_PAGE,
 			});
@@ -225,7 +253,7 @@
 			const t = document.createElement('button');
 			t.type = 'button';
 			t.className = 'nv-toggle';
-			t.textContent = '☰';
+			t.innerHTML = iconMarkup('menu');
 			t.setAttribute('aria-label', 'toggle navigation');
 			t.addEventListener('click', () => root.classList.toggle('nv-closed'));
 			root.appendChild(t);
@@ -246,7 +274,7 @@
 				if (showIcon) {
 					const s = document.createElement('span');
 					s.className = 'nv-icon';
-					s.textContent = it.icon;
+					s.innerHTML = iconMarkup(it.icon);
 					b.appendChild(s);
 				}
 				if (showLabel) {
@@ -313,7 +341,7 @@
 			const b = document.createElement('button');
 			b.type = 'button';
 			b.className = 'nv-item';
-			b.textContent = '☰ pages';
+			b.innerHTML = iconMarkup('menu') + ' pages';
 			b.addEventListener('click', openPalette);
 			root.appendChild(b);
 		}
@@ -374,7 +402,14 @@
 					'nv-pal-row' +
 					(idx === sel ? ' nv-sel' : '') +
 					(it.page === currentPage() ? ' nv-cur' : '');
-				row.textContent = (it.icon ? it.icon + '  ' : '') + it.label;
+				if (it.icon) {
+					const icon = document.createElement('span');
+					icon.className = 'nv-pal-icon';
+					icon.innerHTML = iconMarkup(it.icon);
+					row.appendChild(icon);
+					row.appendChild(document.createTextNode('  '));
+				}
+				row.appendChild(document.createTextNode(it.label));
 				row.addEventListener('click', () => choose(it));
 				list.appendChild(row);
 			});
@@ -476,11 +511,11 @@
 				(it.hidden ? '' : ' checked') +
 				(locked ? ' disabled title="settings always stays visible"' : '') +
 				'>' +
-				'<input class="nvb-in nvb-icon" data-i="' +
+				'<select class="nvb-in nvb-icon" data-i="' +
 				idx +
-				'" data-f="icon" maxlength="4" value="' +
-				escAttr(it.icon) +
-				'">' +
+				'" data-f="icon">' +
+				iconOptions(it.icon) +
+				'</select>' +
 				'<input class="nvb-in nvb-lbl" data-i="' +
 				idx +
 				'" data-f="label" maxlength="24" value="' +
@@ -619,7 +654,7 @@
 				const it = draft.items[Number(t.dataset.i)];
 				if (!it) return;
 				if (t.dataset.f === 'vis') it.hidden = !t.checked;
-				else if (t.dataset.f === 'icon') it.icon = t.value.slice(0, 4);
+				else if (t.dataset.f === 'icon') it.icon = t.value;
 				else if (t.dataset.f === 'label') it.label = t.value.slice(0, 24) || PAGES[it.page].name;
 				else return;
 				renderPreview();
@@ -710,7 +745,7 @@ body.legacy-mode .nv-live{display:none}
 .nvb-chk{display:flex;gap:8px;align-items:center;font-size:.85em;opacity:.8}
 .nvb-pages-title{font-size:.75em;opacity:.4;letter-spacing:.06em;margin:22px 0 8px}
 .nvb-item-row{display:flex;gap:6px;align-items:center;margin-bottom:6px}
-.nvb-icon{width:52px;flex:0 0 52px;text-align:center}
+.nvb-icon{width:96px;flex:0 0 96px}
 .nvb-lbl{flex:1;min-width:0;width:auto}
 .nvb-foot{position:sticky;bottom:0;display:flex;gap:8px;padding:12px 0;margin-top:16px;background:var(--bg-color);border-top:1px solid var(--border-color)}
 `;

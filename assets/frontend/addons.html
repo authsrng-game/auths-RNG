@@ -301,6 +301,11 @@
 				flex-shrink: 0;
 				opacity: 0.85;
 			}
+			.perm-icon .icon {
+				display: block;
+				width: 1em;
+				height: 1em;
+			}
 			.perm-text {
 				font-size: 0.78em;
 				line-height: 1.5;
@@ -472,39 +477,62 @@
 				}
 				// Generated code ends here on 2026-03-31T00:00:00Z:
 
+				// Generated code starts here on 2026-12-09T12:00:00Z:
+				const PERMISSION_ICONS = {
+					palette:
+						'<path d="M12 3a9 9 0 1 0 0 18c1.5 0 2-1 2-2s-.5-2 1-2h2a4 4 0 0 0 4-4c0-5.5-4-10-9-10Z"/><circle cx="8" cy="9" r="1" fill="currentColor" stroke="none"/><circle cx="12" cy="7" r="1" fill="currentColor" stroke="none"/><circle cx="16" cy="9" r="1" fill="currentColor" stroke="none"/><circle cx="7" cy="13" r="1" fill="currentColor" stroke="none"/>',
+					speaker:
+						'<path d="M4 9.5v5h4l5 4v-13l-5 4H4Z"/><path d="M16.5 8.5a5 5 0 0 1 0 7"/><path d="M19 5.5a9 9 0 0 1 0 13"/>',
+					book: '<path d="M4 4h5.5A2.5 2.5 0 0 1 12 6.5V20a3 3 0 0 0-3-2.5H4V4Z"/><path d="M20 4h-5.5A2.5 2.5 0 0 0 12 6.5V20a3 3 0 0 1 3-2.5h5V4Z"/>',
+					pencil:
+						'<path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L8 18l-4 1 1-4 11.5-11.5Z"/>',
+					wallet:
+						'<path d="M3 6a2 2 0 0 1 2-2h14v4"/><path d="M3 6v12a2 2 0 0 0 2 2h16V8H5a2 2 0 0 1-2-2Z"/><circle cx="16.5" cy="14" r="1" fill="currentColor" stroke="none"/>',
+				};
+				function iconMarkup(name) {
+					const body = PERMISSION_ICONS[name];
+					if (!body) return '';
+					return (
+						'<svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' +
+						body +
+						'</svg>'
+					);
+				}
+				// Generated code ends here on 2026-12-09T12:00:00Z:
+
 				function getPermissionDetails(entry) {
 					const perms = [];
 					if (entry.permissions.includes('theme')) {
 						perms.push({
-							icon: '🎨',
+							icon: 'palette',
 							title: 'modify interface appearance',
 							desc: 'changes colors, fonts, and layout styling',
 						});
 					}
 					if (entry.permissions.includes('audio')) {
 						perms.push({
-							icon: '🔊',
+							icon: 'speaker',
 							title: 'play custom audio',
 							desc: 'loads and plays sound files during rolls or in the background',
 						});
 					}
 					if (entry.permissions.includes('readSave')) {
 						perms.push({
-							icon: '📖',
+							icon: 'book',
 							title: 'read save data',
 							desc: 'reads your roll history, inventory, and stats to display them',
 						});
 					}
 					if (entry.permissions.includes('modifySave')) {
 						perms.push({
-							icon: '✏️',
+							icon: 'pencil',
 							title: 'modify save data',
 							desc: 'can change settings or save values on your behalf',
 						});
 					}
 					if (entry.permissions.includes('points')) {
 						perms.push({
-							icon: '💰',
+							icon: 'wallet',
 							title: 'spend points',
 							desc: 'can deduct points from your balance',
 						});
@@ -521,7 +549,7 @@
 								.map(
 									(p) => `
           <li class="perm-item">
-            <span class="perm-icon">${p.icon}</span>
+            <span class="perm-icon">${iconMarkup(p.icon)}</span>
             <span class="perm-text"><span class="perm-title">${p.title}</span><span class="perm-desc">${p.desc}</span></span>
           </li>`
 								)

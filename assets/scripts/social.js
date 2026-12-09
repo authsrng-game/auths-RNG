@@ -13,6 +13,27 @@
 	function el(id) {
 		return document.getElementById(id);
 	}
+	// Generated code starts here on 2026-12-09T12:00:00Z:
+	function iconMarkup(name) {
+		return typeof window.iconSVG === 'function' ? window.iconSVG(name) : '';
+	}
+
+	// Reaction keys are emoji identifiers persisted by the backend, so they are
+	// kept as the wire format and only the display is drawn as an SVG icon.
+	const REACTION_ICONS = {
+		'\u{1F44D}': 'thumbsUp',
+		'\u2764\uFE0F': 'heart',
+		'\u{1F602}': 'laugh',
+		'\u{1F62E}': 'wow',
+		'\u{1F622}': 'sad',
+		'\u{1F525}': 'flame',
+	};
+	const REACTIONS = Object.keys(REACTION_ICONS);
+
+	function reactionMarkup(key) {
+		return iconMarkup(REACTION_ICONS[key] || 'wow');
+	}
+	// Generated code ends here on 2026-12-09T12:00:00Z:
 	function showOverlay(id) {
 		el(id).classList.add('show');
 	}
@@ -233,7 +254,7 @@
 		} else {
 			threads.forEach((t) => {
 				const nameLabel = t.isGroup
-					? `👥 ${escHtml(t.withUsername)} <span style="opacity:0.5;font-size:0.85em;">(${t.participantCount})</span>`
+					? `${iconMarkup('users')} ${escHtml(t.withUsername)} <span style="opacity:0.5;font-size:0.85em;">(${t.participantCount})</span>`
 					: escHtml(t.withUsername);
 				html += `<div class="thread-row" data-thread="${escAttr(t.threadId)}" style="display:flex;align-items:center;gap:10px;padding:10px 0;border-bottom:1px solid var(--border-color);cursor:pointer;${t.unread ? 'font-weight:bold;' : 'opacity:0.75;'}">
           ${t.isGroup ? avatarHtml(null, null, 30) : avatarHtml(t.withUsername, t.withAvatarUrl, 30)}
@@ -323,7 +344,7 @@
 		try {
 			const data = await apiCall('/messages/thread/' + threadId);
 			const isGroup = data.participants.length > 2;
-			const emojis = ['👍', '❤️', '😂', '😮', '😢', '🔥'];
+			const reactions = REACTIONS;
 
 			let html = `<button id="backToThreadsBtn2" class="small" style="margin-bottom:10px;">← back</button>
         <h3 style="margin:0 0 4px;">${escHtml(data.subject)}</h3>`;
@@ -346,7 +367,7 @@
 				const reactionPills = Object.keys(reactionCounts)
 					.map(
 						(e) =>
-							`<span class="msg-reaction-pill${e === myReaction ? ' mine' : ''}" data-msgid="${escAttr(m.id)}" data-emoji="${escAttr(e)}" style="cursor:pointer;font-size:0.85em;border:1px solid var(--border-color);border-radius:20px;padding:1px 7px;margin-right:4px;${e === myReaction ? 'border-color:var(--accent-color);' : ''}">${escHtml(e)} ${reactionCounts[e]}</span>`
+							`<span class="msg-reaction-pill${e === myReaction ? ' mine' : ''}" data-msgid="${escAttr(m.id)}" data-emoji="${escAttr(e)}" style="cursor:pointer;font-size:0.85em;border:1px solid var(--border-color);border-radius:20px;padding:1px 7px;margin-right:4px;${e === myReaction ? 'border-color:var(--accent-color);' : ''}">${reactionMarkup(e)} ${reactionCounts[e]}</span>`
 					)
 					.join('');
 
@@ -389,9 +410,9 @@
 					picker.className = 'reaction-picker';
 					picker.style.cssText =
 						'position:absolute;background:var(--panel-bg);border:1px solid var(--border-color);border-radius:20px;padding:4px 6px;display:flex;gap:4px;z-index:25000;';
-					emojis.forEach((e) => {
+					reactions.forEach((e) => {
 						const span = document.createElement('span');
-						span.textContent = e;
+						span.innerHTML = reactionMarkup(e);
 						span.style.cssText = 'cursor:pointer;font-size:1.1em;';
 						span.addEventListener('click', async () => {
 							try {

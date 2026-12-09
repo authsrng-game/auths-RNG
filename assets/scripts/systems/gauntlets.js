@@ -6,6 +6,12 @@ console.log(performance.now());
 	'use strict';
 	const GAUNTLET_KEY = 'gauntletData';
 
+	// Generated code starts here on 2026-12-09T12:00:00Z:
+	function iconMarkup(name) {
+		return typeof window.iconSVG === 'function' ? window.iconSVG(name) : '';
+	}
+	// Generated code ends here on 2026-12-09T12:00:00Z:
+
 	const GLOBAL_POOL = [
 		// --- the main entries ---
 		'Lunar',
@@ -166,7 +172,7 @@ console.log(performance.now());
 		{
 			id: 'global',
 			name: 'global',
-			emoji: '🌐',
+			icon: 'globe',
 			minRolls: 0,
 			isGlobal: true,
 			rewards: [
@@ -178,7 +184,7 @@ console.log(performance.now());
 		{
 			id: 'easy',
 			name: 'easy',
-			emoji: '⚡',
+			icon: 'bolt',
 			minRolls: 0,
 			rarities: ['Common', 'Uncommon', 'Garbage', 'Blown', 'Cool', 'Tired'],
 			rewards: [
@@ -190,7 +196,7 @@ console.log(performance.now());
 		{
 			id: 'medium',
 			name: 'medium',
-			emoji: '🔵',
+			icon: 'circle',
 			minRolls: 500,
 			rarities: ['Rainbow', 'Jupiter', 'Superior', 'Troubled', 'Fabled'],
 			rewards: [
@@ -202,7 +208,7 @@ console.log(performance.now());
 		{
 			id: 'hard',
 			name: 'hard',
-			emoji: '🔴',
+			icon: 'circleFilled',
 			minRolls: 1500,
 			rarities: ['Eclipse', 'Wildfire', 'Despair', 'Paradox', 'Lunarity'],
 			rewards: [
@@ -216,20 +222,20 @@ console.log(performance.now());
 		{
 			id: 'insane',
 			name: 'insane',
-			emoji: '💀',
+			icon: 'skull',
 			minRolls: 3000,
 			rarities: ['The End?', 'Zenith', 'Spectrum', 'Abandoned'],
 			rewards: [
 				{ type: 'points', amount: 100000, label: '100,000 pts' },
 				{ type: 'anomaly', amount: 100, label: '100 anomalies' },
-				{ type: 'unlock_dealer', label: 'unlock the dealer 🎭' },
+				{ type: 'unlock_dealer', label: 'unlock the dealer' },
 			],
 		},
 		// Rarity denominator range: 10,100 - 20,000 (~3x minRolls)
 		{
 			id: 'godlike',
 			name: 'godlike',
-			emoji: '✨',
+			icon: 'sparkle',
 			minRolls: 6000,
 			rarities: ['Stellar', 'Hypernova', 'Bipolar', 'Catatonia'],
 			rewards: [
@@ -242,7 +248,7 @@ console.log(performance.now());
 		{
 			id: 'inferno',
 			name: 'inferno',
-			emoji: '🔥',
+			icon: 'flame',
 			minRolls: 10000,
 			rarities: ['rare rarity :3', 'Starborn', 'Nebulous', 'Intel'],
 			rewards: [
@@ -255,7 +261,7 @@ console.log(performance.now());
 		{
 			id: 'snowy',
 			name: 'snowy',
-			emoji: '❄️',
+			icon: 'snowflake',
 			minRolls: 20000,
 			rarities: ['kill me', 'Event Horizon', 'Neurosis', 'Cosmic'],
 			rewards: [
@@ -269,20 +275,20 @@ console.log(performance.now());
 		{
 			id: 'eon',
 			name: 'eon',
-			emoji: '🌌',
+			icon: 'galaxy',
 			minRolls: 40000,
 			rarities: ['Mania', 'Dissociative', 'Interstellar', 'Impossible...'],
 			rewards: [
 				{ type: 'anomaly', amount: 10000, label: '10,000 anomalies' },
 				{ type: 'luck', mult: 8, dur: 480, label: '8m 8x luck' },
-				{ type: 'unlock_mutations', label: 'unlock mutations! 🧬' },
+				{ type: 'unlock_mutations', label: 'unlock mutations!' },
 			],
 		},
 		// Rarity denominator range: 1,200,000 - 5,000,000 (~62.5x minRolls)
 		{
 			id: 'void',
 			name: 'void',
-			emoji: '🌑',
+			icon: 'moon',
 			minRolls: 80000,
 			rarities: ['Obsession', 'Kyawthuite', 'Delusion', 'Supermassive'],
 			rewards: [
@@ -295,20 +301,20 @@ console.log(performance.now());
 		{
 			id: 'abyss',
 			name: 'abyss',
-			emoji: '🕳️',
+			icon: 'blackHole',
 			minRolls: 175000,
 			rarities: ['some sort of paranoia', 'STOP PLAYING', 'smoking gun', 'Extinction'],
 			rewards: [
 				{ type: 'points', amount: 20000000, label: '20,000,000 pts' },
 				{ type: 'anomaly', amount: 25000, label: '25,000 anomalies' },
-				{ type: 'unlock_runes', label: 'unlock runes 🔷' },
+				{ type: 'unlock_runes', label: 'unlock runes' },
 			],
 		},
 		// Rarity denominator range: 50,000,000 - 1,000,000,000 (~2,500x minRolls)
 		{
 			id: 'eclipse_gate',
 			name: 'eclipse',
-			emoji: '🌒',
+			icon: 'eclipse',
 			minRolls: 400000,
 			rarities: ['Psychosis', 'SCHIZOPHRENIC', 'brother what', 'Void'],
 			rewards: [
@@ -321,7 +327,7 @@ console.log(performance.now());
 		{
 			id: 'oblivion',
 			name: 'oblivion',
-			emoji: '💫',
+			icon: 'star',
 			minRolls: 900000,
 			rarities: ['Dissociation', 'Antimatter', 'the world'],
 			rewards: [
@@ -334,7 +340,7 @@ console.log(performance.now());
 		{
 			id: 'transcendence',
 			name: 'transcendence',
-			emoji: '☀️',
+			icon: 'sun',
 			minRolls: 2500000,
 			rarities: ['pseudopseudohypoparathyroidism', 'finished.', 'SUMMER'],
 			rewards: [
@@ -352,7 +358,7 @@ console.log(performance.now());
 		if (typeof potionData !== 'undefined') {
 			potionData['_g_' + tier.id] = {
 				name: tier.id + ' luck',
-				emoji: '🏆',
+				icon: 'trophy',
 				mult: 1,
 				duration: 0,
 			};
@@ -397,7 +403,7 @@ console.log(performance.now());
 			d.lastSeenRot = current;
 			saveData(d);
 			if (typeof addNotification === 'function') {
-				addNotification('🌐 the global gauntlet rotation changed! new rarities are available.');
+				addNotification('the global gauntlet rotation changed! new rarities are available.');
 			}
 		}
 	}
@@ -504,18 +510,18 @@ console.log(performance.now());
 			points += rew.amount;
 			updatePointsDisplay();
 			saveAllData();
-			showAnomalyPopup('+' + rew.amount.toLocaleString() + ' pts 🎉');
+			showAnomalyPopup('+' + rew.amount.toLocaleString() + ' pts');
 		} else if (rew.type === 'anomaly') {
 			anomalies += rew.amount;
 			updateAnomalyUI();
 			saveAllData();
-			showAnomalyPopup('+' + rew.amount + ' anomalies ✨');
+			showAnomalyPopup('+' + rew.amount + ' anomalies');
 		} else if (rew.type === 'luck') {
 			const key = '_g_' + tierId;
 			if (typeof potionData !== 'undefined') {
 				potionData[key] = {
 					name: tierId + ' luck',
-					emoji: '🏆',
+					icon: 'trophy',
 					mult: rew.mult,
 					duration: rew.dur * 1000,
 				};
@@ -530,10 +536,10 @@ console.log(performance.now());
 				if (typeof updateActivePotionsDisplay === 'function') updateActivePotionsDisplay();
 				saveAllData();
 			}
-			showAnomalyPopup(rew.mult + 'x luck · ' + rew.dur + 's 🏆');
+			showAnomalyPopup(rew.mult + 'x luck · ' + rew.dur + 's');
 		} else if (rew.type === 'unlock_mutations') {
 			localStorage.setItem('mutationsUnlocked', '1');
-			showAnomalyPopup('mutations unlocked! 🧬');
+			showAnomalyPopup('mutations unlocked!');
 			if (typeof renderMutations === 'function') renderMutations();
 			window.unlockPageDot?.(5);
 		} else if (rew.type === 'unlock_starmap') {
@@ -543,7 +549,7 @@ console.log(performance.now());
 			window.unlockPageDot?.(6);
 		} else if (rew.type === 'unlock_runes') {
 			localStorage.setItem('runesUnlocked', '1');
-			showAnomalyPopup('🔷 runes unlocked!');
+			showAnomalyPopup('runes unlocked!');
 			if (typeof renderRunes === 'function') renderRunes();
 			window.unlockPageDot?.(7);
 		} else if (rew.type === 'unlock_expeditions') {
@@ -653,7 +659,7 @@ console.log(performance.now());
 
 			const nameEl = document.createElement('span');
 			nameEl.className = 'gauntlet-tier-name';
-			nameEl.textContent = tier.emoji + ' ' + tier.name;
+			nameEl.innerHTML = iconMarkup(tier.icon) + ' ' + tier.name;
 			nameWrap.appendChild(nameEl);
 
 			if (tier.isGlobal) {
@@ -667,7 +673,7 @@ console.log(performance.now());
 			metaEl.className =
 				'gauntlet-tier-meta' +
 				(!locked && (claimable || complete) ? ' gauntlet-unlocked-meta' : '');
-			if (locked) metaEl.textContent = '🔒 ' + tier.minRolls.toLocaleString();
+			if (locked) metaEl.innerHTML = iconMarkup('lock') + ' ' + tier.minRolls.toLocaleString();
 			else if (claimable) metaEl.textContent = '✓ ready';
 			else if (complete) metaEl.textContent = '✓ done';
 
@@ -734,7 +740,7 @@ console.log(performance.now());
 						cid = tier.id;
 					btn.addEventListener('click', () => {
 						if (typeof showConfirmModal === 'function') {
-							showConfirmModal(tier.emoji + ' ' + tier.name, 'claim: ' + rew.label + '?', () =>
+							showConfirmModal(tier.name, 'claim: ' + rew.label + '?', () =>
 								window.claimGauntletReward(cid, ci)
 							);
 						} else {

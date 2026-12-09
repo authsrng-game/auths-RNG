@@ -120,85 +120,91 @@ let luckWasCapped = false;
 let potionLuckMultiplier = 1;
 let duplicateRollsLeft = 0;
 
+// Generated code starts here on 2026-12-09T12:00:00Z:
+function potionIconMarkup(name) {
+	return typeof window.iconSVG === 'function' ? window.iconSVG(name) : '';
+}
+// Generated code ends here on 2026-12-09T12:00:00Z:
+
 const potionData = {
 	luck2x: {
 		name: '2x luck',
 		mult: 2,
 		duration: 30000,
 		cost: 2000,
-		emoji: '✨',
+		icon: 'sparkle',
 	},
 	luck4x: {
 		name: '4x luck',
 		mult: 4,
 		duration: 30000,
 		cost: 5000,
-		emoji: '💫',
+		icon: 'star',
 	},
 	luck10x: {
 		name: '10x luck',
 		mult: 10,
 		duration: 30000,
 		cost: 15000,
-		emoji: '🌟',
+		icon: 'sun',
 	},
 	luck50x: {
 		name: '50x luck',
 		mult: 50,
 		duration: 30000,
 		cost: 30000,
-		emoji: '⭐',
+		icon: 'crown',
 	},
 	luck100x: {
 		name: '100x luck',
 		mult: 100,
 		duration: 30000,
 		cost: 45000,
-		emoji: '🔥',
+		icon: 'flame',
 	},
 	luck150x: {
 		name: '150x luck',
 		mult: 150,
 		duration: 30000,
 		cost: 60000,
-		emoji: '💥',
+		icon: 'burst',
 	},
 	luck250x: {
 		name: '250x luck',
 		mult: 250,
 		duration: 30000,
 		cost: 80000,
-		emoji: '⚡',
+		icon: 'bolt',
 	},
 	luck300x: {
 		name: 'OMEGA LUCK',
 		mult: 300,
 		duration: 30000,
 		cost: 150000,
-		emoji: '💎',
+		icon: 'gem',
 	},
 	luck800x: {
 		name: 'HEAVENLY LUCK',
 		mult: 800,
 		duration: 20000,
 		cost: 500000,
-		emoji: '☁️',
+		icon: 'cloud',
 	},
 	luck1500x: {
 		name: 'RAW LUCK',
 		mult: 1500,
 		duration: 30000,
 		cost: 1500000,
-		emoji: '🍀',
+		icon: 'horseshoe',
 	},
 	luck3000x: {
 		name: 'philosopher luck',
 		mult: 3000,
 		duration: 40000,
 		cost: 2500000,
-		emoji: '🔮',
+		icon: 'orb',
 	},
-	duplicate: { name: 'duplicate', rolls: 10, cost: 5000, emoji: '🎭' },
+	duplicate: { name: 'duplicate', rolls: 10, cost: 5000, icon: 'mask' },
 };
 
 let buyQty = 1;
@@ -506,7 +512,7 @@ function usePotion(potionType) {
 		updatePotionUI();
 		updateActivePotionsDisplay();
 		saveAllData();
-		showAnomalyPopup(`${data.emoji} +${perPotion * n} duplicate rolls!`);
+		showAnomalyPopup(`+${perPotion * n} duplicate rolls!`);
 		return;
 	}
 
@@ -520,7 +526,7 @@ function usePotion(potionType) {
 	updatePotionUI();
 	updateActivePotionsDisplay();
 	saveAllData();
-	showAnomalyPopup(`${data.emoji} ${n}x ${data.name} activated!`);
+				showAnomalyPopup(`${n}x ${data.name} activated!`);
 }
 window.usePotion = usePotion;
 
@@ -606,16 +612,16 @@ function updateActivePotionsDisplay() {
 		for (let i = 0; i < activePotions.length; i++) {
 			const p = activePotions[i];
 			const data = potionData[p.type];
-			const emoji = data?.emoji || '🏆';
+			const icon = data?.icon || 'trophy';
 			const mult = p.multiplier ?? data?.mult ?? 1;
-			const nameStr = `${emoji} ${mult}x luck`;
+			const nameStr = `${potionIconMarkup(icon)} ${mult}x luck`;
 			const timerStr = potionTimerText(p);
 
 			const div = children[i];
 			const nameEl = div.children[0];
 			const timerEl = div.children[1];
 
-			if (nameEl && nameEl.textContent !== nameStr) nameEl.textContent = nameStr;
+			if (nameEl && nameEl.innerHTML !== nameStr) nameEl.innerHTML = nameStr;
 			if (timerEl && timerEl.textContent !== timerStr) timerEl.textContent = timerStr;
 		}
 
@@ -623,10 +629,10 @@ function updateActivePotionsDisplay() {
 			const div = children[activePotions.length];
 			const nameEl = div.children[0];
 			const timerEl = div.children[1];
-			const nameStr = '🎭 duplicate';
+			const nameStr = `${potionIconMarkup('mask')} duplicate`;
 			const timerStr = `${duplicateRollsLeft} rolls left`;
 
-			if (nameEl && nameEl.textContent !== nameStr) nameEl.textContent = nameStr;
+			if (nameEl && nameEl.innerHTML !== nameStr) nameEl.innerHTML = nameStr;
 			if (timerEl && timerEl.textContent !== timerStr) timerEl.textContent = timerStr;
 		}
 		return;
@@ -637,7 +643,7 @@ function updateActivePotionsDisplay() {
 
 	activePotions.forEach((p) => {
 		const data = potionData[p.type];
-		const emoji = data?.emoji || '🏆';
+		const icon = data?.icon || 'trophy';
 		const mult = p.multiplier ?? data?.mult ?? 1;
 
 		const div = document.createElement('div');
@@ -645,7 +651,7 @@ function updateActivePotionsDisplay() {
 
 		const nameDiv = document.createElement('div');
 		nameDiv.className = 'active-potion-name';
-		nameDiv.textContent = `${emoji} ${mult}x luck`;
+		nameDiv.innerHTML = `${potionIconMarkup(icon)} ${mult}x luck`;
 
 		const timerDiv = document.createElement('div');
 		timerDiv.className = 'active-potion-timer';
@@ -662,7 +668,7 @@ function updateActivePotionsDisplay() {
 
 		const nameDiv = document.createElement('div');
 		nameDiv.className = 'active-potion-name';
-		nameDiv.textContent = '🎭 duplicate';
+		nameDiv.innerHTML = `${potionIconMarkup('mask')} duplicate`;
 
 		const timerDiv = document.createElement('div');
 		timerDiv.className = 'active-potion-timer';
@@ -3521,7 +3527,7 @@ function throwIntoWell() {
 		const text = document.getElementById('wellResultText');
 		const amountEl = document.getElementById('wellResultAmount');
 
-		icon.textContent = '✨';
+		icon.innerHTML = potionIconMarkup('sparkle');
 		text.textContent = 'the well grants your wish!';
 		amountEl.textContent = _hr;
 		amountEl.style.color = '#4a4';
@@ -3604,12 +3610,12 @@ function showWellResult(won, amount) {
 	if (!modal || !icon || !text || !amountEl) return;
 
 	if (won) {
-		icon.textContent = '✨';
+		icon.innerHTML = potionIconMarkup('sparkle');
 		text.textContent = 'the well grants your wish!';
 		amountEl.textContent = `it gives you +${formatNum(amount)} points, go thank it!`;
 		amountEl.style.color = '#4a4';
 	} else {
-		icon.textContent = '🌊';
+		icon.innerHTML = potionIconMarkup('waves');
 		text.textContent = 'the well accepts your offering...';
 		amountEl.textContent = 'but nothing happens.. whoops?';
 		amountEl.style.color = '#888';
