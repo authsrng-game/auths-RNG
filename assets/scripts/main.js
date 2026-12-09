@@ -526,7 +526,7 @@ function usePotion(potionType) {
 	updatePotionUI();
 	updateActivePotionsDisplay();
 	saveAllData();
-				showAnomalyPopup(`${n}x ${data.name} activated!`);
+	showAnomalyPopup(`${n}x ${data.name} activated!`);
 }
 window.usePotion = usePotion;
 

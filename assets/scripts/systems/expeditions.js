@@ -15,7 +15,13 @@
 	const LENGTHS = [
 		{ id: 'short', name: 'short', icon: 'bolt', durationMs: 5 * 60000, unlockRolls: 0 },
 		{ id: 'long', name: 'long', icon: 'hourglass', durationMs: 30 * 60000, unlockRolls: 2000 },
-		{ id: 'extended', name: 'extended', icon: 'hourglass', durationMs: 120 * 60000, unlockRolls: 8000 },
+		{
+			id: 'extended',
+			name: 'extended',
+			icon: 'hourglass',
+			durationMs: 120 * 60000,
+			unlockRolls: 8000,
+		},
 	];
 
 	function isUnlocked() {

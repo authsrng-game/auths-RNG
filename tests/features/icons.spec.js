@@ -30,9 +30,7 @@ test('applyIconSettings resolves SVG packs, custom overrides, and updates DOM an
 
 		const retroBell = window.getIconName('notifBell');
 		const overriddenWell = window.getIconName('wellVisual');
-		const domWell = document
-			.querySelector('#wellVisual svg')
-			?.getAttribute('data-icon-name');
+		const domWell = document.querySelector('#wellVisual svg')?.getAttribute('data-icon-name');
 		const domBell = document.querySelector('#notifBell svg')?.getAttribute('data-icon-name');
 
 		window.applyIconSettings({ iconPack: 'nonexistent' });

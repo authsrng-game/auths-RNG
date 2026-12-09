@@ -1988,9 +1988,7 @@
 	function fillIconNameList() {
 		const list = el('te-icon-names');
 		if (!list || !Array.isArray(window.ICON_NAMES)) return;
-		list.innerHTML = window.ICON_NAMES.map(
-			(n) => '<option value="' + n + '"></option>'
-		).join('');
+		list.innerHTML = window.ICON_NAMES.map((n) => '<option value="' + n + '"></option>').join('');
 	}
 	// Generated code ends here on 2026-12-09T12:00:00Z:
 
