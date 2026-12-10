@@ -97,6 +97,9 @@ let notifications = (() => {
 let notifPanelOpen = false;
 
 const ACTIVE_POTIONS_KEY = 'activePotions';
+// Generated code starts here on 2026-12-09T00:00:00Z:
+const PRINTER_LAST_TICK_KEY = 'printerLastTick';
+// Generated code ends here on 2026-12-09T00:00:00Z:
 
 let playerPotions = {
 	luck2x: 0,
@@ -562,10 +565,17 @@ function setBuffsPaused(paused) {
 	paused = !!paused;
 	if (paused === buffsPaused) return;
 	if (paused) {
+		// Generated code starts here on 2026-12-09T00:00:00Z:
 		pauseStartedAt = Date.now();
+		// Expired potions must not be frozen into an indefinitely active paused state.
+		activePotions = activePotions.filter((p) => p.endTime > pauseStartedAt);
+		// Generated code ends here on 2026-12-09T00:00:00Z:
 		buffsPaused = true;
 	} else {
-		const gap = Date.now() - pauseStartedAt;
+		// Generated code starts here on 2026-12-09T00:00:00Z:
+		const gap = Math.max(0, Date.now() - pauseStartedAt);
+		pauseStartedAt = 0;
+		// Generated code ends here on 2026-12-09T00:00:00Z:
 		buffsPaused = false;
 		activePotions.forEach((p) => {
 			p.endTime += gap;
@@ -1438,8 +1448,16 @@ function saveAllData() {
 		JSON.stringify({
 			active: activePotions,
 			duplicateLeft: duplicateRollsLeft,
+			// Generated code starts here on 2026-12-09T00:00:00Z:
+			buffsPaused: !!buffsPaused,
+			pauseStartedAt: buffsPaused ? pauseStartedAt : 0,
+			// Generated code ends here on 2026-12-09T00:00:00Z:
 		})
 	);
+	// Generated code starts here on 2026-12-09T00:00:00Z:
+	// Persist the last credited printer tick so closing the tab does not discard offline printing.
+	localStorage.setItem(PRINTER_LAST_TICK_KEY, String(window._lastPrinterTick || Date.now()));
+	// Generated code ends here on 2026-12-09T00:00:00Z:
 	Plush.save();
 }
 
@@ -1458,14 +1476,24 @@ function loadAllData() {
 			JSON.parse(sv).forEach((item) => {
 				const o = rarities.find((r) => r.name === item.name);
 				if (o) {
-					const li = document.createElement('li');
-					inventoryData.set(o.name, {
-						rarityObj: o,
-						count: item.count,
-						liElement: li,
-					});
-					updateItem(inventoryData.get(o.name));
-					inventoryList.appendChild(li);
+					// Generated code starts here on 2026-12-09T00:00:00Z:
+					// Merge repeated entries instead of overwriting them. Saving an inventory plus orphaned
+					// entries can produce duplicate names, and overwriting silently lost copies.
+					const existing = inventoryData.get(o.name);
+					if (existing) {
+						existing.count = (Number(existing.count) || 0) + (Number(item.count) || 0);
+						updateItem(existing);
+					} else {
+						const li = document.createElement('li');
+						inventoryData.set(o.name, {
+							rarityObj: o,
+							count: item.count,
+							liElement: li,
+						});
+						updateItem(inventoryData.get(o.name));
+						inventoryList.appendChild(li);
+					}
+					// Generated code ends here on 2026-12-09T00:00:00Z:
 				} else {
 					(window._orphanInventory = window._orphanInventory || []).push(item);
 				}
@@ -1489,6 +1517,15 @@ function loadAllData() {
 	if (saAnom !== null) anomalies = parseInt(saAnom, 10) || 0;
 	const saAnomUsed = localStorage.getItem(ANOMALIES_USED_KEY);
 	if (saAnomUsed !== null) anomaliesUsed = parseInt(saAnomUsed, 10) || 0;
+
+	// Generated code starts here on 2026-12-09T00:00:00Z:
+	// Restore the printer clock before the first interval tick. Invalid or future timestamps fall
+	// back to now so clock changes cannot produce negative or runaway offline income.
+	const savedPrinterTick = Number(localStorage.getItem(PRINTER_LAST_TICK_KEY));
+	if (Number.isFinite(savedPrinterTick) && savedPrinterTick > 0) {
+		window._lastPrinterTick = Math.min(savedPrinterTick, Date.now());
+	}
+	// Generated code ends here on 2026-12-09T00:00:00Z:
 
 	// re-derive upgrade-dependent values from loaded shopUpgrades
 	// Generated code starts here on 2026-12-07T12:00:00Z:
@@ -2245,6 +2282,19 @@ if (savedActive) {
 		const data = JSON.parse(savedActive);
 		activePotions = data.active || [];
 		duplicateRollsLeft = data.duplicateLeft || 0;
+		// Generated code starts here on 2026-12-09T00:00:00Z:
+		// Restore a paused buff state before recalculating potion luck. Otherwise a reload expiring
+		// potions by wall-clock time can silently end a pause or leave expired potions active.
+		if (data.buffsPaused) {
+			buffsPaused = true;
+			pauseStartedAt =
+				Number.isFinite(data.pauseStartedAt) && data.pauseStartedAt > 0
+					? data.pauseStartedAt
+					: Date.now();
+			// Only potions that were still running when the pause started belong in the frozen list.
+			activePotions = activePotions.filter((p) => p.endTime > pauseStartedAt);
+		}
+		// Generated code ends here on 2026-12-09T00:00:00Z:
 		recalcPotionLuck();
 		updateActivePotionsDisplay();
 	} catch {}
@@ -2261,6 +2311,11 @@ window.rarityTimestamps = rarityTimestamps;
 // Called by starmap.js after crystallizing - clears inventory, keeps everything else
 window.doCrystallizeReset = function () {
 	inventoryData.clear();
+	// Generated code starts here on 2026-12-09T00:00:00Z:
+	// Crystallizing empties the inventory, so old entries preserved for removed rarities must not
+	// be written back on the next save.
+	window._orphanInventory = [];
+	// Generated code ends here on 2026-12-09T00:00:00Z:
 	_lastCollectedCount = -1;
 	updateCollectedCounter();
 	renderSortedInventory(sortSelect ? sortSelect.value : 'rare');
@@ -2289,6 +2344,10 @@ async function resetInventory() {
 	if (!confirmed) return;
 	if (window.Sync) window.Sync.markReset();
 	window._orphanInventory = [];
+	// Generated code starts here on 2026-12-09T00:00:00Z:
+	window._lastPrinterTick = Date.now();
+	localStorage.removeItem(PRINTER_LAST_TICK_KEY);
+	// Generated code ends here on 2026-12-09T00:00:00Z:
 	localStorage.removeItem(STORAGE_KEY);
 	localStorage.removeItem(TOTAL_ROLLS_KEY);
 	localStorage.removeItem(ACHIEVEMENTS_KEY);

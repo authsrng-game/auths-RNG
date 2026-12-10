@@ -70,6 +70,9 @@
 		'_plush_v3',
 		'infoTipsRead',
 		'lategameData',
+		// Generated code starts here on 2026-12-09T00:00:00Z:
+		'printerLastTick',
+		// Generated code ends here on 2026-12-09T00:00:00Z:
 	];
 	const PREFIXES = ['voidUnlock_', 'cosmeticUnlock_'];
 	const VOLATILE = new Set([
@@ -80,6 +83,9 @@
 		'notifications',
 		'infoTipsRead',
 		'rarityTimestamps',
+		// Generated code starts here on 2026-12-09T00:00:00Z:
+		'printerLastTick',
+		// Generated code ends here on 2026-12-09T00:00:00Z:
 	]);
 	const SET = new Set(LIST);
 
