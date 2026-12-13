@@ -522,7 +522,8 @@ function usePotion(potionType) {
 	activePotions.push({
 		type: potionType,
 		endTime: buffNow() + data.duration * ShopX.val('potionDuration'),
-		multiplier: Math.round((1 + n * (data.mult - 1) * ShopX.val('potionPotency')) * 100) / 100,
+		multiplier:
+			Math.round((1 + Math.sqrt(n) * (data.mult - 1) * ShopX.val('potionPotency')) * 100) / 100,
 	});
 	playerPotions[potionType] -= used;
 	recalcPotionLuck();
