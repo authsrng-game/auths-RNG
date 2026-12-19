@@ -35,6 +35,8 @@
 		'weekly_lastClaim',
 		'weekly_streak',
 		'gauntletData',
+		'cardsUnlocked',
+		'exclusiveRarityInventory',
 		'mutationsUnlocked',
 		'starmapData',
 		'starmapUnlocked',

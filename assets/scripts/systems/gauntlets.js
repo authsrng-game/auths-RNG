@@ -242,6 +242,7 @@ console.log(performance.now());
 				{ type: 'points', amount: 500000, label: '500,000 pts' },
 				{ type: 'anomaly', amount: 1000, label: '1,000 anomalies' },
 				{ type: 'luck', mult: 4, dur: 180, label: '3m 4x luck' },
+				{ type: 'unlock_cards', label: 'unlock cards' },
 			],
 		},
 		// Rarity denominator range: 30,000 - 50,000 (~5x minRolls)
@@ -562,6 +563,10 @@ console.log(performance.now());
 			showAnomalyPopup('someone new is at the table...');
 			if (typeof renderDealer === 'function') renderDealer();
 			window.unlockPageDot?.(4);
+		} else if (rew.type === 'unlock_cards') {
+			localStorage.setItem('cardsUnlocked', '1');
+			showAnomalyPopup('cards unlocked!');
+			if (typeof window.refreshCardsUI === 'function') window.refreshCardsUI();
 		}
 	}
 

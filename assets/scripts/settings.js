@@ -1569,6 +1569,8 @@
 				huge: '24px 48px',
 			};
 			rollBtn.style.padding = sizeMap[settings.rollBtnSize || 'normal'];
+			const openPackBtn = el('openPackBtn');
+			if (openPackBtn) openPackBtn.style.padding = sizeMap[settings.rollBtnSize || 'normal'];
 		}
 
 		startDevOverlay(settings);

@@ -599,6 +599,15 @@ Last release date on nightly: ${nightlyRDate}`;
 						<!-- Generated code starts here on 2026-06-18T02:00:00Z: -->
 						<button id="rollBtn" class="lazy" title="Roll for a rarity (Space)">roll</button>
 						<!-- Generated code ends here on 2026-06-18T02:00:00Z: -->
+						<button
+							id="openPackBtn"
+							class="lazy"
+							title="Open a rarity pack"
+							aria-label="Open a rarity pack"
+							style="display: none"
+						>
+							open pack
+						</button>
 						<div id="spinnerContainer" class="lazy">
 							<div id="spinner"></div>
 						</div>
@@ -661,7 +670,12 @@ Last release date on nightly: ${nightlyRDate}`;
 
 						<div id="inventoryContainer">
 							<div class="inventory-toolbar">
-								<div id="collectedCounter">0/0 collected</div>
+								<div class="inventory-counters">
+									<div id="collectedCounter">0/0 collected</div>
+									<div id="exclusiveCollectedCounter">
+										0/0 exclusive rarities collected
+									</div>
+								</div>
 								<input
 									type="text"
 									id="inventorySearch"
@@ -688,7 +702,32 @@ Last release date on nightly: ${nightlyRDate}`;
 									</button>
 								</div>
 							</div>
+							<div
+								class="inventory-tabs"
+								role="tablist"
+								aria-label="Inventory categories"
+							>
+								<button
+									type="button"
+									class="inventory-tab active"
+									data-inventory-tab="rarities"
+									role="tab"
+									aria-selected="true"
+								>
+									rarities
+								</button>
+								<button
+									type="button"
+									class="inventory-tab"
+									data-inventory-tab="exclusive"
+									role="tab"
+									aria-selected="false"
+								>
+									exclusive rarities
+								</button>
+							</div>
 							<ul id="inventoryList"></ul>
+							<ul id="exclusiveInventoryList" style="display: none"></ul>
 						</div>
 
 						<div id="anomalyPanel" title="anomalies are rare, consume for permanent luck boosts">
@@ -2417,6 +2456,26 @@ Last release date on nightly: ${nightlyRDate}`;
 					<h3 id="indexModalTitle" style="margin: 0">rarity index</h3>
 					<button class="index-close" id="indexClose" aria-label="Close">×</button>
 				</div>
+				<div class="index-tabs" role="tablist" aria-label="Rarity categories">
+					<button
+						type="button"
+						class="index-tab active"
+						data-index-tab="rarities"
+						role="tab"
+						aria-selected="true"
+					>
+						rarities
+					</button>
+					<button
+						type="button"
+						class="index-tab"
+						data-index-tab="exclusive"
+						role="tab"
+						aria-selected="false"
+					>
+						exclusive rarities
+					</button>
+				</div>
 				<div class="index-stats" id="indexStats">0/0 collected</div>
 				<input
 					type="text"
@@ -2429,6 +2488,30 @@ Last release date on nightly: ${nightlyRDate}`;
 			</div>
 		</div>
 		<!-- Generated code ends here on 2026-09-16T12:00:00Z: -->
+
+		<div
+			id="packModal"
+			class="cards-modal"
+			role="dialog"
+			aria-modal="true"
+			aria-labelledby="packModalTitle"
+			aria-hidden="true"
+		>
+			<div class="cards-modal-content">
+				<div class="cards-modal-header">
+					<h3 id="packModalTitle" class="cards-modal-title">rarity packs</h3>
+					<button
+						type="button"
+						id="packModalClose"
+						class="cards-modal-close"
+						aria-label="Close"
+					>
+						×
+					</button>
+				</div>
+				<div id="packModalBody" class="cards-modal-body"></div>
+			</div>
+		</div>
 
 		<div id="wellResultModal" class="well-result">
 			<div class="well-result-icon" id="wellResultIcon">wee</div>
@@ -3055,6 +3138,7 @@ Last release date on nightly: ${nightlyRDate}`;
 		<script src="assets/scripts/systems/expeditions.js" defer></script>
 		<script src="assets/scripts/systems/dealer.js" defer></script>
 		<script src="assets/scripts/systems/dealer-gun.js" defer></script>
+		<script src="assets/scripts/systems/cards.js" defer></script>
 		<script src="assets/scripts/systems/lategame.js" defer></script>
 
 		<style>

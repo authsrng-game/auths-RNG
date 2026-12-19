@@ -781,7 +781,10 @@ let globalLuckMultiplier = 1;
 // changes those levels (loading, resetting, the dealer taking a level away) must refresh them.
 function recalcShopDerivedStats() {
 	shopLuckMultiplier = 1 + shopUpgrades.luck * 0.1;
-	rollSpeed = Math.max(0.25, 1.0 - shopUpgrades.speed * 0.2);
+	const baseRollSpeed = Math.max(0.25, 1.0 - shopUpgrades.speed * 0.2);
+	const cardsSpeedBonus =
+		typeof window.getCardsRollSpeedBonus === 'function' ? window.getCardsRollSpeedBonus() : 0;
+	rollSpeed = Math.max(0.25, baseRollSpeed * (1 - cardsSpeedBonus));
 	pointDivisor = Math.max(1.0, 3.0 - shopUpgrades.pointMult * 0.2);
 }
 // Generated code ends here on 2026-12-07T12:00:00Z:
@@ -1459,6 +1462,7 @@ function saveAllData() {
 	// Persist the last credited printer tick so closing the tab does not discard offline printing.
 	localStorage.setItem(PRINTER_LAST_TICK_KEY, String(window._lastPrinterTick || Date.now()));
 	// Generated code ends here on 2026-12-09T00:00:00Z:
+	if (window.Cards && typeof window.Cards.save === 'function') window.Cards.save();
 	Plush.save();
 }
 
@@ -1741,6 +1745,11 @@ function sellAll() {
 			total += earned;
 			kinds++;
 		}
+	}
+	if (typeof window.sellAllExclusiveRarities === 'function') {
+		const exclusive = window.sellAllExclusiveRarities(true);
+		total += exclusive.total;
+		kinds += exclusive.kinds;
 	}
 	if (!kinds) {
 		showAnomalyPopup('nothing to sell');
@@ -2367,6 +2376,8 @@ async function resetInventory() {
 	window.invalidateUserSettingsCache();
 	localStorage.removeItem('wishingWell');
 	localStorage.removeItem('gauntletData');
+	localStorage.removeItem('cardsUnlocked');
+	localStorage.removeItem('exclusiveRarityInventory');
 	localStorage.removeItem('_beacon_v2');
 	localStorage.removeItem('_plush_v3');
 	localStorage.removeItem('mutationsUnlocked');
@@ -2467,6 +2478,7 @@ async function resetInventory() {
 	updateAnomalyUI();
 	updatePlaytimeDisplay();
 	updateLuckDisplay();
+	if (window.Cards && typeof window.Cards.reset === 'function') window.Cards.reset();
 	if (window.Sync) await window.Sync.flush();
 	await window.showAlert('all data reset! it was your choice btw', 'reset complete');
 	location.reload();
@@ -3257,6 +3269,8 @@ document.addEventListener('DOMContentLoaded', function () {
 	const indexList = document.getElementById('indexList');
 	const indexStats = document.getElementById('indexStats');
 	const indexSearch = document.getElementById('indexSearch');
+	const indexTabs = document.querySelectorAll('.index-tab');
+	let activeIndexTab = 'rarities';
 
 	// Safety check
 	if (!indexBtn || !indexModal || !indexClose || !indexList || !indexStats) {
@@ -3291,6 +3305,21 @@ document.addEventListener('DOMContentLoaded', function () {
 	// Generated code starts here on 2026-09-21T00:00:00Z:
 	// Batch DOM element insertions with DocumentFragment and hoist lowercasing outside filter loop to eliminate layout thrashing during Index search.
 	function updateIndexDisplay(searchTerm = '') {
+		if (
+			activeIndexTab === 'exclusive' &&
+			window.Cards &&
+			typeof window.Cards.renderIndex === 'function'
+		) {
+			const collected =
+				typeof window.Cards.getCollectedCount === 'function'
+					? window.Cards.getCollectedCount()
+					: 0;
+			const total =
+				typeof window.Cards.getTotalCount === 'function' ? window.Cards.getTotalCount() : 0;
+			indexStats.textContent = `${collected}/${total} exclusive rarities collected`;
+			window.Cards.renderIndex(indexList, searchTerm);
+			return;
+		}
 		// Update stats
 		const collected = inventoryData.size;
 		const total = rarities.length;
@@ -3369,6 +3398,22 @@ document.addEventListener('DOMContentLoaded', function () {
 	// Event listeners
 	indexBtn.addEventListener('click', openIndex);
 	indexClose.addEventListener('click', closeIndex);
+	if (indexTabs && indexTabs.length) {
+		indexTabs.forEach((btn) => {
+			btn.addEventListener('click', () => {
+				activeIndexTab = btn.dataset.indexTab === 'exclusive' ? 'exclusive' : 'rarities';
+				indexTabs.forEach((b) => {
+					const on = b === btn;
+					b.classList.toggle('active', on);
+					b.setAttribute('aria-selected', on ? 'true' : 'false');
+				});
+				updateIndexDisplay(indexSearch ? indexSearch.value : '');
+			});
+		});
+	}
+	window.refreshIndexDisplay = () => {
+		updateIndexDisplay(indexSearch ? indexSearch.value : '');
+	};
 
 	// Search functionality
 	if (indexSearch) {
@@ -3563,6 +3608,15 @@ function updateWellUI() {
 	}
 }
 
+function getWellLuckChance() {
+	let chance = ShopX.val('wellLuck');
+	if (typeof window.getCardsWellLuckBonus === 'function') {
+		chance += window.getCardsWellLuckBonus();
+	}
+	return Math.max(0, Math.min(1, chance));
+}
+window.getWellLuckChance = getWellLuckChance;
+
 function throwIntoWell() {
 	const input = document.getElementById('wellInput');
 	const rawVal = input.value;
@@ -3622,7 +3676,7 @@ function throwIntoWell() {
 	updatePointsDisplay();
 	createWellRipple();
 
-	const won = Plush.float() < ShopX.val('wellLuck');
+	const won = Plush.float() < getWellLuckChance();
 
 	wellData.lastThrow = Date.now();
 	wellData.totalThrown += amount;
