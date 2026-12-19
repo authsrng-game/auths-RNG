@@ -639,7 +639,7 @@
 
 	// Generated code starts here on 2026-12-19T02:15:46Z:
 	function sellAllExclusiveRarities(silent = false) {
-	// Generated code ends here on 2026-12-19T02:15:46Z:
+		// Generated code ends here on 2026-12-19T02:15:46Z:
 		let total = 0;
 		let kinds = 0;
 		for (const name of exclusiveInventory.keys()) {
@@ -879,7 +879,18 @@
 	function attachTilt(card) {
 		// Generated code starts here on 2026-12-19T02:25:00Z:
 		// Cache the card rectangle and coalesce hover style writes into the animation frame.
-		const state = { tx: 0, ty: 0, tz: 0, cx: 0, cy: 0, cz: 0, gx: null, gy: null, rect: null, raf: 0 };
+		const state = {
+			tx: 0,
+			ty: 0,
+			tz: 0,
+			cx: 0,
+			cy: 0,
+			cz: 0,
+			gx: null,
+			gy: null,
+			rect: null,
+			raf: 0,
+		};
 		const render = () => {
 			card.style.transform = `perspective(900px) rotateX(${state.cx.toFixed(2)}deg) rotateY(${state.cy.toFixed(
 				2

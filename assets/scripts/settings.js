@@ -480,17 +480,11 @@
 				els.luck.className = luckClass;
 			}
 		}
-		setDevStatText(
-			'anom',
-			els.anom,
-			String(typeof anomalies !== 'undefined' ? anomalies : '--')
-		);
+		setDevStatText('anom', els.anom, String(typeof anomalies !== 'undefined' ? anomalies : '--'));
 		setDevStatText(
 			'mem',
 			els.mem,
-			performance.memory
-				? Math.round(performance.memory.usedJSHeapSize / 1024 / 1024) + 'MB'
-				: '--'
+			performance.memory ? Math.round(performance.memory.usedJSHeapSize / 1024 / 1024) + 'MB' : '--'
 		);
 		setDevStatText(
 			'page',
@@ -864,10 +858,8 @@
 		let watchTabEl = document.getElementById('dct-watch');
 		watchInterval = setInterval(() => {
 			if (document.hidden) return;
-			if (!watchTabEl || !watchTabEl.isConnected)
-				watchTabEl = document.getElementById('dct-watch');
-			if (watchTabEl && watchTabEl.style.display !== 'none' && watchExprs.length)
-				renderWatchList();
+			if (!watchTabEl || !watchTabEl.isConnected) watchTabEl = document.getElementById('dct-watch');
+			if (watchTabEl && watchTabEl.style.display !== 'none' && watchExprs.length) renderWatchList();
 		}, 500);
 		// Generated code ends here on 2026-12-19T02:25:00Z:
 

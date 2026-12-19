@@ -211,7 +211,9 @@
 		}
 
 		const onCooldown = !d.active && now < (d.cooldownUntil || 0);
-		const luckKey = (typeof globalLuckMultiplier !== 'undefined' ? globalLuckMultiplier : 1).toFixed(1);
+		const luckKey = (
+			typeof globalLuckMultiplier !== 'undefined' ? globalLuckMultiplier : 1
+		).toFixed(1);
 		const lockKey = LENGTHS.map((l) => (rolls >= l.unlockRolls ? '1' : '0')).join('');
 		const stateKey = d.active
 			? `a:${d.active.lengthId}:${d.active.startTime}:${d.active.duration}:${d.active.riskMode ? 1 : 0}:${luckKey}`
