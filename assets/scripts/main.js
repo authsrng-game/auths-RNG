@@ -588,6 +588,10 @@ function usePotion(potionType) {
 		playerPotions[potionType] -= used;
 		updatePotionUI();
 		updateActivePotionsDisplay();
+		// Generated code starts here on 2026-12-19T23:38:09Z:
+		// Update the luck breakdown so the duplicate rolls count shows right away.
+		updateLuckDisplay();
+		// Generated code ends here on 2026-12-19T23:38:09Z:
 		saveAllData();
 		showAnomalyPopup(`+${perPotion * n} duplicate rolls!`);
 		return;
@@ -1055,6 +1059,10 @@ function showCutsceneCaption(overlay, rarityName) {
 	cap.children[1].textContent = r ? `1/${Plush.denomOf(r).toLocaleString()}` : '';
 }
 
+// Generated code starts here on 2026-12-19T23:38:09Z:
+let _cutsceneCustomGainValue = null;
+// Generated code ends here on 2026-12-19T23:38:09Z:
+
 function playCutscene(rarityName, callback) {
 	const videoUrl = cutsceneMap[rarityName];
 	if (!videoUrl) {
@@ -1069,6 +1077,12 @@ function playCutscene(rarityName, callback) {
 
 	const wasBackgroundMusicPlaying = !backgroundMusic.paused;
 	backgroundMusic.pause();
+	// Generated code starts here on 2026-12-19T23:38:09Z:
+	// Mute custom music during the cutscene so it does not mix with the video audio.
+	_cutsceneCustomGainValue =
+		window.customAudioSource && window.customAudioGain ? window.customAudioGain.gain.value : null;
+	if (_cutsceneCustomGainValue !== null) window.customAudioGain.gain.value = 0;
+	// Generated code ends here on 2026-12-19T23:38:09Z:
 
 	const overlay = document.getElementById('cutsceneOverlay');
 	const video = document.getElementById('cutsceneVideo');
@@ -1134,6 +1148,15 @@ function endCutscene(overlay, callback, wasBackgroundMusicPlaying) {
 		video.pause();
 		video.removeAttribute('src');
 		video.load();
+		// Generated code starts here on 2026-12-19T23:38:09Z:
+		// Restore custom music volume after the cutscene.
+		if (_cutsceneCustomGainValue !== null && window.customAudioGain) {
+			try {
+				window.customAudioGain.gain.value = _cutsceneCustomGainValue;
+			} catch (_) {}
+			_cutsceneCustomGainValue = null;
+		}
+		// Generated code ends here on 2026-12-19T23:38:09Z:
 
 		const pausedFor = Date.now() - cutsceneStartedAt;
 		if (luckBoostActive) {
@@ -1692,6 +1715,10 @@ function addToInventory(o, skipAutoSell = false) {
 		}
 		duplicateRollsLeft--;
 		updateActivePotionsDisplay();
+		// Generated code starts here on 2026-12-19T23:38:09Z:
+		// Keep the luck breakdown duplicate counter in sync after each roll.
+		updateLuckDisplay();
+		// Generated code ends here on 2026-12-19T23:38:09Z:
 		debouncedSave();
 	}
 
@@ -2116,10 +2143,11 @@ function awardAnomalyIfEligible(rarityObj) {
 	const denom = Plush.denomOf(rarityObj);
 	if (denom > 10000) {
 		anomalies++;
-		if (Plush.float() < ShopX.val('anomalyMagnet')) {
-			anomalies++;
-			showAnomalyPopup('+1 bonus anomaly');
-		}
+		// Generated code starts here on 2026-12-19T23:38:09Z:
+		// Show one popup that includes the magnet bonus instead of two popups that overwrite each other.
+		const magnetBonus = Plush.float() < ShopX.val('anomalyMagnet');
+		if (magnetBonus) anomalies++;
+		// Generated code ends here on 2026-12-19T23:38:09Z:
 		// Generated code starts here on 2026-12-19T02:25:00Z:
 		if (_deferredBatchDepth === 0) {
 			try {
@@ -2127,7 +2155,9 @@ function awardAnomalyIfEligible(rarityObj) {
 			} catch {}
 		}
 		// Generated code ends here on 2026-12-19T02:25:00Z:
-		showAnomalyPopup('+1 anomaly');
+		// Generated code starts here on 2026-12-19T23:38:09Z:
+		showAnomalyPopup(magnetBonus ? '+2 anomalies (magnet!)' : '+1 anomaly');
+		// Generated code ends here on 2026-12-19T23:38:09Z:
 		updateAnomalyUI();
 		saveAllData();
 		return true;
@@ -2137,6 +2167,9 @@ function awardAnomalyIfEligible(rarityObj) {
 
 // Generated code starts here on 2026-12-19T02:25:00Z:
 let _anomalyPopupEl = null;
+// Generated code starts here on 2026-12-19T23:38:09Z:
+let _anomalyPopupTimer = null;
+// Generated code ends here on 2026-12-19T23:38:09Z:
 
 function showAnomalyPopup(text) {
 	let p = _anomalyPopupEl;
@@ -2151,7 +2184,14 @@ function showAnomalyPopup(text) {
 	}
 	p.textContent = text;
 	p.classList.add('show');
-	setTimeout(() => p.classList.remove('show'), 1500);
+	// Generated code starts here on 2026-12-19T23:38:09Z:
+	// A new popup must not be hidden early by the previous popup's timer.
+	if (_anomalyPopupTimer) clearTimeout(_anomalyPopupTimer);
+	_anomalyPopupTimer = setTimeout(() => {
+		_anomalyPopupTimer = null;
+		p.classList.remove('show');
+	}, 1500);
+	// Generated code ends here on 2026-12-19T23:38:09Z:
 
 	// feed into notification center
 	addNotification(text);
@@ -2702,9 +2742,18 @@ async function resetInventory() {
 	rarityTimestamps = new Map();
 	window.rarityTimestamps = rarityTimestamps;
 	notifications = [];
+	// Generated code starts here on 2026-12-19T23:38:09Z:
+	// Clear the notification badge and list right away on a reset.
+	updateNotifBadge();
+	renderNotifList();
+	// Generated code ends here on 2026-12-19T23:38:09Z:
 	inventoryData.clear();
 	_lastCollectedCount = -1;
 	renderSortedInventory(sortSelect ? sortSelect.value : 'rare');
+	// Generated code starts here on 2026-12-19T23:38:09Z:
+	// Refresh the collected counter immediately instead of waiting for the reload.
+	updateCollectedCounter();
+	// Generated code ends here on 2026-12-19T23:38:09Z:
 	achievementsUnlocked.clear();
 	window.hidePageDot?.(3);
 	window.hidePageDot?.(4);
@@ -2732,6 +2781,27 @@ async function resetInventory() {
 	activePotions = [];
 	duplicateRollsLeft = 0;
 	potionLuckMultiplier = 1;
+	// Generated code starts here on 2026-12-19T23:38:09Z:
+	// Clear in-memory buff, boost, and tracker state so an autosave before reload cannot restore it.
+	buffsPaused = false;
+	pauseStartedAt = 0;
+	luckBoostActive = false;
+	luckBoostEndTime = 0;
+	_lastLuckSecondsLeft = -1;
+	if (luckInterval) {
+		clearInterval(luckInterval);
+		luckInterval = null;
+	}
+	const _resetLuckBadge = document.getElementById('luckBoostBadge');
+	if (_resetLuckBadge) _resetLuckBadge.style.display = 'none';
+	if (window.Plush) {
+		['pity', 'streak', 'momentum', 'fortune', 'resistance'].forEach((key) => {
+			const tracker = window.Plush[key];
+			if (tracker && typeof tracker.deserialize === 'function') tracker.deserialize({});
+		});
+		if (typeof window.Plush.save === 'function') window.Plush.save();
+	}
+	// Generated code ends here on 2026-12-19T23:38:09Z:
 	localStorage.removeItem(POTIONS_KEY);
 	localStorage.removeItem(ACTIVE_POTIONS_KEY);
 	updatePotionUI();
@@ -3102,6 +3172,10 @@ function setRollButtonIdle() {
 	rollBtn.classList.remove('rolling');
 	rollBtn.removeAttribute('aria-busy');
 	rollBtn.textContent = idleRollButtonText();
+	// Generated code starts here on 2026-12-19T23:38:09Z:
+	// The button only becomes clickable after the roll ends, so do not drop that click.
+	nextRollAllowedAt = 0;
+	// Generated code ends here on 2026-12-19T23:38:09Z:
 	rollBtn.disabled = false;
 }
 // Generated code ends here on 2026-12-19T02:15:46Z:

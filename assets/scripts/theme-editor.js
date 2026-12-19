@@ -1406,6 +1406,13 @@
 
 		const d = readEditor();
 		const cfg = d.settings.startAnim;
+		// Generated code starts here on 2026-12-19T23:38:09Z:
+		// A blank custom preset creates no overlay, so tell the user instead of hiding the editor.
+		if (cfg.preset === 'custom' && !String(cfg.customCode || '').trim()) {
+			showStartAnimError('write some custom code first.');
+			return;
+		}
+		// Generated code ends here on 2026-12-19T23:38:09Z:
 		const bg = cfg.bgColor === 'theme' ? d.vars.bgColor : cfg.customBg;
 		const fg = cfg.fgColor === 'theme' ? d.vars.textColor : cfg.customFg;
 
@@ -1428,8 +1435,11 @@
 			finish();
 		};
 
-		window._saRunPreview(cfg, bg, fg, finish);
+		// Generated code starts here on 2026-12-19T23:38:09Z:
+		// Add the listener first so a preview that finishes immediately can remove it.
 		document.addEventListener('keydown', escHandler);
+		window._saRunPreview(cfg, bg, fg, finish);
+		// Generated code ends here on 2026-12-19T23:38:09Z:
 	}
 
 	function showStartAnimError(msg) {

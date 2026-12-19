@@ -532,6 +532,13 @@ console.log(performance.now());
 			cfg.wakeText || 'click/tap to wake up...'
 		);
 		if (onDone) {
+			// Generated code starts here on 2026-12-19T23:38:09Z:
+			// Some presets (for example a custom preset with empty code) create no overlay.
+			if (!document.querySelector('.sa-container')) {
+				onDone();
+				return;
+			}
+			// Generated code ends here on 2026-12-19T23:38:09Z:
 			const check = setInterval(() => {
 				if (!document.querySelector('.sa-container')) {
 					clearInterval(check);

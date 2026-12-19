@@ -417,8 +417,13 @@
 		if (!panel._dcInit) {
 			panel._dcInit = true;
 			initDevConsole(panel);
-		} else if (typeof panel._startFpsLoop === 'function') {
-			panel._startFpsLoop();
+		} else {
+			// Generated code starts here on 2026-12-19T23:38:09Z:
+			// Restart every stopped dev overlay loop when the overlay is enabled again.
+			if (typeof panel._startFpsLoop === 'function') panel._startFpsLoop();
+			if (typeof panel._startWatchLoop === 'function') panel._startWatchLoop();
+			if (typeof panel._resumePerfTab === 'function') panel._resumePerfTab();
+			// Generated code ends here on 2026-12-19T23:38:09Z:
 		}
 
 		if (!devInterval) {
@@ -715,6 +720,12 @@
 			}
 		};
 		// Generated code ends here on 2026-11-02T00:00:00Z:
+		// Generated code starts here on 2026-12-19T23:38:09Z:
+		panel._resumePerfTab = function () {
+			const activeTab = document.querySelector('#devOverlayPanel .dev-tab.active');
+			if (activeTab && activeTab.dataset.tab === 'perf') startPerfTab();
+		};
+		// Generated code ends here on 2026-12-19T23:38:09Z:
 
 		window._perfMarkRollStart = function () {
 			window._rollPerfStart = performance.now();
@@ -727,6 +738,10 @@
 		};
 
 		function startPerfTab() {
+			// Generated code starts here on 2026-12-19T23:38:09Z:
+			// Do not stack draw loops when the perf tab is already active.
+			if (perfTabActive) return;
+			// Generated code ends here on 2026-12-19T23:38:09Z:
 			perfTabActive = true;
 			drawPerf();
 		}
@@ -801,6 +816,13 @@
 			if (document.hidden) {
 				perfTabActive = false;
 				clearTimeout(perfRAF);
+			} else {
+				// Generated code starts here on 2026-12-19T23:38:09Z:
+				// Resume the perf graph after the tab becomes visible again.
+				const p = document.getElementById('devOverlayPanel');
+				if (p && p.style.display !== 'none' && typeof p._resumePerfTab === 'function')
+					p._resumePerfTab();
+				// Generated code ends here on 2026-12-19T23:38:09Z:
 			}
 		});
 
@@ -853,15 +875,20 @@
 			if (e.key === 'Enter') document.getElementById('dc-watch-add')?.click();
 		});
 
-		if (watchInterval) clearInterval(watchInterval);
-		// Generated code starts here on 2026-12-19T02:25:00Z:
-		let watchTabEl = document.getElementById('dct-watch');
-		watchInterval = setInterval(() => {
-			if (document.hidden) return;
-			if (!watchTabEl || !watchTabEl.isConnected) watchTabEl = document.getElementById('dct-watch');
-			if (watchTabEl && watchTabEl.style.display !== 'none' && watchExprs.length) renderWatchList();
-		}, 500);
-		// Generated code ends here on 2026-12-19T02:25:00Z:
+		// Generated code starts here on 2026-12-19T23:38:09Z:
+		function startWatchLoop() {
+			if (watchInterval) clearInterval(watchInterval);
+			let watchTabEl = document.getElementById('dct-watch');
+			watchInterval = setInterval(() => {
+				if (document.hidden) return;
+				if (!watchTabEl || !watchTabEl.isConnected) watchTabEl = document.getElementById('dct-watch');
+				if (watchTabEl && watchTabEl.style.display !== 'none' && watchExprs.length)
+					renderWatchList();
+			}, 500);
+		}
+		panel._startWatchLoop = startWatchLoop;
+		startWatchLoop();
+		// Generated code ends here on 2026-12-19T23:38:09Z:
 
 		// dragging to moving
 		(function () {
@@ -1830,6 +1857,12 @@
 			} catch (_) {}
 			window.customAudioSource = null;
 		}
+		// Generated code starts here on 2026-12-19T23:38:09Z:
+		// Clear stale custom-track timing so the jukebox does not keep using it for built-in music.
+		window.customAudioBuffer = null;
+		window.customAudioStartTime = null;
+		window.customAudioOffset = 0;
+		// Generated code ends here on 2026-12-19T23:38:09Z:
 	};
 
 	// -- Custom music upload UI ---------------------------------------------

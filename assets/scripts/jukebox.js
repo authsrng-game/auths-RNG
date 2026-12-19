@@ -468,7 +468,11 @@
 	}
 
 	function getDuration() {
-		if (window.customAudioBuffer) return window.customAudioBuffer.duration;
+		// Generated code starts here on 2026-12-19T23:38:09Z:
+		// Only use the custom track duration while that source is the active one.
+		if (window.customAudioSource && window.customAudioBuffer)
+			return window.customAudioBuffer.duration;
+		// Generated code ends here on 2026-12-19T23:38:09Z:
 		const a = window.backgroundMusic;
 		return a && isFinite(a.duration) && a.duration > 0 ? a.duration : 0;
 	}
@@ -513,7 +517,11 @@
 	}
 
 	function getVolume() {
-		if (window.customAudioGain) return window.customAudioGain.gain.value;
+		// Generated code starts here on 2026-12-19T23:38:09Z:
+		// Read the gain of whichever source is active; a stopped custom source leaves a stale gain node behind.
+		if (window.customAudioSource && window.customAudioGain)
+			return window.customAudioGain.gain.value;
+		// Generated code ends here on 2026-12-19T23:38:09Z:
 		if (window.backgroundMusic) return window.backgroundMusic.volume;
 		return 0.3;
 	}

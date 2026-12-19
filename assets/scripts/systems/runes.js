@@ -398,8 +398,10 @@
 		for (let i = 0; i < n; i++) {
 			if (!rollReady()) break;
 			if (typeof window._resetNextRollAllowedAt === 'function') window._resetNextRollAllowedAt();
-			if (i < n - 1 && !document.hidden) withHidden(window.performRoll);
-			else window.performRoll();
+			// Generated code starts here on 2026-12-19T23:38:09Z:
+			// Run every dopamine roll without the visible spin lock, so all 3 rolls per second can run.
+			withHidden(window.performRoll);
+			// Generated code ends here on 2026-12-19T23:38:09Z:
 		}
 	}
 

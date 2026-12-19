@@ -127,6 +127,9 @@
 		let best = null;
 		let anomalyGain = 0;
 		const seen = new Set();
+		// Generated code starts here on 2026-12-19T23:38:09Z:
+		const touchedEntries = new Set();
+		// Generated code ends here on 2026-12-19T23:38:09Z:
 
 		for (let i = 0; i < numRolls; i++) {
 			// Generated code starts here on 2026-12-07T00:00:00Z:
@@ -140,12 +143,17 @@
 			);
 			// Generated code ends here on 2026-12-07T00:00:00Z:
 			const rarity = result.rarity;
-			if (inventoryData.has(rarity.name)) {
-				inventoryData.get(rarity.name).count++;
+			let entry = inventoryData.get(rarity.name);
+			if (entry) {
+				entry.count++;
 			} else {
 				const li = document.createElement('li');
-				inventoryData.set(rarity.name, { rarityObj: rarity, count: 1, liElement: li });
+				entry = { rarityObj: rarity, count: 1, liElement: li };
+				inventoryData.set(rarity.name, entry);
 			}
+			// Generated code starts here on 2026-12-19T23:38:09Z:
+			touchedEntries.add(entry);
+			// Generated code ends here on 2026-12-19T23:38:09Z:
 			window.rarityTimestamps.set(rarity.name, Date.now());
 			seen.add(rarity);
 			if (Plush.denomOf(rarity) > 10000) {
@@ -164,6 +172,10 @@
 		updateTotalRolls();
 		updateAnomalyUI();
 
+		// Generated code starts here on 2026-12-19T23:38:09Z:
+		// Fill in item text/styles before the list is rebuilt, so new and updated rarities are not blank.
+		touchedEntries.forEach((entry) => updateItem(entry));
+		// Generated code ends here on 2026-12-19T23:38:09Z:
 		// Generated code starts here on 2026-12-19T16:30:00Z:
 		// Rebuild using the active sort/filter; fall back to the plain list if unavailable.
 		if (typeof renderSortedInventory === 'function') {
