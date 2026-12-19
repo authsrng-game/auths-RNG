@@ -3311,9 +3311,7 @@ document.addEventListener('DOMContentLoaded', function () {
 			typeof window.Cards.renderIndex === 'function'
 		) {
 			const collected =
-				typeof window.Cards.getCollectedCount === 'function'
-					? window.Cards.getCollectedCount()
-					: 0;
+				typeof window.Cards.getCollectedCount === 'function' ? window.Cards.getCollectedCount() : 0;
 			const total =
 				typeof window.Cards.getTotalCount === 'function' ? window.Cards.getTotalCount() : 0;
 			indexStats.textContent = `${collected}/${total} exclusive rarities collected`;

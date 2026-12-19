@@ -20,7 +20,8 @@
 		{ count: 8, weight: 3 },
 	];
 
-	const PACK_DEFS = [ // i HATE making ASCII ART!!!!!!
+	const PACK_DEFS = [
+		// i HATE making ASCII ART!!!!!!
 		{
 			id: 'seren',
 			name: 'seren',
@@ -450,7 +451,8 @@
 	}
 
 	function updateExclusiveCollectedCounter() {
-		if (!_exclusiveCounterEl) _exclusiveCounterEl = document.getElementById('exclusiveCollectedCounter');
+		if (!_exclusiveCounterEl)
+			_exclusiveCounterEl = document.getElementById('exclusiveCollectedCounter');
 		if (!_exclusiveCounterEl) return;
 		const text = `${exclusiveInventory.size}/${TOTAL_EXCLUSIVE} exclusive rarities collected`;
 		if (_exclusiveCounterEl.textContent !== text) _exclusiveCounterEl.textContent = text;
@@ -697,7 +699,8 @@
 				const denom = Plush.denomOf(rarityObj);
 				const li = document.createElement('li');
 				li.className = 'exclusive-inventory-item';
-				li.textContent = count > 1 ? `${rarityObj.name} (1/${denom}) x${count}` : `${rarityObj.name} (1/${denom})`;
+				li.textContent =
+					count > 1 ? `${rarityObj.name} (1/${denom}) x${count}` : `${rarityObj.name} (1/${denom})`;
 				if (rarityObj.style && window.RarityStyle) {
 					window.RarityStyle.apply(li, rarityObj.style);
 				}
@@ -1109,8 +1112,7 @@
 						if (front && result.rarity.style && window.RarityStyle) {
 							window.RarityStyle.apply(front, result.rarity.style);
 						}
-						status.textContent =
-							'[ revealing ' + (idx + 1) + ' / ' + results.length + ' ]';
+						status.textContent = '[ revealing ' + (idx + 1) + ' / ' + results.length + ' ]';
 					},
 					reduce ? 10 : 140
 				);
