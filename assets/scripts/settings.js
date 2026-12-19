@@ -881,7 +881,8 @@
 			let watchTabEl = document.getElementById('dct-watch');
 			watchInterval = setInterval(() => {
 				if (document.hidden) return;
-				if (!watchTabEl || !watchTabEl.isConnected) watchTabEl = document.getElementById('dct-watch');
+				if (!watchTabEl || !watchTabEl.isConnected)
+					watchTabEl = document.getElementById('dct-watch');
 				if (watchTabEl && watchTabEl.style.display !== 'none' && watchExprs.length)
 					renderWatchList();
 			}, 500);
