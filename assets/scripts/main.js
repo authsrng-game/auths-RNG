@@ -2874,10 +2874,6 @@ function spinAndReveal(res) {
 
 		if (!background && denom >= thresh) {
 			if (window.playThemeSound) window.playThemeSound('rare');
-			if (window.rainbowSweepCursor) window.rainbowSweepCursor();
-			if (window.pulseCursorForRarity) {
-				window.pulseCursorForRarity(pillColor && pillColor.startsWith('#') ? pillColor : '#ffd700');
-			}
 		}
 	};
 

@@ -2815,7 +2815,7 @@ Last release date on nightly: ${nightlyRDate}`;
 					r.className = 'cursor-ripple';
 					r.style.left = x + 'px';
 					r.style.top = y + 'px';
-					r.style.borderColor = cursor.style.getPropertyValue('--cursor-dot-color') || '#dcdcdc';
+					r.style.borderColor = '#dcdcdc';
 					document.body.appendChild(r);
 					r.addEventListener('animationend', () => r.remove());
 				}
@@ -2896,71 +2896,8 @@ Last release date on nightly: ${nightlyRDate}`;
 				window.addEventListener('pointercancel', onPointerUp);
 				window.addEventListener('blur', onPointerUp);
 
-				function luckTier(mult) {
-					if (mult >= 100)
-						return {
-							ring: 'rgb(255 100 255 / 55%)',
-							dot: '#ff66ff',
-							plus: 'rgb(255 100 255 / 70%)',
-						};
-					if (mult >= 20)
-						return {
-							ring: 'rgb(255 184 107 / 55%)',
-							dot: '#ffb86b',
-							plus: 'rgb(255 184 107 / 70%)',
-						};
-					if (mult >= 5)
-						return { ring: 'rgb(255 215 0 / 45%)', dot: '#ffd700', plus: 'rgb(255 215 0 / 65%)' };
-					if (mult > 1)
-						return {
-							ring: 'rgb(140 220 140 / 40%)',
-							dot: '#8cdc8c',
-							plus: 'rgb(140 220 140 / 60%)',
-						};
-					return { ring: 'rgb(220 220 220 / 30%)', dot: '#dcdcdc', plus: 'rgb(220 220 220 / 50%)' };
-				}
-
-				// Generated code starts here on 2026-12-19T02:25:00Z:
-				let _lastCursorLuckMult = null;
-				function syncLuckColors() {
-					if (document.hidden) return;
-					const mult =
-						typeof window.globalLuckMultiplier === 'number' ? window.globalLuckMultiplier : 1;
-					if (mult === _lastCursorLuckMult) return;
-					_lastCursorLuckMult = mult;
-					const tier = luckTier(mult);
-					cursor.style.setProperty('--cursor-ring-color', tier.ring);
-					cursor.style.setProperty('--cursor-dot-color', tier.dot);
-					cursor.style.setProperty('--cursor-plus-color', tier.plus);
-				}
-
-				syncLuckColors();
-				setInterval(syncLuckColors, 1000);
-				document.addEventListener('visibilitychange', () => {
-					if (!document.hidden) syncLuckColors();
-				});
-				// Generated code ends here on 2026-12-19T02:25:00Z:
-
 				window.setCursorRolling = function (isRolling) {
 					cursor.classList.toggle('rolling', isRolling);
-				};
-
-				window.pulseCursorForRarity = function (rarityColorHex) {
-					if (rarityColorHex) {
-						cursor.style.setProperty('--cursor-rare-color', rarityColorHex + '99');
-					}
-					cursor.classList.remove('rare-pulse');
-					void cursor.offsetWidth;
-					cursor.classList.add('rare-pulse');
-					setTimeout(() => cursor.classList.remove('rare-pulse'), 900);
-				};
-
-				window.rainbowSweepCursor = function () {
-					if (document.body.classList.contains('reduce-motion')) return;
-					cursor.classList.remove('rainbow-active');
-					void cursor.offsetWidth;
-					cursor.classList.add('rainbow-active');
-					setTimeout(() => cursor.classList.remove('rainbow-active'), 1000);
 				};
 			})();
 		</script>

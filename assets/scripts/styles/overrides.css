@@ -2155,7 +2155,7 @@ hr.sep {
 	left: 50%;
 	width: 24px;
 	height: 24px;
-	border: 1.5px solid var(--cursor-ring-color, rgb(220 220 220 / 30%));
+	border: 1.5px solid rgb(220 220 220 / 30%);
 	border-radius: 50%;
 	transform: translate(-50%, -50%) rotate(0deg);
 	transition:
@@ -2174,7 +2174,7 @@ hr.sep {
 	height: 8px;
 	margin-left: -4px;
 	border-radius: 50%;
-	background: var(--cursor-dot-color, #dcdcdc);
+	background: #dcdcdc;
 	opacity: 0;
 	transition: opacity 0.2s ease;
 }
@@ -2186,7 +2186,7 @@ hr.sep {
 	left: 50%;
 	width: 6px;
 	height: 6px;
-	background: var(--cursor-dot-color, #dcdcdc);
+	background: #dcdcdc;
 	border-radius: 50%;
 	transform: translate(-50%, -50%);
 	transition: transform 0.18s ease;
@@ -2207,7 +2207,7 @@ hr.sep {
 #custom-cursor .plus::after {
 	content: '';
 	position: absolute;
-	background: var(--cursor-plus-color, rgb(220 220 220 / 50%));
+	background: rgb(220 220 220 / 50%);
 }
 
 #custom-cursor .plus::before {
@@ -2246,15 +2246,15 @@ hr.sep {
 #custom-cursor.holding .circle {
 	width: 34px;
 	height: 34px;
-	border-top-color: var(--cursor-dot-color, #dcdcdc);
-	border-right-color: var(--cursor-dot-color, #dcdcdc);
+	border-top-color: #dcdcdc;
+	border-right-color: #dcdcdc;
 	animation:
 		cursor-hold-spin-up 0.5s cubic-bezier(0.4, 0, 1, 1) forwards,
 		cursor-hold-spin 0.8s linear 0.5s infinite;
 }
 
 #custom-cursor.rolling .circle {
-	border-top-color: var(--cursor-dot-color, #dcdcdc);
+	border-top-color: #dcdcdc;
 	animation: cursor-roll-spin 0.6s linear infinite;
 }
 
@@ -2314,136 +2314,13 @@ hr.sep {
 	}
 }
 
-/* rare pulse */
-#custom-cursor.rare-pulse {
-	animation: cursor-rare-pulse 0.9s ease-out;
-}
-
-@keyframes cursor-rare-pulse {
-	0% {
-		box-shadow: 0 0 8px 5px var(--cursor-rare-color, rgb(255 215 0 / 60%));
-		transform: translate(-50%, -50%) scale(1.6);
-	}
-
-	60% {
-		box-shadow: 0 0 14px 8px var(--cursor-rare-color, rgb(255 215 0 / 35%));
-	}
-
-	100% {
-		box-shadow: 0 0 0 0 rgb(255 215 0 / 0%);
-		transform: translate(-50%, -50%) scale(1);
-	}
-}
-
-/* rainbow sweep */
-#custom-cursor.rainbow-active {
-	box-shadow: none !important;
-}
-
-#custom-cursor.rainbow-active .circle {
-	animation: cursor-rainbow-ring 1s linear;
-}
-
-#custom-cursor.rainbow-active .dot {
-	animation: cursor-rainbow-dot 1s linear;
-}
-
-#custom-cursor.rainbow-active .plus::before,
-#custom-cursor.rainbow-active .plus::after {
-	animation: cursor-rainbow-line 1s linear;
-}
-
-@keyframes cursor-rainbow-ring {
-	0% {
-		border-color: #ffb3ba;
-		box-shadow: none;
-	}
-
-	20% {
-		border-color: #ffdfba;
-	}
-
-	40% {
-		border-color: #ffffba;
-	}
-
-	60% {
-		border-color: #baffc9;
-	}
-
-	80% {
-		border-color: #bae1ff;
-	}
-
-	100% {
-		border-color: var(--cursor-ring-color, rgb(220 220 220 / 30%));
-		box-shadow: none;
-	}
-}
-
-@keyframes cursor-rainbow-dot {
-	0% {
-		background: #ffb3ba;
-	}
-
-	20% {
-		background: #ffdfba;
-	}
-
-	40% {
-		background: #ffffba;
-	}
-
-	60% {
-		background: #baffc9;
-	}
-
-	80% {
-		background: #bae1ff;
-	}
-
-	100% {
-		background: var(--cursor-dot-color, #dcdcdc);
-	}
-}
-
-@keyframes cursor-rainbow-line {
-	0% {
-		background: #ffb3ba;
-	}
-
-	20% {
-		background: #ffdfba;
-	}
-
-	40% {
-		background: #ffffba;
-	}
-
-	60% {
-		background: #baffc9;
-	}
-
-	80% {
-		background: #bae1ff;
-	}
-
-	100% {
-		background: var(--cursor-plus-color, rgb(220 220 220 / 50%));
-	}
-}
-
 /* reduce motion / hide */
 body.reduce-motion .cursor-ripple {
 	display: none;
 }
 
 body.reduce-motion #custom-cursor.holding .circle,
-body.reduce-motion #custom-cursor.rolling .circle,
-body.reduce-motion #custom-cursor.rainbow-active .circle,
-body.reduce-motion #custom-cursor.rainbow-active .dot,
-body.reduce-motion #custom-cursor.rainbow-active .plus::before,
-body.reduce-motion #custom-cursor.rainbow-active .plus::after {
+body.reduce-motion #custom-cursor.rolling .circle {
 	animation: none !important;
 }
 
