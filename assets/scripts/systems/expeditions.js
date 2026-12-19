@@ -98,13 +98,26 @@
 	// Generated code ends here on 2026-03-31T23:00:00Z:
 	function resolveExpedition(d) {
 		const exp = d.active;
-		const len = LENGTHS.find((l) => l.id === exp.lengthId);
+		// Generated code starts here on 2026-12-19T03:50:00Z:
+		// Fall back to safe values when saved expedition data is corrupt.
+		const len = LENGTHS.find((l) => l.id === exp.lengthId) || {
+			name: 'expedition',
+			icon: 'hourglass',
+			durationMs: Number(exp.duration) > 0 ? Number(exp.duration) : 0,
+		};
+		// Generated code ends here on 2026-12-19T03:50:00Z:
 		const rSpeed = typeof rollSpeed !== 'undefined' ? rollSpeed : 1;
-		let numRolls = Math.floor(exp.duration / 1000 / Math.max(0.25, rSpeed));
+		// Generated code starts here on 2026-12-19T03:50:00Z:
+		const durationMs = Number(exp.duration);
+		const safeDuration = Number.isFinite(durationMs) && durationMs > 0 ? durationMs : len.durationMs;
+		let numRolls = Math.floor(safeDuration / 1000 / Math.max(0.25, rSpeed));
+		// Generated code ends here on 2026-12-19T03:50:00Z:
 		if (exp.riskMode) numRolls = Math.floor(numRolls * 0.5);
 		numRolls = Math.max(1, Math.min(numRolls, MAX_SIM_ROLLS));
 
-		const effLuck = exp.lockedLuck * (exp.riskMode ? 2 : 1);
+		// Generated code starts here on 2026-12-19T03:50:00Z:
+		const effLuck = (Number(exp.lockedLuck) || 1) * (exp.riskMode ? 2 : 1);
+		// Generated code ends here on 2026-12-19T03:50:00Z:
 		let best = null;
 		let anomalyGain = 0;
 		const seen = new Set();
@@ -129,7 +142,14 @@
 			}
 			window.rarityTimestamps.set(rarity.name, Date.now());
 			seen.add(rarity);
-			if (Plush.denomOf(rarity) > 10000) anomalyGain++;
+			if (Plush.denomOf(rarity) > 10000) {
+				anomalyGain++;
+				// Generated code starts here on 2026-12-19T03:30:00Z:
+				// Apply the anomaly magnet upgrade to simulated rolls like normal rolls.
+				const magnetChance = typeof ShopX !== 'undefined' ? ShopX.val('anomalyMagnet') : 0;
+				if (magnetChance > 0 && Plush.float() < magnetChance) anomalyGain++;
+				// Generated code ends here on 2026-12-19T03:30:00Z:
+			}
 			if (!best || rarity.chance < best.chance) best = rarity;
 		}
 
@@ -248,8 +268,14 @@
 
 		if (d.active) {
 			const remaining = d.active.startTime + d.active.duration - Date.now();
-			const len = LENGTHS.find((l) => l.id === d.active.lengthId);
-			const pct = Math.min(100, 100 - (remaining / d.active.duration) * 100);
+			// Generated code starts here on 2026-12-19T03:50:00Z:
+			const len = LENGTHS.find((l) => l.id === d.active.lengthId) || {
+				name: 'expedition',
+				icon: 'hourglass',
+			};
+			const duration = Number(d.active.duration) > 0 ? Number(d.active.duration) : 1;
+			// Generated code ends here on 2026-12-19T03:50:00Z:
+			const pct = Math.min(100, 100 - (remaining / duration) * 100);
 			const box = document.createElement('div');
 			box.className = 'expedition-active-box';
 			box.innerHTML = `

@@ -393,7 +393,12 @@
 
 	function isMuted() {
 		const n = getMuteMusicEl();
-		return n ? n.checked : false;
+		if (n && n.checked) return true;
+		// Generated code starts here on 2026-12-19T03:30:00Z:
+		// 'mute everything' also pauses music, so show the muted state in the player.
+		const all = document.getElementById('muteAll');
+		return !!(all && all.checked);
+		// Generated code ends here on 2026-12-19T03:30:00Z:
 	}
 
 	function trackName() {

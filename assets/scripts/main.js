@@ -1979,21 +1979,21 @@ function performBackgroundRoll(count = 1, delayOverride = null) {
 				endLuckBoost();
 			}
 
-			// Generated code starts here on 2026-12-07T12:00:00Z:
-			if (totalRolls > 0 && boostCycle > 0 && totalRolls % boostCycle === 0) {
-				startLuckBoost(simulatedNow);
-			}
-			// Generated code ends here on 2026-12-07T12:00:00Z:
-
 			if (activePotions.length > 0 && activePotions.some((p) => p.endTime <= simulatedNow)) {
 				recalcPotionLuck(simulatedNow);
 				updateActivePotionsDisplay();
 			}
 
-			totalRolls++;
 			// Generated code starts here on 2026-12-07T13:10:00Z:
 			const result = getRandomRarity(simulatedNow);
 			// Generated code ends here on 2026-12-07T13:10:00Z:
+			// Generated code starts here on 2026-12-19T03:30:00Z:
+			// Increment after rolling so gate numbers and milestone boost timing match manual rolls.
+			totalRolls++;
+			if (boostCycle > 0 && totalRolls > 0 && totalRolls % boostCycle === 0) {
+				startLuckBoost(simulatedNow);
+			}
+			// Generated code ends here on 2026-12-19T03:30:00Z:
 			const res = result.rarity;
 			lastRolledRarity = res;
 			addToInventory(res);
@@ -2835,12 +2835,15 @@ function spinAndReveal(res) {
 		if (window.playThemeSound) window.playThemeSound('roll');
 	}
 
-	if (totalRolls > 0 && totalRolls % ShopX.val('boostCycle') === 0) startLuckBoost();
-
 	const finalize = () => {
 		document.getElementById('spinnerContainer')?.classList.remove('roll-pending');
 		totalRolls++;
 		updateTotalRolls();
+		// Generated code starts here on 2026-12-19T03:30:00Z:
+		// Trigger the milestone boost after the Nth roll completes, matching background catch-up rolls.
+		const boostCycle = ShopX.val('boostCycle');
+		if (boostCycle > 0 && totalRolls > 0 && totalRolls % boostCycle === 0) startLuckBoost();
+		// Generated code ends here on 2026-12-19T03:30:00Z:
 		if (window.recheckDefaultMusicTier) window.recheckDefaultMusicTier();
 		const firstTime = !inventoryData.has(res.name);
 		addToInventory(res);

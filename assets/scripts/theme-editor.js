@@ -1176,9 +1176,20 @@
 		return map[name] || map.default;
 	}
 
+	// Generated code starts here on 2026-12-19T03:45:00Z:
+	let _bgImageUrl = null;
+	let _bgPreviewUrl = null;
+	// Generated code ends here on 2026-12-19T03:45:00Z:
+
 	async function applyBgStyle(settings, fallbackColor) {
 		const type = settings.bgType || 'color';
 		const body = document.body;
+		// Generated code starts here on 2026-12-19T03:45:00Z:
+		if (_bgImageUrl) {
+			URL.revokeObjectURL(_bgImageUrl);
+			_bgImageUrl = null;
+		}
+		// Generated code ends here on 2026-12-19T03:45:00Z:
 		body.style.backgroundImage = '';
 		body.style.backgroundSize = '';
 		body.style.backgroundPosition = '';
@@ -1199,8 +1210,10 @@
 			try {
 				const blob = await idbGet('bg-image');
 				if (blob) {
-					const url = URL.createObjectURL(blob);
-					body.style.backgroundImage = `url(${url})`;
+					// Generated code starts here on 2026-12-19T03:45:00Z:
+					_bgImageUrl = URL.createObjectURL(blob);
+					body.style.backgroundImage = `url(${_bgImageUrl})`;
+					// Generated code ends here on 2026-12-19T03:45:00Z:
 					body.style.backgroundSize = 'cover';
 					body.style.backgroundPosition = 'center';
 					body.style.backgroundRepeat = 'no-repeat';
@@ -1707,11 +1720,19 @@
 		const preview = el('te-bgImagePreview');
 		const removeBtn = el('te-bgImageRemove');
 		if (!preview) return;
+		// Generated code starts here on 2026-12-19T03:45:00Z:
+		if (_bgPreviewUrl) {
+			URL.revokeObjectURL(_bgPreviewUrl);
+			_bgPreviewUrl = null;
+		}
+		// Generated code ends here on 2026-12-19T03:45:00Z:
 		try {
 			const blob = await idbGet('bg-image');
 			if (blob) {
-				const url = URL.createObjectURL(blob);
-				preview.src = url;
+				// Generated code starts here on 2026-12-19T03:45:00Z:
+				_bgPreviewUrl = URL.createObjectURL(blob);
+				preview.src = _bgPreviewUrl;
+				// Generated code ends here on 2026-12-19T03:45:00Z:
 				preview.style.display = 'block';
 				if (removeBtn) removeBtn.style.display = 'inline-block';
 			} else {
@@ -1904,9 +1925,13 @@
 				.then(() => window.showAlert('theme json copied!'))
 				.catch(() => {
 					const a = document.createElement('a');
-					a.href = URL.createObjectURL(new Blob([json], { type: 'application/json' }));
+					// Generated code starts here on 2026-12-19T03:45:00Z:
+					const blobUrl = URL.createObjectURL(new Blob([json], { type: 'application/json' }));
+					a.href = blobUrl;
 					a.download = 'authsrng-theme.json';
 					a.click();
+					setTimeout(() => URL.revokeObjectURL(blobUrl), 0);
+					// Generated code ends here on 2026-12-19T03:45:00Z:
 				});
 		});
 

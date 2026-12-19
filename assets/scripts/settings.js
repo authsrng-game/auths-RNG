@@ -938,7 +938,9 @@
 			flag: 'flag &lt;name&gt; - toggle a flag',
 			inspect: 'inspect &lt;luck|inventory|potions|save|shop|runes|starmap&gt;',
 			roll: 'roll &lt;rarity name&gt; - force a specific roll result',
-			goto: 'goto &lt;page 1-9&gt;',
+			// Generated code starts here on 2026-12-19T03:30:00Z:
+			goto: 'goto &lt;page 1-13&gt;',
+			// Generated code ends here on 2026-12-19T03:30:00Z:
 			clear: 'clear the log',
 			reset: 'reset &lt;save|luck|points|shop|potions|anomalies&gt;',
 			reload: 'reload the page',
@@ -999,8 +1001,16 @@
 				} else if (field === 'anomalies' && typeof anomalies !== 'undefined') {
 					anomalies = val;
 					if (typeof updateAnomalyUI === 'function') updateAnomalyUI();
-				} else if (field === 'trust' && typeof window.mutationTrust !== 'undefined') {
-					window.mutationTrust = val;
+				// Generated code starts here on 2026-12-19T03:30:00Z:
+				} else if (
+					field === 'trust' &&
+					window.MutationSystem &&
+					typeof window.MutationSystem.setTrust === 'function'
+				) {
+					window.MutationSystem.setTrust(val);
+					if (typeof window.MutationSystem.renderTrustBalance === 'function')
+						window.MutationSystem.renderTrustBalance();
+				// Generated code ends here on 2026-12-19T03:30:00Z:
 				} else {
 					dcLog(`unknown field "${field}"`, 'err');
 					return;
@@ -1139,10 +1149,12 @@
 			},
 			goto(args) {
 				const p = Number(args[0]);
-				if (!p || p < 1 || p > 12) {
-					dcLog('usage: :goto <1-12>', 'err');
+				// Generated code starts here on 2026-12-19T03:30:00Z:
+				if (!Number.isInteger(p) || p < 1 || p > 13) {
+					dcLog('usage: :goto <1-13>', 'err');
 					return;
 				}
+				// Generated code ends here on 2026-12-19T03:30:00Z:
 				if (typeof window.goToPage === 'function') window.goToPage(p - 1);
 				dcLog(`navigated to page ${p}`, 'ok');
 			},
@@ -1427,7 +1439,9 @@
 
 		const myToken = ++_musicApplyToken;
 
-		if (settings.muted) {
+		// Generated code starts here on 2026-12-19T03:30:00Z:
+		// 'mute everything' must silence background music just like 'mute music'.
+		if (silent) {
 			if (window.backgroundMusic) {
 				window.backgroundMusic.pause();
 				window.backgroundMusic.volume = 0;
@@ -1435,6 +1449,7 @@
 			if (window.stopCustomAudio) window.stopCustomAudio();
 			return;
 		}
+		// Generated code ends here on 2026-12-19T03:30:00Z:
 
 		if (window.stopCustomAudio) window.stopCustomAudio();
 		if (window.backgroundMusic) {
@@ -1482,7 +1497,9 @@
 
 	window.recheckDefaultMusicTier = function () {
 		if (!savedSettings) return;
-		if (savedSettings.muted) return;
+		// Generated code starts here on 2026-12-19T03:30:00Z:
+		if (savedSettings.muted || savedSettings.muteAll) return;
+		// Generated code ends here on 2026-12-19T03:30:00Z:
 		if ((savedSettings.music || 'default') !== 'default') return;
 		applyMusic(savedSettings).catch(() => {});
 	};
@@ -1815,6 +1832,10 @@
 		if (!musicSel) return;
 		try {
 			const tracks = await getAllTracksMeta();
+			// Generated code starts here on 2026-12-19T03:30:00Z:
+			// Keep the selected track after options are rebuilt (for example after a rename).
+			const prevValue = musicSel.value;
+			// Generated code ends here on 2026-12-19T03:30:00Z:
 			Array.from(musicSel.options).forEach((o) => {
 				if (o.value.startsWith('custom_')) o.remove();
 			});
@@ -1824,6 +1845,15 @@
 				opt.textContent = track.name + ' (custom)';
 				musicSel.appendChild(opt);
 			});
+			// Generated code starts here on 2026-12-19T03:30:00Z:
+			if (
+				prevValue &&
+				musicSel.value !== prevValue &&
+				Array.from(musicSel.options).some((o) => o.value === prevValue)
+			) {
+				musicSel.value = prevValue;
+			}
+			// Generated code ends here on 2026-12-19T03:30:00Z:
 			if (listWrapper) listWrapper.style.display = tracks.length ? 'block' : 'none';
 			if (listEl) renderCustomTracksList(tracks, listEl, musicSel);
 		} catch (e) {

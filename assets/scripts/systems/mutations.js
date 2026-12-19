@@ -439,6 +439,9 @@
 		mutate,
 		getRarityIndex,
 		getTrustDelta,
+		// Generated code starts here on 2026-12-19T03:30:00Z:
+		setTrust,
+		// Generated code ends here on 2026-12-19T03:30:00Z:
 		addTrust,
 		addToHistory,
 		renderHistory,
