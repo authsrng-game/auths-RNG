@@ -109,7 +109,8 @@
 		const rSpeed = typeof rollSpeed !== 'undefined' ? rollSpeed : 1;
 		// Generated code starts here on 2026-12-19T03:50:00Z:
 		const durationMs = Number(exp.duration);
-		const safeDuration = Number.isFinite(durationMs) && durationMs > 0 ? durationMs : len.durationMs;
+		const safeDuration =
+			Number.isFinite(durationMs) && durationMs > 0 ? durationMs : len.durationMs;
 		let numRolls = Math.floor(safeDuration / 1000 / Math.max(0.25, rSpeed));
 		// Generated code ends here on 2026-12-19T03:50:00Z:
 		if (exp.riskMode) numRolls = Math.floor(numRolls * 0.5);

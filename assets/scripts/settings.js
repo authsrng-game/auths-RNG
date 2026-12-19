@@ -1001,7 +1001,7 @@
 				} else if (field === 'anomalies' && typeof anomalies !== 'undefined') {
 					anomalies = val;
 					if (typeof updateAnomalyUI === 'function') updateAnomalyUI();
-				// Generated code starts here on 2026-12-19T03:30:00Z:
+					// Generated code starts here on 2026-12-19T03:30:00Z:
 				} else if (
 					field === 'trust' &&
 					window.MutationSystem &&
@@ -1010,7 +1010,7 @@
 					window.MutationSystem.setTrust(val);
 					if (typeof window.MutationSystem.renderTrustBalance === 'function')
 						window.MutationSystem.renderTrustBalance();
-				// Generated code ends here on 2026-12-19T03:30:00Z:
+					// Generated code ends here on 2026-12-19T03:30:00Z:
 				} else {
 					dcLog(`unknown field "${field}"`, 'err');
 					return;
