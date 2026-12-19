@@ -2559,6 +2559,60 @@ window.applyStarmapLuck = function () {
 	recalcLuckMultiplier();
 };
 
+// Generated code starts here on 2026-12-19T16:30:00Z:
+// Clear IndexedDB stores (custom music/sounds, theme assets, shrine images) on a full data reset.
+function clearGameIndexedDB() {
+	const stores = [
+		['authsrng_music', 'tracks'],
+		['authsrng_sounds', 'sounds'],
+		['authsrng-theme', 'assets'],
+		['authsrng_catshrine', 'cats'],
+		['authsrng_dogshrine', 'dogs'],
+	];
+	if (typeof indexedDB === 'undefined') return Promise.resolve();
+	return Promise.all(
+		stores.map(
+			([dbName, storeName]) =>
+				new Promise((resolve) => {
+					try {
+						const req = indexedDB.open(dbName);
+						req.onerror = () => resolve();
+						req.onsuccess = () => {
+							const db = req.result;
+							if (!db.objectStoreNames.contains(storeName)) {
+								db.close();
+								resolve();
+								return;
+							}
+							try {
+								const tx = db.transaction(storeName, 'readwrite');
+								tx.objectStore(storeName).clear();
+								tx.oncomplete = () => {
+									db.close();
+									resolve();
+								};
+								tx.onerror = () => {
+									db.close();
+									resolve();
+								};
+								tx.onabort = () => {
+									db.close();
+									resolve();
+								};
+							} catch (_) {
+								db.close();
+								resolve();
+							}
+						};
+					} catch (_) {
+						resolve();
+					}
+				})
+		)
+	);
+}
+// Generated code ends here on 2026-12-19T16:30:00Z:
+
 async function resetInventory() {
 	const confirmed = await window.showConfirm(
 		'are you comfortably sure that you will delete your sweet sweet data???',
@@ -2566,6 +2620,10 @@ async function resetInventory() {
 	);
 	if (!confirmed) return;
 	if (window.Sync) window.Sync.markReset();
+	// Generated code starts here on 2026-12-19T16:30:00Z:
+	localStorage.removeItem('customMusic');
+	await clearGameIndexedDB();
+	// Generated code ends here on 2026-12-19T16:30:00Z:
 	window._orphanInventory = [];
 	// Generated code starts here on 2026-12-09T00:00:00Z:
 	window._lastPrinterTick = Date.now();

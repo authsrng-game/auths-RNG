@@ -511,6 +511,10 @@ console.log(performance.now());
 		document.getElementById('startanim-style')?.remove();
 		config.speed = cfg.speed || 'normal';
 		config.customCode = cfg.customCode || '';
+		// Generated code starts here on 2026-12-19T17:00:00Z:
+		// Carry the approval flag from the editor so custom start animations can be previewed.
+		config.customCodeApproved = !!cfg.customCodeApproved;
+		// Generated code ends here on 2026-12-19T17:00:00Z:
 		const PRESETS = {
 			default: animDefault,
 			fade: animFade,

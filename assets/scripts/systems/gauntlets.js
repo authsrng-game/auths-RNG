@@ -479,13 +479,21 @@ console.log(performance.now());
 		}
 
 		const lastClaimTime = tierState.lastClaimTime ?? 0;
-		return getTierRarities(t).every((n) => {
-			if (!inventoryData.has(n)) return false;
-			const ts =
-				typeof window.rarityTimestamps !== 'undefined' ? (window.rarityTimestamps.get(n) ?? 0) : 0;
-			return ts > lastClaimTime;
-		});
+		// Generated code starts here on 2026-12-19T16:30:00Z:
+		return getTierRarities(t).every((n) => hasRarityForClaim(n, tierState, lastClaimTime));
+		// Generated code ends here on 2026-12-19T16:30:00Z:
 	}
+
+	// Generated code starts here on 2026-12-19T16:30:00Z:
+	// Use one freshness rule for completion, progress counts, and chips after a re-claim.
+	function hasRarityForClaim(name, tierState, lastClaimTime) {
+		if (typeof inventoryData === 'undefined' || !inventoryData.has(name)) return false;
+		if (!tierState) return true;
+		const ts =
+			typeof window.rarityTimestamps !== 'undefined' ? (window.rarityTimestamps.get(name) ?? 0) : 0;
+		return ts > lastClaimTime;
+	}
+	// Generated code ends here on 2026-12-19T16:30:00Z:
 
 	function canClaim(t, d) {
 		if (t.isGlobal) return ((d.global && d.global.lastRot) ?? -1) < rotIdx();
@@ -600,6 +608,10 @@ console.log(performance.now());
 		if (document.hidden) return;
 		const container = document.getElementById('gauntletContainer');
 		if (!container) return;
+		// Generated code starts here on 2026-12-19T16:30:00Z:
+		// Detect rotation changes while the page stays open, not only on load.
+		checkRotationChange();
+		// Generated code ends here on 2026-12-19T16:30:00Z:
 		const d = loadData();
 		const rolls = typeof totalRolls !== 'undefined' ? totalRolls : 0;
 		const invSize = typeof inventoryData !== 'undefined' ? inventoryData.size : 0;
@@ -644,10 +656,12 @@ console.log(performance.now());
 			const complete = !locked && isComplete(tier, d);
 			const claimable = complete && canClaim(tier, d);
 			const cdStr = !locked ? getCdStr(tier, d) : null;
-			const got = locked
-				? 0
-				: rarNames.filter((n) => typeof inventoryData !== 'undefined' && inventoryData.has(n))
-						.length;
+			// Generated code starts here on 2026-12-19T16:30:00Z:
+			const tierState = d[tier.isGlobal ? 'global' : tier.id];
+			const lastClaimTime = tierState ? (tierState.lastClaimTime ?? 0) : 0;
+			const hasFresh = (n) => hasRarityForClaim(n, tierState, lastClaimTime);
+			const got = locked ? 0 : rarNames.filter(hasFresh).length;
+			// Generated code ends here on 2026-12-19T16:30:00Z:
 			const pct = rarNames.length ? Math.round((got / rarNames.length) * 100) : 0;
 
 			const el = document.createElement('div');
@@ -715,7 +729,9 @@ console.log(performance.now());
 				const chipGrid = document.createElement('div');
 				chipGrid.className = 'gauntlet-chip-grid';
 				rarNames.forEach((name) => {
-					const has = typeof inventoryData !== 'undefined' && inventoryData.has(name);
+					// Generated code starts here on 2026-12-19T16:30:00Z:
+					const has = hasFresh(name);
+					// Generated code ends here on 2026-12-19T16:30:00Z:
 					const chip = document.createElement('div');
 					chip.className = 'gauntlet-chip ' + (has ? 'chip-has' : 'chip-missing');
 					const rar = getRarityByName(name);

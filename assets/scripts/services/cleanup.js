@@ -289,11 +289,16 @@ console.log(performance.now());
 		const interval = document.hidden
 			? LIGHT_PASS_INTERVAL_HIDDEN_MS
 			: LIGHT_PASS_INTERVAL_VISIBLE_MS;
-		if (typeof requestIdleCallback === 'function') {
-			requestIdleCallback(tick, { timeout: interval });
-		} else {
-			setTimeout(tick, interval);
-		}
+		// Generated code starts here on 2026-12-19T16:30:00Z:
+		// Wait the interval first; requestIdleCallback alone can fire immediately in a tight loop.
+		setTimeout(() => {
+			if (typeof requestIdleCallback === 'function') {
+				requestIdleCallback(tick, { timeout: interval });
+			} else {
+				tick();
+			}
+		}, interval);
+		// Generated code ends here on 2026-12-19T16:30:00Z:
 	}
 
 	document.addEventListener('visibilitychange', () => {

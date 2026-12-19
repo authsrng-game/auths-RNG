@@ -296,11 +296,19 @@ const messages = [
 	'#stopmakingemojisweird',
 	'why do em dashes exist',
 	'communication cut short',
-	'glitter on my cheekbones &gt;_&lt;',
-	'&gt;_&lt;',
-	'heh... &lt;3',
+	// Generated code starts here on 2026-12-19T16:30:00Z:
+	'glitter on my cheekbones >_<',
+	// Generated code ends here on 2026-12-19T16:30:00Z:
+	// Generated code starts here on 2026-12-19T16:30:00Z:
+	'>_<',
+	// Generated code ends here on 2026-12-19T16:30:00Z:
+	// Generated code starts here on 2026-12-19T16:30:00Z:
+	'heh... <3',
+	// Generated code ends here on 2026-12-19T16:30:00Z:
 	'(╯°□°)╯ ┻━┻',
-	'oh god &gt;_&lt;',
+	// Generated code starts here on 2026-12-19T16:30:00Z:
+	'oh god >_<',
+	// Generated code ends here on 2026-12-19T16:30:00Z:
 	'^_^',
 	'and...? what else??',
 	'nocturne the epicness',

@@ -66,6 +66,11 @@
 	function startExpedition(lengthId, riskMode) {
 		const len = LENGTHS.find((l) => l.id === lengthId);
 		if (!len) return;
+		// Generated code starts here on 2026-12-19T16:30:00Z:
+		// Reject direct calls for locked expeditions or locked lengths.
+		if (!isUnlocked()) return;
+		if (typeof totalRolls !== 'undefined' && totalRolls < len.unlockRolls) return;
+		// Generated code ends here on 2026-12-19T16:30:00Z:
 		const d = loadData();
 		if (d.active) return;
 		if (Date.now() < d.cooldownUntil) return;
@@ -159,11 +164,18 @@
 		updateTotalRolls();
 		updateAnomalyUI();
 
-		inventoryList.innerHTML = '';
-		inventoryData.forEach((entry) => {
-			updateItem(entry);
-			inventoryList.appendChild(entry.liElement);
-		});
+		// Generated code starts here on 2026-12-19T16:30:00Z:
+		// Rebuild using the active sort/filter; fall back to the plain list if unavailable.
+		if (typeof renderSortedInventory === 'function') {
+			renderSortedInventory(typeof sortSelect !== 'undefined' && sortSelect ? sortSelect.value : 'rare');
+		} else {
+			inventoryList.innerHTML = '';
+			inventoryData.forEach((entry) => {
+				updateItem(entry);
+				inventoryList.appendChild(entry.liElement);
+			});
+		}
+		// Generated code ends here on 2026-12-19T16:30:00Z:
 		updateCollectedCounter();
 		seen.forEach((r) => checkAchievements(r));
 		saveAllData();

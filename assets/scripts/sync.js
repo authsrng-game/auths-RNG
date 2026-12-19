@@ -370,6 +370,10 @@
 		setStatus('ok');
 		hideBootOverlay();
 		startTimers();
+		// Generated code starts here on 2026-12-19T16:30:00Z:
+		// Let account UI show the welcome-back popup once boot sync has settled.
+		document.dispatchEvent(new CustomEvent('syncBootComplete'));
+		// Generated code ends here on 2026-12-19T16:30:00Z:
 	}
 
 	function applyRemote(fields, rev) {

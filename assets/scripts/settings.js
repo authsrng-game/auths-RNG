@@ -1555,6 +1555,10 @@
 			if (settings.theme === 'white') {
 				document.body.setAttribute('data-theme', 'white');
 				document.body.style.removeProperty('--bg-color');
+				// Generated code starts here on 2026-12-19T16:30:00Z:
+				// Clear a custom theme's text color so it does not leak into the white theme.
+				document.body.style.removeProperty('--text-color');
+				// Generated code ends here on 2026-12-19T16:30:00Z:
 			} else if (settings.theme === 'custom') {
 				document.body.removeAttribute('data-theme');
 				document.body.style.setProperty('--bg-color', settings.customHex || '#0e0e0e');
@@ -1562,6 +1566,10 @@
 			} else {
 				document.body.removeAttribute('data-theme');
 				document.body.style.removeProperty('--bg-color');
+				// Generated code starts here on 2026-12-19T16:30:00Z:
+				// Clear a custom theme's text color so it does not leak into the default theme.
+				document.body.style.removeProperty('--text-color');
+				// Generated code ends here on 2026-12-19T16:30:00Z:
 			}
 		}
 
@@ -1924,7 +1932,10 @@
 				_activeMusicKey = null;
 				if (musicSel && musicSel.value === key) {
 					musicSel.value = 'default';
-					onChange();
+					// Generated code starts here on 2026-12-19T16:30:00Z:
+					// Deleting the active custom track must save the fallback selection and start the default track.
+					await onMusicChange();
+					// Generated code ends here on 2026-12-19T16:30:00Z:
 				}
 				loadCustomMusicUI();
 			};
@@ -2114,14 +2125,18 @@
 	}
 
 	function downloadText(text, filename) {
+		// Generated code starts here on 2026-12-19T16:30:00Z:
+		// Revoke the object URL after the browser starts the download.
+		const url = URL.createObjectURL(new Blob([text], { type: 'text/plain' }));
 		const a = Object.assign(document.createElement('a'), {
-			href: URL.createObjectURL(new Blob([text], { type: 'text/plain' })),
+			href: url,
 			download: filename,
 		});
 		document.body.appendChild(a);
 		a.click();
 		document.body.removeChild(a);
-		URL.revokeObjectURL(a.href);
+		setTimeout(() => URL.revokeObjectURL(url), 0);
+		// Generated code ends here on 2026-12-19T16:30:00Z:
 	}
 
 	function adjustHeight(codeEl) {
