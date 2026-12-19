@@ -167,7 +167,9 @@
 		// Generated code starts here on 2026-12-19T16:30:00Z:
 		// Rebuild using the active sort/filter; fall back to the plain list if unavailable.
 		if (typeof renderSortedInventory === 'function') {
-			renderSortedInventory(typeof sortSelect !== 'undefined' && sortSelect ? sortSelect.value : 'rare');
+			renderSortedInventory(
+				typeof sortSelect !== 'undefined' && sortSelect ? sortSelect.value : 'rare'
+			);
 		} else {
 			inventoryList.innerHTML = '';
 			inventoryData.forEach((entry) => {
