@@ -246,7 +246,11 @@
 		}
 		if (!isAutoMutateOn()) return;
 		window._lastAutoMutateTick = Date.now();
-		autoMutateInterval = setInterval(processAutoMutate, 20000);
+		// Generated code starts here on 2026-12-19T02:25:00Z:
+		autoMutateInterval = setInterval(() => {
+			if (!document.hidden) processAutoMutate();
+		}, 20000);
+		// Generated code ends here on 2026-12-19T02:25:00Z:
 	}
 
 	document.addEventListener('visibilitychange', () => {
@@ -290,14 +294,20 @@
 			mx = e.touches[0].clientX;
 			my = e.touches[0].clientY;
 		};
+		// Generated code starts here on 2026-12-19T02:25:00Z:
+		let canvasDirty = false;
 		const onResize = () => {
 			canvas.width = window.innerWidth;
 			canvas.height = window.innerHeight;
+			canvasDirty = false;
 		};
+		// Generated code ends here on 2026-12-19T02:25:00Z:
 
-		window.addEventListener('mousemove', onMouse);
+		// Generated code starts here on 2026-12-19T02:25:00Z:
+		window.addEventListener('mousemove', onMouse, { passive: true });
 		window.addEventListener('touchmove', onTouch, { passive: true });
 		window.addEventListener('resize', onResize);
+		// Generated code ends here on 2026-12-19T02:25:00Z:
 
 		function spawn(x, y) {
 			if (id === 'trail_sparkle') {
@@ -336,7 +346,10 @@
 
 		function tick() {
 			rafId = requestAnimationFrame(tick);
-			ctx.clearRect(0, 0, canvas.width, canvas.height);
+			// Generated code starts here on 2026-12-19T02:25:00Z:
+			// Skip full-screen canvas clears while no trail particles are alive.
+			if (document.hidden) return;
+			// Generated code ends here on 2026-12-19T02:25:00Z:
 			frameN++;
 
 			if (frameN % 2 === 0) {
@@ -348,6 +361,17 @@
 					ly = my;
 				}
 			}
+
+			// Generated code starts here on 2026-12-19T02:25:00Z:
+			if (particles.length === 0) {
+				if (canvasDirty) {
+					ctx.clearRect(0, 0, canvas.width, canvas.height);
+					canvasDirty = false;
+				}
+				return;
+			}
+			ctx.clearRect(0, 0, canvas.width, canvas.height);
+			// Generated code ends here on 2026-12-19T02:25:00Z:
 
 			const decay = id === 'trail_comet' ? 0.032 : id === 'trail_static' ? 0.09 : 0.055;
 
@@ -391,6 +415,9 @@
 				}
 			}
 			ctx.globalAlpha = 1;
+			// Generated code starts here on 2026-12-19T02:25:00Z:
+			canvasDirty = particles.length > 0;
+			// Generated code ends here on 2026-12-19T02:25:00Z:
 		}
 		tick();
 

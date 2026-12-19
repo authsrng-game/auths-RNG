@@ -468,6 +468,10 @@
 	}
 
 	async function refreshBadges() {
+		// Generated code starts here on 2026-12-19T02:25:00Z:
+		// Do not fetch or update badges while the tab is in the background.
+		if (document.hidden) return;
+		// Generated code ends here on 2026-12-19T02:25:00Z:
 		updateSocialButtonsVisibility();
 
 		if (!isLoggedIn()) {
@@ -583,7 +587,14 @@
 		updateSocialButtonsVisibility();
 		refreshBadges();
 		checkComposeParam();
-		setInterval(refreshBadges, POLL_INTERVAL);
+		// Generated code starts here on 2026-12-19T02:25:00Z:
+		setInterval(() => {
+			if (!document.hidden) refreshBadges();
+		}, POLL_INTERVAL);
+		document.addEventListener('visibilitychange', () => {
+			if (!document.hidden) refreshBadges();
+		});
+		// Generated code ends here on 2026-12-19T02:25:00Z:
 	}
 
 	document.addEventListener('authchange', refreshBadges);

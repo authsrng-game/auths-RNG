@@ -96,6 +96,16 @@ let notifications = (() => {
 })();
 let notifPanelOpen = false;
 
+// Generated code starts here on 2026-12-19T02:25:00Z:
+// Batch state lets background catch-up rolls defer full saves, notification writes, and DOM collection updates until the whole batch finishes.
+let _deferredBatchDepth = 0;
+let _deferredSavePending = false;
+let _deferredNotifSavePending = false;
+let _deferredAchievementsUIPending = false;
+let _deferredInventoryRenderPending = false;
+let _deferredItemUpdates = new Set();
+// Generated code ends here on 2026-12-19T02:25:00Z:
+
 const ACTIVE_POTIONS_KEY = 'activePotions';
 // Generated code starts here on 2026-12-09T00:00:00Z:
 const PRINTER_LAST_TICK_KEY = 'printerLastTick';
@@ -323,7 +333,24 @@ function playRollSound() {
 let rollsSinceLastRare = 0;
 let _rollsSinceRareEl = null;
 
-function updateRollsSinceRare(rolledRarity) {
+function renderRollsSinceRare() {
+	const thresh = window.rareThreshold ?? 1000;
+	if (!_rollsSinceRareEl) _rollsSinceRareEl = document.getElementById('rollsSinceRare');
+	if (!_rollsSinceRareEl) return;
+	if (thresh > 0) {
+		if (_rollsSinceRareEl.style.display !== 'block') {
+			_rollsSinceRareEl.style.display = 'block';
+		}
+		const text = `rolls since last rare: ${rollsSinceLastRare}`;
+		if (_rollsSinceRareEl.textContent !== text) _rollsSinceRareEl.textContent = text;
+	} else {
+		if (_rollsSinceRareEl.style.display !== 'none') {
+			_rollsSinceRareEl.style.display = 'none';
+		}
+	}
+}
+
+function updateRollsSinceRare(rolledRarity, skipRender) {
 	const thresh = window.rareThreshold ?? 1000;
 	const denom = Plush.denomOf(rolledRarity);
 	if (denom >= thresh) {
@@ -331,18 +358,7 @@ function updateRollsSinceRare(rolledRarity) {
 	} else {
 		rollsSinceLastRare++;
 	}
-	if (!_rollsSinceRareEl) _rollsSinceRareEl = document.getElementById('rollsSinceRare');
-	if (!_rollsSinceRareEl) return;
-	if (thresh > 0) {
-		if (_rollsSinceRareEl.style.display !== 'block') {
-			_rollsSinceRareEl.style.display = 'block';
-		}
-		_rollsSinceRareEl.textContent = `rolls since last rare: ${rollsSinceLastRare}`;
-	} else {
-		if (_rollsSinceRareEl.style.display !== 'none') {
-			_rollsSinceRareEl.style.display = 'none';
-		}
-	}
+	if (!skipRender) renderRollsSinceRare();
 }
 // Generated code ends here on 2026-11-04T00:00:00Z:
 
@@ -355,10 +371,21 @@ function calculateRarityPoints(rarity) {
 	);
 }
 
+// Generated code starts here on 2026-12-19T02:25:00Z:
+// Cache the points readout element and avoid writing identical text on repeated updates.
+let _pointsValueEl = null;
+let _lastPointsText = null;
+
 function updatePointsDisplay() {
-	document.getElementById('pointsValue').textContent = formatNum(points);
+	if (!_pointsValueEl) _pointsValueEl = document.getElementById('pointsValue');
+	const text = formatNum(points);
+	if (_pointsValueEl && _lastPointsText !== text) {
+		_lastPointsText = text;
+		_pointsValueEl.textContent = text;
+	}
 	document.dispatchEvent(new CustomEvent('pointsChanged', { detail: { points } }));
 }
+// Generated code ends here on 2026-12-19T02:25:00Z:
 
 window.getPoints = function () {
 	return points;
@@ -421,58 +448,105 @@ if (shopExtraBox) {
 	});
 }
 
+// Generated code starts here on 2026-12-19T02:25:00Z:
+// Cache per-row DOM references, preview results, and last rendered values so repeated shop updates skip redundant lookups and DOM writes.
+const _shopRowCache = new WeakMap();
+let _luckBarFillEl = null;
+let _lastLuckBarWidth = null;
+
+function getShopRowCache(row) {
+	let cache = _shopRowCache.get(row);
+	if (!cache) {
+		cache = {};
+		_shopRowCache.set(row, cache);
+	}
+	return cache;
+}
+
 function updateShopUI() {
 	for (const row of SHOP_ROWS) {
 		const def = UPGRADE_DEFS[row.key];
 		const lvl = shopUpgrades[row.key] || 0;
 		const maxed = lvl >= def.max;
 		const singleCost = maxed ? 0 : def.cost(lvl);
-		const preview = bulkPreview(row.key);
+		const cache = getShopRowCache(row);
 
-		const levelEl = document.getElementById(row.level);
-		if (levelEl) levelEl.textContent = lvl;
+		if (cache.previewPoints !== points || cache.previewLvl !== lvl || cache.previewQty !== buyQty) {
+			cache.preview = bulkPreview(row.key);
+			cache.previewPoints = points;
+			cache.previewLvl = lvl;
+			cache.previewQty = buyQty;
+		}
+		const preview = cache.preview;
 
-		const costEl = document.getElementById(row.cost);
-		if (costEl) costEl.textContent = maxed ? 'max' : formatNum(preview.total);
+		if (!cache.levelEl) cache.levelEl = document.getElementById(row.level);
+		if (cache.levelEl && cache.lastLvl !== lvl) {
+			cache.lastLvl = lvl;
+			cache.levelEl.textContent = lvl;
+		}
 
-		const btn = document.getElementById(row.btn);
-		if (btn) {
-			if (maxed) {
-				btn.textContent = 'maxed';
-			} else {
-				btn.textContent = `upgrade x${preview.n || 1} (${formatNum(preview.total)} pts)`;
+		if (!cache.costEl) cache.costEl = document.getElementById(row.cost);
+		const costText = maxed ? 'max' : formatNum(preview.total);
+		if (cache.costEl && cache.lastCostText !== costText) {
+			cache.lastCostText = costText;
+			cache.costEl.textContent = costText;
+		}
+
+		if (!cache.btnEl) cache.btnEl = document.getElementById(row.btn);
+		if (cache.btnEl) {
+			const btnText = maxed
+				? 'maxed'
+				: `upgrade x${preview.n || 1} (${formatNum(preview.total)} pts)`;
+			if (cache.lastBtnText !== btnText) {
+				cache.lastBtnText = btnText;
+				cache.btnEl.textContent = btnText;
 			}
 			// disabled only depends on whether one level is affordable
-			btn.disabled = maxed || points < singleCost;
+			const disabled = maxed || points < singleCost;
+			if (cache.lastBtnDisabled !== disabled) {
+				cache.lastBtnDisabled = disabled;
+				cache.btnEl.disabled = disabled;
+			}
 		}
 
 		if (row.pips) {
-			const pipsEl = document.getElementById(row.pips);
-			if (pipsEl) {
-				pipsEl.querySelectorAll('.level-pip').forEach((pip, i) => {
+			if (!cache.pipsEl) cache.pipsEl = document.getElementById(row.pips);
+			if (cache.pipsEl && cache.lastPipsLvl !== lvl) {
+				if (!cache.pips) cache.pips = cache.pipsEl.querySelectorAll('.level-pip');
+				cache.pips.forEach((pip, i) => {
 					pip.classList.toggle('on', i < lvl);
 				});
+				cache.lastPipsLvl = lvl;
 			}
 		}
 
 		if (row.bar) {
-			const barEl = document.getElementById(row.bar);
-			if (barEl) barEl.style.width = (lvl / def.max) * 100 + '%';
+			if (!cache.barEl) cache.barEl = document.getElementById(row.bar);
+			const width = (lvl / def.max) * 100 + '%';
+			if (cache.barEl && cache.lastBarWidth !== width) {
+				cache.lastBarWidth = width;
+				cache.barEl.style.width = width;
+			}
 		}
 		if (row.now) {
-			const nowEl = document.getElementById(row.now);
-			if (nowEl) {
+			if (!cache.nowEl) cache.nowEl = document.getElementById(row.now);
+			if (cache.nowEl) {
 				const t = 'now: ' + ShopX.describe(row.key, lvl);
-				if (nowEl.textContent !== t) nowEl.textContent = t;
+				if (cache.nowEl.textContent !== t) cache.nowEl.textContent = t;
 			}
 		}
 	}
 
-	const luckBarFill = document.getElementById('luckBarFill');
-	if (luckBarFill) {
-		luckBarFill.style.width = ((shopUpgrades.luck || 0) / UPGRADE_DEFS.luck.max) * 100 + '%';
+	if (!_luckBarFillEl) _luckBarFillEl = document.getElementById('luckBarFill');
+	if (_luckBarFillEl) {
+		const width = ((shopUpgrades.luck || 0) / UPGRADE_DEFS.luck.max) * 100 + '%';
+		if (_lastLuckBarWidth !== width) {
+			_lastLuckBarWidth = width;
+			_luckBarFillEl.style.width = width;
+		}
 	}
 }
+// Generated code ends here on 2026-12-19T02:25:00Z:
 
 // Generated code starts here on 2026-12-07T12:00:00Z:
 // Register the points listener exactly once. Calling addEventListener inside updateShopUI re-registered
@@ -698,6 +772,9 @@ function updateActivePotionsDisplay() {
 // temporal dead zone (isCutscenePlaying, globalLuckMultiplier, ...).
 setTimeout(() => {
 	setInterval(() => {
+		// Generated code starts here on 2026-12-19T02:25:00Z:
+		if (document.hidden) return;
+		// Generated code ends here on 2026-12-19T02:25:00Z:
 		recalcPotionLuck(); // handles filter + multiplier reset internally
 		updateActivePotionsDisplay();
 	}, 1000);
@@ -813,6 +890,10 @@ function recalcLuckMultiplier() {
 	const cap = window.luckCap || 0;
 	luckWasCapped = cap > 0 && globalLuckMultiplier > cap;
 	if (luckWasCapped) globalLuckMultiplier = cap;
+	// Generated code starts here on 2026-12-19T02:15:46Z:
+	// The custom cursor script reads the luck value from window.
+	window.globalLuckMultiplier = globalLuckMultiplier;
+	// Generated code ends here on 2026-12-19T02:15:46Z:
 	updateLuckDisplay();
 }
 
@@ -1430,6 +1511,12 @@ function updateAchievementsUI() {
 // Generated code ends here on 2026-10-14T00:00:00Z:
 
 function saveAllData() {
+	// Generated code starts here on 2026-12-19T02:25:00Z:
+	if (_deferredBatchDepth > 0) {
+		_deferredSavePending = true;
+		return;
+	}
+	// Generated code ends here on 2026-12-19T02:25:00Z:
 	flushPlaytime();
 	const arr = Array.from(inventoryData.values()).map(({ rarityObj, count }) => ({
 		name: rarityObj.name,
@@ -1708,7 +1795,11 @@ function updatePrinterPoints() {
 	// Generated code ends here on 2026-12-07T12:00:00Z:
 }
 
-setInterval(updatePrinterPoints, 1000);
+// Generated code starts here on 2026-12-19T02:25:00Z:
+setInterval(() => {
+	if (!document.hidden) updatePrinterPoints();
+}, 1000);
+// Generated code ends here on 2026-12-19T02:25:00Z:
 
 document.addEventListener('visibilitychange', () => {
 	if (document.visibilityState === 'visible') {
@@ -1765,11 +1856,21 @@ function sellAll() {
 }
 
 function updateItem(d) {
+	// Generated code starts here on 2026-12-19T02:25:00Z:
+	// Defer per-item DOM writes while a background batch is running; flush once updated at the end.
+	if (_deferredBatchDepth > 0) {
+		_deferredItemUpdates.add(d);
+		return;
+	}
+	// Generated code ends here on 2026-12-19T02:25:00Z:
 	const { rarityObj, count, liElement } = d;
 	const denom = Plush.denomOf(rarityObj);
 
-	liElement.textContent =
+	// Generated code starts here on 2026-12-19T02:25:00Z:
+	const text =
 		count > 1 ? `${rarityObj.name} (1/${denom}) x${count}` : `${rarityObj.name} (1/${denom})`;
+	if (liElement.textContent !== text) liElement.textContent = text;
+	// Generated code ends here on 2026-12-19T02:25:00Z:
 
 	if (!liElement._rarityStyleAC || liElement._rarityStyleAC.signal.aborted) {
 		if (rarityObj.style && window.RarityStyle) {
@@ -1824,6 +1925,34 @@ function getRandomRarity(now = Date.now()) {
 }
 // Generated code ends here on 2026-10-29T16:38:33Z:
 
+// Generated code starts here on 2026-12-19T02:25:00Z:
+function flushDeferredBatchWork() {
+	if (_deferredAchievementsUIPending) {
+		_deferredAchievementsUIPending = false;
+		updateAchievementsUI();
+	}
+	if (_deferredItemUpdates.size > 0) {
+		const items = Array.from(_deferredItemUpdates);
+		_deferredItemUpdates.clear();
+		for (let i = 0; i < items.length; i++) updateItem(items[i]);
+	}
+	if (_deferredInventoryRenderPending) {
+		_deferredInventoryRenderPending = false;
+		renderSortedInventory(sortSelect ? sortSelect.value : 'rare');
+	}
+	if (_deferredNotifSavePending) {
+		_deferredNotifSavePending = false;
+		try {
+			localStorage.setItem(NOTIF_KEY, JSON.stringify(notifications));
+		} catch (_) {}
+	}
+	if (_deferredSavePending) {
+		_deferredSavePending = false;
+		saveAllData();
+	}
+}
+// Generated code ends here on 2026-12-19T02:25:00Z:
+
 // Generated code starts here on 2026-10-19T03:07:20Z:
 function performBackgroundRoll(count = 1, delayOverride = null) {
 	if (typeof isCutscenePlaying !== 'undefined' && isCutscenePlaying) return 0;
@@ -1836,36 +1965,53 @@ function performBackgroundRoll(count = 1, delayOverride = null) {
 	let simulatedNow = now - rollsToExecute * delay;
 
 	let lastRolledRarity = null;
-	for (let i = 0; i < rollsToExecute; i++) {
-		simulatedNow += delay;
+	// Generated code starts here on 2026-12-19T02:25:00Z:
+	// Hoist invariant shop lookups and batch persistence/DOM work across the whole catch-up loop.
+	const boostCycle = ShopX.val('boostCycle');
+	const rollBounty = ShopX.val('rollBounty');
+	_deferredBatchDepth++;
+	try {
+		// Generated code ends here on 2026-12-19T02:25:00Z:
+		for (let i = 0; i < rollsToExecute; i++) {
+			simulatedNow += delay;
 
-		if (luckBoostActive && simulatedNow >= luckBoostEndTime) {
-			endLuckBoost();
+			if (luckBoostActive && simulatedNow >= luckBoostEndTime) {
+				endLuckBoost();
+			}
+
+			// Generated code starts here on 2026-12-07T12:00:00Z:
+			if (totalRolls > 0 && boostCycle > 0 && totalRolls % boostCycle === 0) {
+				startLuckBoost(simulatedNow);
+			}
+			// Generated code ends here on 2026-12-07T12:00:00Z:
+
+			if (activePotions.length > 0 && activePotions.some((p) => p.endTime <= simulatedNow)) {
+				recalcPotionLuck(simulatedNow);
+				updateActivePotionsDisplay();
+			}
+
+			totalRolls++;
+			// Generated code starts here on 2026-12-07T13:10:00Z:
+			const result = getRandomRarity(simulatedNow);
+			// Generated code ends here on 2026-12-07T13:10:00Z:
+			const res = result.rarity;
+			lastRolledRarity = res;
+			addToInventory(res);
+			// Generated code starts here on 2026-12-19T02:15:46Z:
+			// Match manual rolls by paying roll bounty for each simulated roll.
+			if (rollBounty > 0) points += rollBounty;
+			// Generated code ends here on 2026-12-19T02:15:46Z:
+			awardAnomalyIfEligible(res);
+			// Generated code starts here on 2026-12-19T02:25:00Z:
+			// addToInventory already calls checkAchievements for this rarity; batch the DOM update instead of re-checking.
+			updateRollsSinceRare(res, true);
+			// Generated code ends here on 2026-12-19T02:25:00Z:
 		}
-
-		// Generated code starts here on 2026-12-07T12:00:00Z:
-		const boostCycle = ShopX.val('boostCycle');
-		if (totalRolls > 0 && boostCycle > 0 && totalRolls % boostCycle === 0) {
-			startLuckBoost(simulatedNow);
-		}
-		// Generated code ends here on 2026-12-07T12:00:00Z:
-
-		if (activePotions.length > 0 && activePotions.some((p) => p.endTime <= simulatedNow)) {
-			recalcPotionLuck(simulatedNow);
-			updateActivePotionsDisplay();
-		}
-
-		totalRolls++;
-		// Generated code starts here on 2026-12-07T13:10:00Z:
-		const result = getRandomRarity(simulatedNow);
-		// Generated code ends here on 2026-12-07T13:10:00Z:
-		const res = result.rarity;
-		lastRolledRarity = res;
-		addToInventory(res);
-		awardAnomalyIfEligible(res);
-		checkAchievements(res);
-		updateRollsSinceRare(res);
+		// Generated code starts here on 2026-12-19T02:25:00Z:
+	} finally {
+		_deferredBatchDepth--;
 	}
+	// Generated code ends here on 2026-12-19T02:25:00Z:
 
 	if (luckBoostActive && Date.now() >= luckBoostEndTime) {
 		endLuckBoost();
@@ -1875,6 +2021,12 @@ function performBackgroundRoll(count = 1, delayOverride = null) {
 		recalcPotionLuck(Date.now());
 		updateActivePotionsDisplay();
 	}
+
+	// Generated code starts here on 2026-12-19T02:25:00Z:
+	// Flush the batched inventory/achievement/notification/save work once after the loop.
+	if (_deferredBatchDepth === 0) flushDeferredBatchWork();
+	renderRollsSinceRare();
+	// Generated code ends here on 2026-12-19T02:25:00Z:
 
 	updateTotalRolls();
 	updateCollectedCounter();
@@ -1918,23 +2070,46 @@ function checkAchievements(currentRarity) {
 	}
 	if (newlyUnlocked) {
 		if (window.playThemeSound) window.playThemeSound('achievement');
-		updateAchievementsUI();
+		// Generated code starts here on 2026-12-19T02:25:00Z:
+		if (_deferredBatchDepth > 0) {
+			_deferredAchievementsUIPending = true;
+		} else {
+			updateAchievementsUI();
+		}
+		// Generated code ends here on 2026-12-19T02:25:00Z:
 		saveAllData();
 	}
 }
 // Generated code ends here on 2026-10-25T00:00:00Z:
 
+// Generated code starts here on 2026-12-19T02:25:00Z:
+// Cache anomaly UI elements and guard DOM writes against unchanged values.
+let _anomalyCountEl = null;
+let _consumeAnomalyBtnEl = null;
+let _consumeAllAnomaliesBtnEl = null;
+let _lastAnomalyText = null;
+let _lastAnomalyDisabled = null;
+
 function updateAnomalyUI() {
-	const el = document.getElementById('anomalyCount');
-	if (!el) return;
-	el.textContent = `anomalies: ${anomalies}`;
+	if (!_anomalyCountEl) _anomalyCountEl = document.getElementById('anomalyCount');
+	if (!_anomalyCountEl) return;
+	const text = `anomalies: ${anomalies}`;
+	if (_lastAnomalyText !== text) {
+		_lastAnomalyText = text;
+		_anomalyCountEl.textContent = text;
+	}
 
-	const btn = document.getElementById('consumeAnomalyBtn');
-	if (btn) btn.disabled = anomalies <= 0;
-
-	const allBtn = document.getElementById('consumeAllAnomaliesBtn');
-	if (allBtn) allBtn.disabled = anomalies <= 0;
+	if (!_consumeAnomalyBtnEl) _consumeAnomalyBtnEl = document.getElementById('consumeAnomalyBtn');
+	if (!_consumeAllAnomaliesBtnEl)
+		_consumeAllAnomaliesBtnEl = document.getElementById('consumeAllAnomaliesBtn');
+	const disabled = anomalies <= 0;
+	if (_lastAnomalyDisabled !== disabled) {
+		_lastAnomalyDisabled = disabled;
+		if (_consumeAnomalyBtnEl) _consumeAnomalyBtnEl.disabled = disabled;
+		if (_consumeAllAnomaliesBtnEl) _consumeAllAnomaliesBtnEl.disabled = disabled;
+	}
 }
+// Generated code ends here on 2026-12-19T02:25:00Z:
 
 function awardAnomalyIfEligible(rarityObj) {
 	if (!rarityObj) return false;
@@ -1945,9 +2120,13 @@ function awardAnomalyIfEligible(rarityObj) {
 			anomalies++;
 			showAnomalyPopup('+1 bonus anomaly');
 		}
-		try {
-			localStorage.setItem(ANOMALIES_KEY, String(anomalies));
-		} catch {}
+		// Generated code starts here on 2026-12-19T02:25:00Z:
+		if (_deferredBatchDepth === 0) {
+			try {
+				localStorage.setItem(ANOMALIES_KEY, String(anomalies));
+			} catch {}
+		}
+		// Generated code ends here on 2026-12-19T02:25:00Z:
 		showAnomalyPopup('+1 anomaly');
 		updateAnomalyUI();
 		saveAllData();
@@ -1956,12 +2135,19 @@ function awardAnomalyIfEligible(rarityObj) {
 	return false;
 }
 
+// Generated code starts here on 2026-12-19T02:25:00Z:
+let _anomalyPopupEl = null;
+
 function showAnomalyPopup(text) {
-	let p = document.getElementById('anomalyPopup');
-	if (!p) {
-		p = document.createElement('div');
-		p.id = 'anomalyPopup';
-		document.body.appendChild(p);
+	let p = _anomalyPopupEl;
+	if (!p || !p.isConnected) {
+		p = document.getElementById('anomalyPopup');
+		if (!p) {
+			p = document.createElement('div');
+			p.id = 'anomalyPopup';
+			document.body.appendChild(p);
+		}
+		_anomalyPopupEl = p;
 	}
 	p.textContent = text;
 	p.classList.add('show');
@@ -1970,6 +2156,7 @@ function showAnomalyPopup(text) {
 	// feed into notification center
 	addNotification(text);
 }
+// Generated code ends here on 2026-12-19T02:25:00Z:
 
 // the notification center itself
 function addNotification(text) {
@@ -1981,9 +2168,16 @@ function addNotification(text) {
 	});
 	// trim oldest if over cap
 	if (notifications.length > NOTIF_MAX) notifications.shift();
-	try {
-		localStorage.setItem(NOTIF_KEY, JSON.stringify(notifications));
-	} catch (_) {}
+	// Generated code starts here on 2026-12-19T02:25:00Z:
+	// Write notifications once at the end of a background batch instead of on every popup.
+	if (_deferredBatchDepth > 0) {
+		_deferredNotifSavePending = true;
+	} else {
+		try {
+			localStorage.setItem(NOTIF_KEY, JSON.stringify(notifications));
+		} catch (_) {}
+	}
+	// Generated code ends here on 2026-12-19T02:25:00Z:
 	updateNotifBadge();
 	if (notifPanelOpen) renderNotifList();
 }
@@ -2019,23 +2213,35 @@ function formatNotifTime(ts) {
 	return `${months[d.getMonth()]} ${d.getDate()}, ${d.getFullYear().toString().slice(2)} · ${time}`;
 }
 
+// Generated code starts here on 2026-12-19T02:25:00Z:
+// Cache notification badge elements and skip identical text/class writes.
+let _notifBadgeEl = null;
+let _notifBellEl = null;
+let _lastNotifBadgeText = null;
+let _lastNotifBadgeVisible = null;
+
 function updateNotifBadge() {
-	const badge = document.getElementById('notifBadge');
-	const bell = document.getElementById('notifBell');
+	if (!_notifBadgeEl) _notifBadgeEl = document.getElementById('notifBadge');
+	if (!_notifBellEl) _notifBellEl = document.getElementById('notifBell');
+	const badge = _notifBadgeEl;
 	if (!badge) return;
+	const bell = _notifBellEl;
 	const unread =
 		notifications.filter((n) => !n.read).length +
 		(typeof window.getSystemUnread === 'function' ? window.getSystemUnread() : 0);
-	if (unread === 0) {
-		badge.textContent = '';
-		badge.classList.remove('visible');
-		bell && bell.classList.remove('has-unread');
-	} else {
-		badge.textContent = unread > 99 ? '100+' : String(unread);
-		badge.classList.add('visible');
-		bell && bell.classList.add('has-unread');
+	const text = unread === 0 ? '' : unread > 99 ? '100+' : String(unread);
+	const visible = unread > 0;
+	if (_lastNotifBadgeText !== text) {
+		_lastNotifBadgeText = text;
+		badge.textContent = text;
+	}
+	if (_lastNotifBadgeVisible !== visible) {
+		_lastNotifBadgeVisible = visible;
+		badge.classList.toggle('visible', visible);
+		if (bell) bell.classList.toggle('has-unread', visible);
 	}
 }
+// Generated code ends here on 2026-12-19T02:25:00Z:
 
 function renderNotifList() {
 	const list = document.getElementById('notifList');
@@ -2208,6 +2414,13 @@ function inventoryMatches(d, q) {
 }
 
 function renderSortedInventory(mode) {
+	// Generated code starts here on 2026-12-19T02:25:00Z:
+	// Coalesce full inventory rebuilds triggered by newly discovered rarities during a background batch.
+	if (_deferredBatchDepth > 0) {
+		_deferredInventoryRenderPending = true;
+		return;
+	}
+	// Generated code ends here on 2026-12-19T02:25:00Z:
 	const savedScroll = inventoryList.scrollTop;
 	inventoryList.innerHTML = '';
 
@@ -2750,7 +2963,9 @@ function maybeFireCutscene(res, firstTime) {
 	const afterReveal = () => {
 		const isMuted = checkMuteSettings();
 		if (!isMuted) backgroundMusic.play().catch(() => {});
-		rollBtn.disabled = false;
+		// Generated code starts here on 2026-12-19T02:15:46Z:
+		setRollButtonIdle();
+		// Generated code ends here on 2026-12-19T02:15:46Z:
 		drainRollQueue();
 		debouncedSave();
 	};
@@ -2786,6 +3001,9 @@ let wellTimerInterval = null;
 function startWellCooldownTimer() {
 	if (wellTimerInterval) return; // already running, don't stack
 	wellTimerInterval = setInterval(() => {
+		// Generated code starts here on 2026-12-19T02:25:00Z:
+		if (document.hidden) return;
+		// Generated code ends here on 2026-12-19T02:25:00Z:
 		updateWellUI();
 		if (!isWellOnCooldown()) {
 			clearInterval(wellTimerInterval);
@@ -2803,6 +3021,33 @@ window._resetNextRollAllowedAt = function () {
 	nextRollAllowedAt = 0;
 };
 // Generated code ends here on 2026-10-23T16:20:00Z:
+
+// Generated code starts here on 2026-12-19T02:15:46Z:
+function idleRollButtonText() {
+	try {
+		const settings = getUserSettings();
+		if (settings && typeof settings.customRollText === 'string') {
+			const custom = settings.customRollText.trim();
+			if (custom) return custom;
+		}
+	} catch (_) {}
+	return 'roll';
+}
+
+function setRollButtonRolling() {
+	rollBtn.disabled = true;
+	rollBtn.classList.add('rolling');
+	rollBtn.setAttribute('aria-busy', 'true');
+	rollBtn.textContent = 'rolling...';
+}
+
+function setRollButtonIdle() {
+	rollBtn.classList.remove('rolling');
+	rollBtn.removeAttribute('aria-busy');
+	rollBtn.textContent = idleRollButtonText();
+	rollBtn.disabled = false;
+}
+// Generated code ends here on 2026-12-19T02:15:46Z:
 
 let rollQueued = false;
 
@@ -2831,7 +3076,9 @@ function performRoll() {
 	if (now < nextRollAllowedAt) return;
 	nextRollAllowedAt = now + Math.max(250, rollSpeed * 1000);
 
-	rollBtn.disabled = true;
+	// Generated code starts here on 2026-12-19T02:15:46Z:
+	setRollButtonRolling();
+	// Generated code ends here on 2026-12-19T02:15:46Z:
 	if (window.setCursorRolling) window.setCursorRolling(true);
 
 	try {
@@ -2860,7 +3107,9 @@ function performRoll() {
 				if (window._perfMarkRollEnd) window._perfMarkRollEnd();
 			} catch (e) {
 				console.error('spinAndReveal failed:', e);
-				rollBtn.disabled = false;
+				// Generated code starts here on 2026-12-19T02:15:46Z:
+				setRollButtonIdle();
+				// Generated code ends here on 2026-12-19T02:15:46Z:
 				if (window.setCursorRolling) window.setCursorRolling(false);
 			}
 		};
@@ -2875,7 +3124,9 @@ function performRoll() {
 		}
 	} catch (e) {
 		console.error('roll failed:', e);
-		rollBtn.disabled = false;
+		// Generated code starts here on 2026-12-19T02:15:46Z:
+		setRollButtonIdle();
+		// Generated code ends here on 2026-12-19T02:15:46Z:
 		if (window.setCursorRolling) window.setCursorRolling(false);
 	}
 }
@@ -3010,7 +3261,23 @@ document.getElementById('sellAllBtn')?.addEventListener('click', sellAll);
 updateAnomalyUI();
 renderSortedInventory(sortSelect.value);
 
-setInterval(saveAllData, 10000);
+// Generated code starts here on 2026-12-19T02:25:00Z:
+setInterval(() => {
+	if (!document.hidden) saveAllData();
+}, 10000);
+// Generated code ends here on 2026-12-19T02:25:00Z:
+
+// Generated code starts here on 2026-12-19T02:15:46Z:
+// Flush a roll queued by the inline early-click handler before this script loaded.
+window.__rollReady = true;
+if (window.__rollPending) {
+	window.__rollPending = false;
+	if (!isCutscenePlaying) {
+		setRollButtonIdle();
+		performRoll();
+	}
+}
+// Generated code ends here on 2026-12-19T02:15:46Z:
 
 document.addEventListener('DOMContentLoaded', () => {
 	const btn = document.getElementById('rollBtn');
@@ -3444,15 +3711,37 @@ document.addEventListener('DOMContentLoaded', function () {
 
 document.addEventListener('keydown', (e) => {
 	if (e.repeat) return;
+	// Generated code starts here on 2026-12-19T02:15:46Z:
+	// Do not steal browser shortcuts or keys typed into text fields.
+	if (e.ctrlKey || e.metaKey || e.altKey) return;
+	const target = e.target;
+	const tag = target && target.tagName;
 	if (
-		e.target.tagName === 'INPUT' ||
-		e.target.tagName === 'TEXTAREA' ||
-		e.target.tagName === 'SELECT'
+		tag === 'INPUT' ||
+		tag === 'TEXTAREA' ||
+		tag === 'SELECT' ||
+		(target && target.isContentEditable)
 	) {
 		return;
 	}
+	// Generated code ends here on 2026-12-19T02:15:46Z:
 
-	const key = e.key.toLowerCase();
+	const key = (e.key || '').toLowerCase();
+
+	// Generated code starts here on 2026-12-19T02:15:46Z:
+	// Let Space activate the focused control instead of rolling.
+	if (
+		key === ' ' &&
+		target &&
+		target.id !== 'rollBtn' &&
+		(tag === 'BUTTON' ||
+			tag === 'A' ||
+			tag === 'SUMMARY' ||
+			(target.getAttribute && target.getAttribute('role') === 'button'))
+	) {
+		return;
+	}
+	// Generated code ends here on 2026-12-19T02:15:46Z:
 
 	// fucking spacebar to roll
 	if (key === ' ' || key === '+') {
@@ -3497,10 +3786,14 @@ document.addEventListener('keydown', (e) => {
 window.lastMouseX = window.innerWidth / 2;
 window.lastMouseY = window.innerHeight / 2;
 
-document.addEventListener('mousemove', (e) => {
-	window.lastMouseX = e.clientX;
-	window.lastMouseY = e.clientY;
-});
+document.addEventListener(
+	'mousemove',
+	(e) => {
+		window.lastMouseX = e.clientX;
+		window.lastMouseY = e.clientY;
+	},
+	{ passive: true }
+);
 
 const WELL_KEY = 'wishingWell';
 const WELL_COOLDOWN = 2 * 60 * 60 * 1000;
@@ -3574,37 +3867,58 @@ function formatWellTime(ms) {
 	return `${seconds}s`;
 }
 
+// Generated code starts here on 2026-12-19T02:25:00Z:
+// Cache well UI elements and only write changed text/disabled values on 1s timer ticks.
+let _wellUI = null;
+let _wellLast = {};
+
+function setWellText(el, key, text) {
+	if (el && _wellLast[key] !== text) {
+		_wellLast[key] = text;
+		el.textContent = text;
+	}
+}
+
 function updateWellUI() {
-	const status = document.getElementById('wellStatus');
-	const timer = document.getElementById('wellTimer');
-	const throwBtn = document.getElementById('throwWellBtn');
-	const totalThrown = document.getElementById('wellTotalThrown');
-	const totalReceived = document.getElementById('wellTotalReceived');
-	const timesThrown = document.getElementById('wellTimesThrown');
-	const successRate = document.getElementById('wellSuccessRate');
+	if (!_wellUI) {
+		_wellUI = {
+			status: document.getElementById('wellStatus'),
+			timer: document.getElementById('wellTimer'),
+			throwBtn: document.getElementById('throwWellBtn'),
+			totalThrown: document.getElementById('wellTotalThrown'),
+			totalReceived: document.getElementById('wellTotalReceived'),
+			timesThrown: document.getElementById('wellTimesThrown'),
+			successRate: document.getElementById('wellSuccessRate'),
+		};
+	}
+	const { status, timer, throwBtn, totalThrown, totalReceived, timesThrown, successRate } = _wellUI;
 
 	if (!status || !timer || !throwBtn) return;
 
-	if (isWellOnCooldown()) {
+	const onCooldown = isWellOnCooldown();
+	if (_wellLast.disabled !== !onCooldown) {
+		_wellLast.disabled = !onCooldown;
+		throwBtn.disabled = !onCooldown;
+	}
+	if (onCooldown) {
 		const remaining = getRemainingCooldown();
-		throwBtn.disabled = true;
-		status.textContent = 'the well is recovering its magic...';
-		timer.textContent = `available in: ${formatWellTime(remaining)}`;
+		setWellText(status, 'status', 'the well is recovering its magic...');
+		setWellText(timer, 'timer', `available in: ${formatWellTime(remaining)}`);
 	} else {
-		throwBtn.disabled = false;
-		status.textContent = 'ready to accept your offering';
-		timer.textContent = '';
+		setWellText(status, 'status', 'ready to accept your offering');
+		setWellText(timer, 'timer', '');
 	}
 
-	if (totalThrown) totalThrown.textContent = formatNum(wellData.totalThrown);
-	if (totalReceived) totalReceived.textContent = formatNum(wellData.totalReceived);
-	if (timesThrown) timesThrown.textContent = formatNum(wellData.timesThrown);
+	setWellText(totalThrown, 'totalThrown', formatNum(wellData.totalThrown));
+	setWellText(totalReceived, 'totalReceived', formatNum(wellData.totalReceived));
+	setWellText(timesThrown, 'timesThrown', formatNum(wellData.timesThrown));
 	if (successRate) {
 		const rate =
 			wellData.timesThrown > 0 ? Math.round((wellData.successes / wellData.timesThrown) * 100) : 0;
-		successRate.textContent = `${rate}%`;
+		setWellText(successRate, 'successRate', `${rate}%`);
 	}
 }
+// Generated code ends here on 2026-12-19T02:25:00Z:
 
 function getWellLuckChance() {
 	let chance = ShopX.val('wellLuck');

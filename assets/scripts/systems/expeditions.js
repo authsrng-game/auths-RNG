@@ -178,27 +178,69 @@
 		});
 	}
 
+	// Generated code starts here on 2026-12-19T02:25:00Z:
+	// Skip background renders and fast-path unchanged states so the 3s loop does not rebuild the whole panel.
+	let _lastExpedRenderKey = null;
+
 	function renderExpeditions() {
+		if (document.hidden) return;
 		const container = document.getElementById('expeditionsContainer');
 		if (!container) return;
 
 		if (!isUnlocked()) {
+			const lockedKey = 'locked';
+			if (_lastExpedRenderKey === lockedKey && container.children.length > 0) return;
 			container.innerHTML = `
         <div class="starmap-locked">
           <div class="starmap-locked-icon">${iconMarkup('hourglass')}</div>
           <div class="starmap-locked-text">expeditions are locked</div>
           <div class="starmap-locked-sub">complete the hard gauntlet to unlock</div>
         </div>`;
+			_lastExpedRenderKey = lockedKey;
 			return;
 		}
 
 		const d = loadData();
 		const rolls = typeof totalRolls !== 'undefined' ? totalRolls : 0;
+		const now = Date.now();
 
-		if (d.active && Date.now() >= d.active.startTime + d.active.duration) {
+		if (d.active && now >= d.active.startTime + d.active.duration) {
+			_lastExpedRenderKey = null;
 			resolveExpedition(d);
 			return;
 		}
+
+		const onCooldown = !d.active && now < (d.cooldownUntil || 0);
+		const luckKey = (typeof globalLuckMultiplier !== 'undefined' ? globalLuckMultiplier : 1).toFixed(1);
+		const lockKey = LENGTHS.map((l) => (rolls >= l.unlockRolls ? '1' : '0')).join('');
+		const stateKey = d.active
+			? `a:${d.active.lengthId}:${d.active.startTime}:${d.active.duration}:${d.active.riskMode ? 1 : 0}:${luckKey}`
+			: `i:${onCooldown ? 1 : 0}:${lockKey}:${luckKey}`;
+
+		if (stateKey === _lastExpedRenderKey && container.children.length > 0) {
+			if (d.active) {
+				const remaining = d.active.startTime + d.active.duration - now;
+				const pct = Math.min(100, 100 - (remaining / d.active.duration) * 100);
+				const timerEl = container.querySelector('.expedition-active-timer');
+				if (timerEl) timerEl.textContent = `returns in ${fmtTime(Math.max(0, remaining))}`;
+				const barEl = container.querySelector('.gauntlet-bar');
+				if (barEl) barEl.style.width = pct + '%';
+				if (timerEl) return;
+				_lastExpedRenderKey = null;
+			} else if (onCooldown) {
+				const cdEl = container.querySelector('.expedition-cooldown-box');
+				if (cdEl) {
+					const text = `expeditions recovering... available in ${fmtTime(d.cooldownUntil - now)}`;
+					if (cdEl.textContent !== text) cdEl.textContent = text;
+					return;
+				}
+				_lastExpedRenderKey = null;
+			} else {
+				return;
+			}
+		}
+		_lastExpedRenderKey = stateKey;
+		// Generated code ends here on 2026-12-19T02:25:00Z:
 
 		container.innerHTML = '';
 
@@ -224,8 +266,6 @@
 			container.appendChild(cd);
 		}
 
-		const onCooldown = Date.now() < d.cooldownUntil;
-
 		LENGTHS.forEach((len) => {
 			const locked = rolls < len.unlockRolls;
 			const card = document.createElement('div');
@@ -238,7 +278,7 @@
         ${
 					locked
 						? `<div class="expedition-card-locked">${iconMarkup('lock')} unlocks at ${len.unlockRolls.toLocaleString()} rolls</div>`
-						: `<div class="expedition-card-desc">sends your current luck (${(typeof globalLuckMultiplier !== 'undefined' ? globalLuckMultiplier : 1).toFixed(1)}x) out rolling. can't roll manually while active.</div>
+						: `<div class="expedition-card-desc">sends your current luck (${(typeof globalLuckMultiplier !== 'undefined' ? globalLuckMultiplier : 1).toFixed(1)}x) out rolling. manual rolls stay available while active.</div>
            <div class="expedition-card-actions">
              <button class="small" data-len="${len.id}" data-risk="0" ${onCooldown ? 'disabled' : ''}>launch</button>
              <button class="small expedition-risk-btn" data-len="${len.id}" data-risk="1" ${onCooldown ? 'disabled' : ''}>risky launch (2x luck, 0.5x rolls)</button>
@@ -264,7 +304,11 @@
 	}
 
 	window.renderExpeditions = renderExpeditions;
-	setInterval(renderExpeditions, 3000);
+	// Generated code starts here on 2026-12-19T02:25:00Z:
+	setInterval(() => {
+		if (!document.hidden) renderExpeditions();
+	}, 3000);
+	// Generated code ends here on 2026-12-19T02:25:00Z:
 
 	// Generated code starts here on 2026-04-02T12:00:00Z:
 	document.addEventListener('visibilitychange', () => {

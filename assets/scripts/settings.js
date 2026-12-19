@@ -422,41 +422,83 @@
 		}
 
 		if (!devInterval) {
-			devInterval = setInterval(() => updateDevStats(panel, settings), 500);
+			// Generated code starts here on 2026-12-19T02:25:00Z:
+			devInterval = setInterval(() => {
+				if (!document.hidden) updateDevStats(panel, settings);
+			}, 500);
+			// Generated code ends here on 2026-12-19T02:25:00Z:
 		}
 	}
 	// Generated code ends here on 2026-11-01T12:00:00Z:
 
-	function updateDevStats(panel, settings) {
-		const fps = window._devFPS || '--';
-		const fpsEl = document.getElementById('dc-fps');
-		if (fpsEl) {
-			fpsEl.textContent = fps;
-			fpsEl.className = 'stat-v' + (fps >= 58 ? ' good' : fps >= 40 ? '' : ' warn');
+	// Generated code starts here on 2026-12-19T02:25:00Z:
+	// Cache dev overlay elements and skip unchanged DOM writes on the 500ms tick.
+	let _devStatEls = null;
+	const _devStatLast = {};
+
+	function setDevStatText(key, el, text) {
+		if (el && _devStatLast[key] !== text) {
+			_devStatLast[key] = text;
+			el.textContent = text;
 		}
-		const rollsEl = document.getElementById('dc-rolls');
-		if (rollsEl)
-			rollsEl.textContent = typeof totalRolls !== 'undefined' ? totalRolls.toLocaleString() : '--';
-		const ptsEl = document.getElementById('dc-pts');
-		if (ptsEl) ptsEl.textContent = typeof points !== 'undefined' ? formatNum(points) : '--';
-		const luckEl = document.getElementById('dc-luck');
-		if (luckEl) {
-			const lv = typeof globalLuckMultiplier !== 'undefined' ? globalLuckMultiplier : 1;
-			luckEl.textContent = formatMult(lv) + 'x';
-			luckEl.className = 'stat-v' + (lv >= 2 ? ' warn' : '');
-		}
-		const anomEl = document.getElementById('dc-anom');
-		if (anomEl) anomEl.textContent = typeof anomalies !== 'undefined' ? anomalies : '--';
-		const memEl = document.getElementById('dc-mem');
-		if (memEl)
-			memEl.textContent = performance.memory
-				? Math.round(performance.memory.usedJSHeapSize / 1024 / 1024) + 'MB'
-				: '--';
-		const pageEl = document.getElementById('dc-page');
-		if (pageEl)
-			pageEl.textContent =
-				typeof window._currentPage !== 'undefined' ? window._currentPage + 1 : '--';
 	}
+
+	function updateDevStats(panel, settings) {
+		if (!_devStatEls) {
+			_devStatEls = {
+				fps: document.getElementById('dc-fps'),
+				rolls: document.getElementById('dc-rolls'),
+				pts: document.getElementById('dc-pts'),
+				luck: document.getElementById('dc-luck'),
+				anom: document.getElementById('dc-anom'),
+				mem: document.getElementById('dc-mem'),
+				page: document.getElementById('dc-page'),
+			};
+		}
+		const els = _devStatEls;
+		const fps = window._devFPS || '--';
+		if (els.fps) {
+			setDevStatText('fps', els.fps, String(fps));
+			const fpsClass = 'stat-v' + (fps >= 58 ? ' good' : fps >= 40 ? '' : ' warn');
+			if (_devStatLast.fpsClass !== fpsClass) {
+				_devStatLast.fpsClass = fpsClass;
+				els.fps.className = fpsClass;
+			}
+		}
+		setDevStatText(
+			'rolls',
+			els.rolls,
+			typeof totalRolls !== 'undefined' ? totalRolls.toLocaleString() : '--'
+		);
+		setDevStatText('pts', els.pts, typeof points !== 'undefined' ? formatNum(points) : '--');
+		if (els.luck) {
+			const lv = typeof globalLuckMultiplier !== 'undefined' ? globalLuckMultiplier : 1;
+			setDevStatText('luck', els.luck, formatMult(lv) + 'x');
+			const luckClass = 'stat-v' + (lv >= 2 ? ' warn' : '');
+			if (_devStatLast.luckClass !== luckClass) {
+				_devStatLast.luckClass = luckClass;
+				els.luck.className = luckClass;
+			}
+		}
+		setDevStatText(
+			'anom',
+			els.anom,
+			String(typeof anomalies !== 'undefined' ? anomalies : '--')
+		);
+		setDevStatText(
+			'mem',
+			els.mem,
+			performance.memory
+				? Math.round(performance.memory.usedJSHeapSize / 1024 / 1024) + 'MB'
+				: '--'
+		);
+		setDevStatText(
+			'page',
+			els.page,
+			String(typeof window._currentPage !== 'undefined' ? window._currentPage + 1 : '--')
+		);
+	}
+	// Generated code ends here on 2026-12-19T02:25:00Z:
 
 	function initDevConsole(panel) {
 		const logEl = document.getElementById('dc-log');
@@ -818,10 +860,16 @@
 		});
 
 		if (watchInterval) clearInterval(watchInterval);
+		// Generated code starts here on 2026-12-19T02:25:00Z:
+		let watchTabEl = document.getElementById('dct-watch');
 		watchInterval = setInterval(() => {
-			const watchTab = document.getElementById('dct-watch');
-			if (watchTab && watchTab.style.display !== 'none' && watchExprs.length) renderWatchList();
+			if (document.hidden) return;
+			if (!watchTabEl || !watchTabEl.isConnected)
+				watchTabEl = document.getElementById('dct-watch');
+			if (watchTabEl && watchTabEl.style.display !== 'none' && watchExprs.length)
+				renderWatchList();
 		}, 500);
+		// Generated code ends here on 2026-12-19T02:25:00Z:
 
 		// dragging to moving
 		(function () {
@@ -1561,7 +1609,12 @@
 
 		const rollBtn = el('rollBtn');
 		if (rollBtn) {
-			rollBtn.textContent = (settings.customRollText || '').trim() || 'roll';
+			// Generated code starts here on 2026-12-19T02:15:46Z:
+			// Do not overwrite the active roll feedback label while a roll is in progress.
+			if (!rollBtn.classList.contains('rolling')) {
+				rollBtn.textContent = (settings.customRollText || '').trim() || 'roll';
+			}
+			// Generated code ends here on 2026-12-19T02:15:46Z:
 			const sizeMap = {
 				small: '8px 14px',
 				normal: '12px 24px',

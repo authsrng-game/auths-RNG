@@ -282,16 +282,25 @@
 		phaseAim();
 	}
 
+	// Generated code starts here on 2026-12-19T02:25:00Z:
+	// Skip polling work in background tabs and cache the gun spot element across ticks.
+	let _dealerGunSpotEl = null;
+
 	function decorate() {
+		if (document.hidden) return;
 		if (!store()) return;
 		const container = document.getElementById('dealerContainer');
 		const d = store().load();
 		const away = !d.session && Date.now() < (d.cooldownUntil || 0);
 		const visible = !!container && container.offsetParent !== null;
 		const show = visible && !d.dead && (d.wins || 0) >= WINS_FOR_GUN && !away;
-		let spot = document.getElementById('dealerGunSpot');
+		let spot = _dealerGunSpotEl;
+		if (!spot || !spot.isConnected) {
+			spot = document.getElementById('dealerGunSpot');
+			_dealerGunSpotEl = spot;
+		}
 		if (!show) {
-			if (spot) spot.style.display = 'none';
+			if (spot && spot.style.display !== 'none') spot.style.display = 'none';
 			return;
 		}
 		if (!spot) {
@@ -304,11 +313,17 @@
 			spot.addEventListener('mouseleave', () => (spot.style.opacity = '0.4'));
 			spot.addEventListener('click', pickUp);
 			document.body.appendChild(spot);
+			_dealerGunSpotEl = spot;
 		}
-		spot.style.display = '';
+		if (spot.style.display !== '') spot.style.display = '';
 	}
+	// Generated code ends here on 2026-12-19T02:25:00Z:
 
-	setInterval(decorate, 500);
+	// Generated code starts here on 2026-12-19T02:25:00Z:
+	setInterval(() => {
+		if (!document.hidden) decorate();
+	}, 500);
+	// Generated code ends here on 2026-12-19T02:25:00Z:
 
 	function dripLeft(d) {
 		return Math.max(0, (d.nextDripAt || 0) - Date.now());
@@ -324,16 +339,36 @@
 		refreshDrip();
 	}
 
+	// Generated code starts here on 2026-12-19T02:25:00Z:
+	let _dripStatusEl = null;
+	let _dripBtnEl = null;
+	let _lastDripText = null;
+	let _lastDripDisabled = null;
+
 	function refreshDrip() {
-		const status = document.getElementById('dealerDripText');
-		const btn = document.getElementById('dealerDripBtn');
+		if (document.hidden) return;
+		if (!_dripStatusEl || !_dripStatusEl.isConnected)
+			_dripStatusEl = document.getElementById('dealerDripText');
+		if (!_dripBtnEl || !_dripBtnEl.isConnected)
+			_dripBtnEl = document.getElementById('dealerDripBtn');
+		const status = _dripStatusEl;
+		const btn = _dripBtnEl;
 		if (!status || !btn || !store()) return;
 		const left = dripLeft(store().load());
-		status.textContent = left
+		const text = left
 			? `something will be left for you in ${fmtTime(left)}.`
 			: `${DRIP_REWARD} anomalies are waiting.`;
-		btn.disabled = left > 0;
+		if (_lastDripText !== text) {
+			_lastDripText = text;
+			status.textContent = text;
+		}
+		const disabled = left > 0;
+		if (_lastDripDisabled !== disabled) {
+			_lastDripDisabled = disabled;
+			btn.disabled = disabled;
+		}
 	}
+	// Generated code ends here on 2026-12-19T02:25:00Z:
 
 	function renderDead(container) {
 		container.innerHTML = '';
@@ -354,7 +389,11 @@
 		refreshDrip();
 	}
 
-	setInterval(refreshDrip, 1000);
+	// Generated code starts here on 2026-12-19T02:25:00Z:
+	setInterval(() => {
+		if (!document.hidden) refreshDrip();
+	}, 1000);
+	// Generated code ends here on 2026-12-19T02:25:00Z:
 
 	window.DealerGun = { hint, decorate, renderDead };
 	window.renderDealer?.();

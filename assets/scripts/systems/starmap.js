@@ -627,7 +627,12 @@
 		} else if (item.type === 'cosmetic') {
 			localStorage.setItem('cosmeticUnlock_' + item.id, '1');
 			showAnomalyPopup?.(`✦ ${item.name} unlocked!`);
-			if (item.id === 'star_trail') initStarTrail();
+			// Generated code starts here on 2026-12-19T02:25:00Z:
+			if (item.id === 'star_trail') {
+				_starTrailUnlockedCache = null;
+				initStarTrail();
+			}
+			// Generated code ends here on 2026-12-19T02:25:00Z:
 		} else if (item.type === 'anomalies') {
 			if (typeof anomalies !== 'undefined') {
 				anomalies += 500;
@@ -646,15 +651,31 @@
 	}
 
 	// Generated code starts here on 2026-03-31T20:00:00Z:
+	// Generated code starts here on 2026-12-19T02:25:00Z:
+	// Cache the unlock flag instead of reading and parsing localStorage on every mousemove.
+	let _starTrailUnlockedCache = null;
+	window.addEventListener('storage', (e) => {
+		if (e.key === 'cosmeticUnlock_star_trail' || e.key === STARMAP_KEY) {
+			_starTrailUnlockedCache = null;
+			if (isStarTrailUnlocked()) initStarTrail();
+		}
+	});
+	// Generated code ends here on 2026-12-19T02:25:00Z:
 	function isStarTrailUnlocked() {
-		if (localStorage.getItem('cosmeticUnlock_star_trail') === '1') return true;
+		if (_starTrailUnlockedCache !== null) return _starTrailUnlockedCache;
+		if (localStorage.getItem('cosmeticUnlock_star_trail') === '1') {
+			_starTrailUnlockedCache = true;
+			return true;
+		}
 		try {
 			const parsed = JSON.parse(localStorage.getItem(STARMAP_KEY) || '{}');
 			if (parsed?.shopPurchases?.star_trail) {
 				localStorage.setItem('cosmeticUnlock_star_trail', '1');
+				_starTrailUnlockedCache = true;
 				return true;
 			}
 		} catch (_) {}
+		_starTrailUnlockedCache = false;
 		return false;
 	}
 	// Generated code ends here on 2026-03-31T20:00:00Z:
@@ -694,6 +715,9 @@
 
 	// Shard tick every 60s
 	setInterval(() => {
+		// Generated code starts here on 2026-12-19T02:25:00Z:
+		if (document.hidden) return;
+		// Generated code ends here on 2026-12-19T02:25:00Z:
 		const d = getData();
 		if (!d.constellations?.length) return;
 		accrueShards(d);

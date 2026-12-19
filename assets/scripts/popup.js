@@ -403,9 +403,25 @@ console.log(performance.now());
 		initAllDropdowns();
 	}
 
-	const ddObserver = new MutationObserver(() => {
-		document.querySelectorAll('select:not([_ddInit])').forEach(initDropdown);
+	// Generated code starts here on 2026-12-19T02:25:00Z:
+	// Scan only newly added subtrees instead of querying the whole document on every mutation.
+	function forEachAddedMatch(mutations, selector, fn) {
+		for (let i = 0; i < mutations.length; i++) {
+			const added = mutations[i].addedNodes;
+			for (let j = 0; j < added.length; j++) {
+				const node = added[j];
+				if (node.nodeType !== 1) continue;
+				if (node.matches(selector)) fn(node);
+				if (!node.querySelectorAll) continue;
+				node.querySelectorAll(selector).forEach(fn);
+			}
+		}
+	}
+
+	const ddObserver = new MutationObserver((mutations) => {
+		forEachAddedMatch(mutations, 'select:not([_ddInit])', initDropdown);
 	});
+	// Generated code ends here on 2026-12-19T02:25:00Z:
 	ddObserver.observe(document.body, { childList: true, subtree: true });
 
 	// file input styliung
@@ -456,9 +472,11 @@ console.log(performance.now());
 		initAllFileInputs();
 	}
 
-	const fileObserver = new MutationObserver(() => {
-		document.querySelectorAll('input[type="file"]:not([_fileInit])').forEach(initFileInput);
+	// Generated code starts here on 2026-12-19T02:25:00Z:
+	const fileObserver = new MutationObserver((mutations) => {
+		forEachAddedMatch(mutations, 'input[type="file"]:not([_fileInit])', initFileInput);
 	});
+	// Generated code ends here on 2026-12-19T02:25:00Z:
 	fileObserver.observe(document.body, { childList: true, subtree: true });
 
 	const TEXT_WRAP_CSS = 'position:relative;display:inline-block;width:100%;font-family:monospace;';
@@ -505,8 +523,14 @@ console.log(performance.now());
 		initAllTextInputs();
 	}
 
-	const textObserver = new MutationObserver(() => {
-		initAllTextInputs();
+	// Generated code starts here on 2026-12-19T02:25:00Z:
+	const textObserver = new MutationObserver((mutations) => {
+		forEachAddedMatch(
+			mutations,
+			'input[type="text"]:not([_txtInit]), input[type="number"]:not([_txtInit])',
+			initTextInput
+		);
 	});
+	// Generated code ends here on 2026-12-19T02:25:00Z:
 	textObserver.observe(document.body, { childList: true, subtree: true });
 })();

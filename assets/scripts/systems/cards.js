@@ -365,6 +365,12 @@
 
 	const exclusiveInventory = new Map();
 
+	// Generated code starts here on 2026-12-19T02:25:00Z:
+	// Cache per-pack collected counts and completed-pack bonuses so hot queries do not scan the inventory.
+	const _packCounts = new Map();
+	let _bonusCache = null;
+	// Generated code ends here on 2026-12-19T02:25:00Z:
+
 	let activeInventoryTab = 'rarities';
 	let openingTimers = [];
 	let openingInterval = null;
@@ -387,11 +393,9 @@
 	}
 
 	function packCollected(pack) {
-		let count = 0;
-		exclusiveInventory.forEach((entry) => {
-			if (entry.rarityObj.exclusivePack === pack.id) count++;
-		});
-		return count;
+		// Generated code starts here on 2026-12-19T02:25:00Z:
+		return _packCounts.get(pack.id) || 0;
+		// Generated code ends here on 2026-12-19T02:25:00Z:
 	}
 
 	function isPackComplete(pack) {
@@ -402,16 +406,35 @@
 		return PACKS.filter((pack) => isPackComplete(pack));
 	}
 
+	// Generated code starts here on 2026-12-19T02:25:00Z:
+	function getBonuses() {
+		if (_bonusCache) return _bonusCache;
+		let rollSpeed = 0;
+		let wellLuck = 0;
+		PACKS.forEach((pack) => {
+			if (!isPackComplete(pack)) return;
+			rollSpeed += pack.rewards.rollSpeed;
+			wellLuck += pack.rewards.wellLuck;
+		});
+		_bonusCache = { rollSpeed, wellLuck };
+		return _bonusCache;
+	}
+
 	function getRollSpeedBonus() {
-		return completedPacks().reduce((sum, pack) => sum + pack.rewards.rollSpeed, 0);
+		return getBonuses().rollSpeed;
 	}
 
 	function getWellLuckBonus() {
-		return completedPacks().reduce((sum, pack) => sum + pack.rewards.wellLuck, 0);
+		return getBonuses().wellLuck;
 	}
+	// Generated code ends here on 2026-12-19T02:25:00Z:
 
 	function loadExclusiveInventory() {
 		exclusiveInventory.clear();
+		// Generated code starts here on 2026-12-19T02:25:00Z:
+		_packCounts.clear();
+		_bonusCache = null;
+		// Generated code ends here on 2026-12-19T02:25:00Z:
 		try {
 			const raw = localStorage.getItem(INVENTORY_KEY);
 			if (!raw) return;
@@ -430,7 +453,14 @@
 					typeof item === 'string' ? 1 : Math.max(1, Math.floor(Number(item.count) || 1));
 				const existing = exclusiveInventory.get(rarity.name);
 				if (existing) existing.count += count;
-				else exclusiveInventory.set(rarity.name, { rarityObj: rarity, count });
+				else {
+					// Generated code starts here on 2026-12-19T02:25:00Z:
+					exclusiveInventory.set(rarity.name, { rarityObj: rarity, count });
+					const packId = rarity.exclusivePack;
+					_packCounts.set(packId, (_packCounts.get(packId) || 0) + 1);
+					_bonusCache = null;
+					// Generated code ends here on 2026-12-19T02:25:00Z:
+				}
 			});
 		} catch (e) {
 			console.warn('[cards] failed to load exclusive inventory:', e);
@@ -458,20 +488,22 @@
 		if (_exclusiveCounterEl.textContent !== text) _exclusiveCounterEl.textContent = text;
 	}
 
+	// Generated code starts here on 2026-12-19T02:25:00Z:
+	let _openPackBtnEl = null;
+	let _lastCardsUnlocked = null;
+
 	function refreshCardsUI() {
-		const btn = document.getElementById('openPackBtn');
+		if (!_openPackBtnEl) _openPackBtnEl = document.getElementById('openPackBtn');
+		const btn = _openPackBtnEl;
 		if (!btn) return;
 		const unlocked = isCardsUnlocked();
-		if (unlocked) {
-			btn.disabled = false;
-			btn.style.display = 'flex';
-			btn.classList.add('visible');
-		} else {
-			btn.disabled = true;
-			btn.style.display = 'none';
-			btn.classList.remove('visible');
-		}
+		if (_lastCardsUnlocked === unlocked) return;
+		_lastCardsUnlocked = unlocked;
+		btn.disabled = !unlocked;
+		btn.style.display = unlocked ? 'flex' : 'none';
+		btn.classList.toggle('visible', unlocked);
 	}
+	// Generated code ends here on 2026-12-19T02:25:00Z:
 
 	function weightedIndex(pool, weightOf) {
 		let total = 0;
@@ -515,6 +547,11 @@
 		} else {
 			entry = { rarityObj: rarity, count: 1 };
 			exclusiveInventory.set(rarity.name, entry);
+			// Generated code starts here on 2026-12-19T02:25:00Z:
+			const packId = rarity.exclusivePack;
+			_packCounts.set(packId, (_packCounts.get(packId) || 0) + 1);
+			_bonusCache = null;
+			// Generated code ends here on 2026-12-19T02:25:00Z:
 		}
 
 		if (typeof shopUpgrades !== 'undefined' && shopUpgrades.duplicate > 0) {
@@ -555,8 +592,10 @@
 		const text = `cards: completed the ${pack.name} pack! +${formatPct(
 			pack.rewards.rollSpeed
 		)} roll speed, +${formatPct(pack.rewards.wellLuck)} wishing well chances`;
+		// Generated code starts here on 2026-12-19T02:15:46Z:
+		// showAnomalyPopup already adds the text to the notification center.
 		if (typeof showAnomalyPopup === 'function') showAnomalyPopup(text);
-		if (typeof addNotification === 'function') addNotification(text);
+		// Generated code ends here on 2026-12-19T02:15:46Z:
 		if (typeof window.refreshAllDisplays === 'function') window.refreshAllDisplays();
 	}
 
@@ -598,7 +637,9 @@
 		return earned;
 	}
 
-	function sellAllExclusiveRarities(silent = true) {
+	// Generated code starts here on 2026-12-19T02:15:46Z:
+	function sellAllExclusiveRarities(silent = false) {
+	// Generated code ends here on 2026-12-19T02:15:46Z:
 		let total = 0;
 		let kinds = 0;
 		for (const name of exclusiveInventory.keys()) {
@@ -836,11 +877,17 @@
 	}
 
 	function attachTilt(card) {
-		const state = { tx: 0, ty: 0, tz: 0, cx: 0, cy: 0, cz: 0, raf: 0 };
+		// Generated code starts here on 2026-12-19T02:25:00Z:
+		// Cache the card rectangle and coalesce hover style writes into the animation frame.
+		const state = { tx: 0, ty: 0, tz: 0, cx: 0, cy: 0, cz: 0, gx: null, gy: null, rect: null, raf: 0 };
 		const render = () => {
 			card.style.transform = `perspective(900px) rotateX(${state.cx.toFixed(2)}deg) rotateY(${state.cy.toFixed(
 				2
 			)}deg) translateZ(${state.cz.toFixed(2)}px)`;
+			if (state.gx !== null) {
+				card.style.setProperty('--glare-x', state.gx);
+				card.style.setProperty('--glare-y', state.gy);
+			}
 		};
 		const tick = () => {
 			state.raf = 0;
@@ -865,9 +912,13 @@
 		const kick = () => {
 			if (!state.raf) state.raf = requestAnimationFrame(tick);
 		};
+		card.addEventListener('pointerenter', () => {
+			state.rect = card.getBoundingClientRect();
+		});
 		card.addEventListener('pointermove', (e) => {
-			const rect = card.getBoundingClientRect();
+			const rect = state.rect || card.getBoundingClientRect();
 			if (!rect.width || !rect.height) return;
+			state.rect = rect;
 			const nx = (e.clientX - rect.left) / rect.width - 0.5;
 			const ny = (e.clientY - rect.top) / rect.height - 0.5;
 			if (!document.body.classList.contains('reduce-motion')) {
@@ -875,16 +926,18 @@
 				state.ty = nx * 18;
 				state.tz = 10;
 			}
-			card.style.setProperty('--glare-x', ((nx + 0.5) * 100).toFixed(1) + '%');
-			card.style.setProperty('--glare-y', ((ny + 0.5) * 100).toFixed(1) + '%');
+			state.gx = ((nx + 0.5) * 100).toFixed(1) + '%';
+			state.gy = ((ny + 0.5) * 100).toFixed(1) + '%';
 			kick();
 		});
 		card.addEventListener('pointerleave', () => {
+			state.rect = null;
 			state.tx = 0;
 			state.ty = 0;
 			state.tz = 0;
 			kick();
 		});
+		// Generated code ends here on 2026-12-19T02:25:00Z:
 	}
 
 	function buildPackOption(pack) {
@@ -1220,8 +1273,18 @@
 		}
 	}
 
+	// Generated code starts here on 2026-12-19T02:15:46Z:
 	function resetCardsState() {
+		try {
+			localStorage.removeItem(UNLOCK_KEY);
+			localStorage.removeItem(INVENTORY_KEY);
+		} catch (_) {}
 		exclusiveInventory.clear();
+		// Generated code ends here on 2026-12-19T02:15:46Z:
+		// Generated code starts here on 2026-12-19T02:25:00Z:
+		_packCounts.clear();
+		_bonusCache = null;
+		// Generated code ends here on 2026-12-19T02:25:00Z:
 		updateExclusiveCollectedCounter();
 		if (activeInventoryTab === 'exclusive') renderExclusiveInventory();
 		if (typeof recalcShopDerivedStats === 'function') recalcShopDerivedStats();
@@ -1297,10 +1360,12 @@
 			return pack ? isPackComplete(pack) : false;
 		},
 		getCompletedPacks: () => completedPacks().map((pack) => pack.id),
-		getBonuses: () => ({
-			rollSpeed: getRollSpeedBonus(),
-			wellLuck: getWellLuckBonus(),
-		}),
+		// Generated code starts here on 2026-12-19T02:25:00Z:
+		getBonuses: () => {
+			const bonuses = getBonuses();
+			return { rollSpeed: bonuses.rollSpeed, wellLuck: bonuses.wellLuck };
+		},
+		// Generated code ends here on 2026-12-19T02:25:00Z:
 		getRollSpeedBonus,
 		getWellLuckBonus,
 		renderIndex,

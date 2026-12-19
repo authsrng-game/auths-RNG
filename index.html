@@ -542,8 +542,16 @@ Last release date on nightly: ${nightlyRDate}`;
 					if (!chip) return;
 
 					const PROX_RADIUS = 160; // px away it starts reacting
+					// Generated code starts here on 2026-12-19T02:25:00Z:
+					// Coalesce pointer updates to one layout read/style write per animation frame.
+					let rafId = 0;
+					let pendingEvent = null;
 
-					function onMove(e) {
+					function applyMove() {
+						rafId = 0;
+						const e = pendingEvent;
+						if (!e) return;
+						pendingEvent = null;
 						const rect = chip.getBoundingClientRect();
 						const cx = rect.left + rect.width / 2;
 						const cy = rect.top + rect.height / 2;
@@ -561,6 +569,12 @@ Last release date on nightly: ${nightlyRDate}`;
 						const strength = Math.max(0, 1 - edgeDist / PROX_RADIUS);
 						chip.style.setProperty('--glow-opacity', strength.toFixed(3));
 					}
+
+					function onMove(e) {
+						pendingEvent = e;
+						if (!rafId) rafId = requestAnimationFrame(applyMove);
+					}
+					// Generated code ends here on 2026-12-19T02:25:00Z:
 
 					window.addEventListener('mousemove', onMove, { passive: true });
 				})();
@@ -599,6 +613,24 @@ Last release date on nightly: ${nightlyRDate}`;
 						<!-- Generated code starts here on 2026-06-18T02:00:00Z: -->
 						<button id="rollBtn" class="lazy" title="Roll for a rarity (Space)">roll</button>
 						<!-- Generated code ends here on 2026-06-18T02:00:00Z: -->
+						<!-- Generated code starts here on 2026-12-19T02:15:46Z: -->
+						<script>
+							(function () {
+								const btn = document.getElementById('rollBtn');
+								if (!btn) return;
+								window.__rollReady = false;
+								window.__rollPending = false;
+								btn.addEventListener('click', function () {
+									if (window.__rollReady) return;
+									btn.classList.add('rolling');
+									btn.setAttribute('aria-busy', 'true');
+									btn.textContent = 'rolling...';
+									btn.disabled = true;
+									window.__rollPending = true;
+								});
+							})();
+						</script>
+						<!-- Generated code ends here on 2026-12-19T02:15:46Z: -->
 						<button
 							id="openPackBtn"
 							class="lazy"
@@ -2557,6 +2589,9 @@ Last release date on nightly: ${nightlyRDate}`;
 				const toggleBtn = document.getElementById('autoRollBtn');
 				let stopTicker = null;
 				let nextRollAt = 0;
+				// Generated code starts here on 2026-12-19T02:25:00Z:
+				let rollBtnEl = null;
+				// Generated code ends here on 2026-12-19T02:25:00Z:
 
 				function createTicker(fn, ms) {
 					let stop = () => {};
@@ -2647,9 +2682,12 @@ Last release date on nightly: ${nightlyRDate}`;
 					}
 
 					let rollsThisTick = 0;
+					// Generated code starts here on 2026-12-19T02:25:00Z:
+					if (!rollBtnEl || !rollBtnEl.isConnected) rollBtnEl = document.getElementById('rollBtn');
+					const rollBtn = rollBtnEl;
+					// Generated code ends here on 2026-12-19T02:25:00Z:
 					while (Date.now() >= nextRollAt && rollsThisTick < MAX_AUTO_ROLL_CATCHUP_PER_TICK) {
 						if (typeof isCutscenePlaying !== 'undefined' && isCutscenePlaying) break;
-						const rollBtn = document.getElementById('rollBtn');
 						if (!rollBtn || rollBtn.disabled || !window.performRoll) break;
 
 						if (typeof window._resetNextRollAllowedAt === 'function') {
@@ -2747,6 +2785,23 @@ Last release date on nightly: ${nightlyRDate}`;
 				let holdThresholdTimer = null;
 				let isPointerDown = false;
 				let idleTimer = null;
+				// Generated code starts here on 2026-12-19T02:25:00Z:
+				let cursorRafId = 0;
+				let pendingCursorX = 0;
+				let pendingCursorY = 0;
+				let lastCursorMove = 0;
+				let cursorIdleCheckTimer = null;
+
+				function checkCursorIdle() {
+					cursorIdleCheckTimer = null;
+					const elapsed = Date.now() - lastCursorMove;
+					if (elapsed >= 2500) {
+						cursor.classList.add('idle');
+						return;
+					}
+					cursorIdleCheckTimer = setTimeout(checkCursorIdle, 2500 - elapsed);
+				}
+				// Generated code ends here on 2026-12-19T02:25:00Z:
 
 				function plusRest() {
 					return cursor.classList.contains('blocked')
@@ -2805,14 +2860,27 @@ Last release date on nightly: ${nightlyRDate}`;
 					cursor.classList.remove('holding');
 				}
 
+				// Generated code starts here on 2026-12-19T02:25:00Z:
+				// Move the cursor on animation frames and reuse one idle timer instead of resetting it on every event.
+				function applyCursorMove() {
+					cursorRafId = 0;
+					cursor.style.left = pendingCursorX + 'px';
+					cursor.style.top = pendingCursorY + 'px';
+				}
+
 				window.addEventListener('mousemove', (e) => {
-					cursor.style.left = e.clientX + 'px';
-					cursor.style.top = e.clientY + 'px';
+					pendingCursorX = e.clientX;
+					pendingCursorY = e.clientY;
+					if (!cursorRafId) cursorRafId = requestAnimationFrame(applyCursorMove);
 
 					cursor.classList.remove('idle');
 					clearTimeout(idleTimer);
-					idleTimer = setTimeout(() => cursor.classList.add('idle'), 2500);
+					lastCursorMove = Date.now();
+					if (!cursorIdleCheckTimer) {
+						cursorIdleCheckTimer = setTimeout(checkCursorIdle, 2500);
+					}
 				});
+				// Generated code ends here on 2026-12-19T02:25:00Z:
 
 				window.addEventListener('pointerover', (e) => {
 					const t = e.target.closest('button, a, select, input, label, .shop-item, .potion-item');
@@ -2852,9 +2920,14 @@ Last release date on nightly: ${nightlyRDate}`;
 					return { ring: 'rgb(220 220 220 / 30%)', dot: '#dcdcdc', plus: 'rgb(220 220 220 / 50%)' };
 				}
 
+				// Generated code starts here on 2026-12-19T02:25:00Z:
+				let _lastCursorLuckMult = null;
 				function syncLuckColors() {
+					if (document.hidden) return;
 					const mult =
 						typeof window.globalLuckMultiplier === 'number' ? window.globalLuckMultiplier : 1;
+					if (mult === _lastCursorLuckMult) return;
+					_lastCursorLuckMult = mult;
 					const tier = luckTier(mult);
 					cursor.style.setProperty('--cursor-ring-color', tier.ring);
 					cursor.style.setProperty('--cursor-dot-color', tier.dot);
@@ -2863,6 +2936,10 @@ Last release date on nightly: ${nightlyRDate}`;
 
 				syncLuckColors();
 				setInterval(syncLuckColors, 1000);
+				document.addEventListener('visibilitychange', () => {
+					if (!document.hidden) syncLuckColors();
+				});
+				// Generated code ends here on 2026-12-19T02:25:00Z:
 
 				window.setCursorRolling = function (isRolling) {
 					cursor.classList.toggle('rolling', isRolling);
@@ -2900,18 +2977,43 @@ Last release date on nightly: ${nightlyRDate}`;
 				{ root: null, rootMargin: '120px', threshold: 0.1 }
 			);
 
+			// Generated code starts here on 2026-12-19T02:25:00Z:
+			// Observe only new .lazy nodes from mutations instead of rescanning the whole document on every DOM change.
+			const LAZY_SELECTOR = '.lazy:not([data-observed])';
+
 			function observeLazyElements() {
-				document.querySelectorAll('.lazy:not([data-observed])').forEach((el) => {
+				document.querySelectorAll(LAZY_SELECTOR).forEach((el) => {
+					el.dataset.observed = 'true';
+					lazyObserver.observe(el);
+				});
+			}
+
+			function observeLazyRoot(root) {
+				if (root.matches && root.matches(LAZY_SELECTOR)) {
+					root.dataset.observed = 'true';
+					lazyObserver.observe(root);
+					return;
+				}
+				if (!root.querySelectorAll) return;
+				root.querySelectorAll(LAZY_SELECTOR).forEach((el) => {
 					el.dataset.observed = 'true';
 					lazyObserver.observe(el);
 				});
 			}
 
 			observeLazyElements();
-			new MutationObserver(observeLazyElements).observe(document.body, {
+			new MutationObserver((mutations) => {
+				for (let i = 0; i < mutations.length; i++) {
+					const added = mutations[i].addedNodes;
+					for (let j = 0; j < added.length; j++) {
+						if (added[j].nodeType === 1) observeLazyRoot(added[j]);
+					}
+				}
+			}).observe(document.body, {
 				childList: true,
 				subtree: true,
 			});
+			// Generated code ends here on 2026-12-19T02:25:00Z:
 		</script>
 
 		<script>
@@ -3063,6 +3165,20 @@ Last release date on nightly: ${nightlyRDate}`;
 				}
 
 				document.addEventListener('keydown', (e) => {
+					// Generated code starts here on 2026-12-19T02:15:46Z:
+					// Leave arrow keys alone while typing or when a modifier shortcut is used.
+					if (e.ctrlKey || e.metaKey || e.altKey) return;
+					const target = e.target;
+					const tag = target && target.tagName;
+					if (
+						tag === 'INPUT' ||
+						tag === 'TEXTAREA' ||
+						tag === 'SELECT' ||
+						(target && target.isContentEditable)
+					) {
+						return;
+					}
+					// Generated code ends here on 2026-12-19T02:15:46Z:
 					if (e.key === 'ArrowLeft') goToPage(currentPage - 1);
 					if (e.key === 'ArrowRight') goToPage(currentPage + 1);
 				});

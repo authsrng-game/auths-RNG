@@ -266,7 +266,11 @@
 		}
 
 		if (!isUnlocked) {
-			unlockInterval = setInterval(checkUnlock, 5000);
+			// Generated code starts here on 2026-12-19T02:25:00Z:
+			unlockInterval = setInterval(() => {
+				if (!document.hidden) checkUnlock();
+			}, 5000);
+			// Generated code ends here on 2026-12-19T02:25:00Z:
 		}
 	}
 

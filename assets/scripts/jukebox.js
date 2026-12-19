@@ -534,6 +534,9 @@
 	let _fillHasSmooth = false;
 
 	function render() {
+		// Generated code starts here on 2026-12-19T02:25:00Z:
+		if (document.hidden) return;
+		// Generated code ends here on 2026-12-19T02:25:00Z:
 		const muted = isMuted();
 		const active = !muted;
 		const playing = isPlaying() && active;
@@ -684,7 +687,10 @@
 				e.preventDefault();
 				const delta = e.key === 'ArrowLeft' ? -5 : 5;
 				const cur = getCurrentTime();
-				seekTo(Math.max(0, Math.min(dur, cur + delta)));
+				// Generated code starts here on 2026-12-19T02:15:46Z:
+				// seekTo expects a ratio from 0 to 1, not an absolute time in seconds.
+				seekTo(Math.max(0, Math.min(dur, cur + delta)) / dur);
+				// Generated code ends here on 2026-12-19T02:15:46Z:
 			}
 		});
 	}
@@ -716,6 +722,13 @@
 
 	// -- Poll for external state changes ------------------------------------
 	// (e.g. user mutes from settings panel, or a track finishes. i mean this is pretty self explainatory)
-	setInterval(render, 700);
+	// Generated code starts here on 2026-12-19T02:25:00Z:
+	setInterval(() => {
+		if (!document.hidden) render();
+	}, 700);
+	document.addEventListener('visibilitychange', () => {
+		if (!document.hidden) render();
+	});
+	// Generated code ends here on 2026-12-19T02:25:00Z:
 	window.addEventListener('load', () => setTimeout(render, 800));
 })();

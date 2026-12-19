@@ -1003,7 +1003,11 @@
 	 */
 	// Generated code ends here on 2026-04-03T12:00:00Z:
 	async function restoreFromHistory(id) {
-		if (!meta) return { ok: false, error: 'not synced yet' };
+		// Generated code starts here on 2026-12-19T02:15:46Z:
+		// A session can call this before reconcile finishes, so load saved sync metadata on demand.
+		if (!meta) meta = loadMeta();
+		if (!meta || meta.uid !== getUid()) return { ok: false, error: 'not synced yet' };
+		// Generated code ends here on 2026-12-19T02:15:46Z:
 		const r = await api('POST', '/restore', { id, baseRev: meta.baseRev });
 		if (r.status === 200) {
 			applyRemote(r.data.fields, r.data.rev);
