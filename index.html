@@ -1686,6 +1686,39 @@ Last release date on nightly: ${nightlyRDate}`;
 					/></a>
 
 					<br />
+
+					<script src="https://widgets.tree-nation.com/js/widgets/v3/widgets.min.js"></script>
+					<div
+						data-widget-type="offset-website"
+						data-tree-nation-code="f918d2ae023db2f2"
+						data-lang="en"
+						data-theme="dark-monochrome"
+					></div>
+
+					<div
+						data-widget-type="tree-counter"
+						data-tree-nation-code="469fa3488e2e2282"
+						data-lang="en"
+						data-theme="dark-monochrome"
+					></div>
+
+					<script>
+						(function () {
+							const widgets = document.querySelectorAll('[data-widget-type]');
+
+							function fix() {
+								const frames = document.querySelectorAll('[data-widget-type] iframe');
+								frames.forEach((f) => (f.style.colorScheme = 'light'));
+								return frames.length >= widgets.length;
+							}
+
+							if (fix()) return;
+							const observer = new MutationObserver(() => {
+								if (fix()) observer.disconnect();
+							});
+							widgets.forEach((w) => observer.observe(w, { childList: true }));
+						})();
+					</script>
 				</div>
 
 				<div class="page" id="page-12">
