@@ -513,6 +513,7 @@
 			container.appendChild(sitBox);
 			sitBox.querySelector('#dealerSitBtn').addEventListener('click', () => {
 				data.session = freshSession();
+				window.Lore?.fire('dealer_sit');
 				saveData(data);
 				renderDealer();
 			});

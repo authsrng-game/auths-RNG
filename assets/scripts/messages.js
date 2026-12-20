@@ -600,7 +600,6 @@ const messages = [
 	'i will eat you.............',
 	'what if... we all stopped wars and we just let leaders 1v1 in a boxing ring',
 	'the authalings... we do not speak of them.',
-	'clover, you were a good girl.',
 	'if you see this message you have won TEN MILLION POINTS!!!!!!!!!!!!!',
 	'hmph................',
 	'who gave you permission to be here',
@@ -826,5 +825,26 @@ const messages = [
 	'his greed will consume him',
 ];
 
-const randomIndex = Math.floor(Math.random() * messages.length);
-document.getElementById('randomMessage').textContent = messages[randomIndex];
+const QUIET_MESSAGES = [
+	'welcome back.',
+	'take your time.',
+	'no rush.',
+	'the table is open.',
+	'you can stop whenever you like.',
+	'still here.',
+	'the sky is clear tonight.',
+	'drink some water.',
+];
+
+function messagePool() {
+	let lore = {};
+	try {
+		lore = JSON.parse(localStorage.getItem('loreData') || '{}') || {};
+	} catch (e) {}
+	if (!lore.enabled || !lore.ack) return messages;
+	if (Array.isArray(lore.read) && lore.read.includes('grave')) return QUIET_MESSAGES;
+	return messages.filter((m) => !/SUMMER/.test(m));
+}
+
+const pool = messagePool();
+document.getElementById('randomMessage').textContent = pool[Math.floor(Math.random() * pool.length)];

@@ -399,6 +399,7 @@
 
 		const trustDelta = getTrustDelta(wasGood, resultIdx, idxA, idxB);
 		addTrust(trustDelta);
+		window.Lore?.fire('mutation');
 
 		const onDone = () => {
 			addToHistory(nameA, nameB, result, wasGood);

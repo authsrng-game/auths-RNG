@@ -1496,6 +1496,7 @@ function _drainAchToasts() {
 function onAchievementUnlocked(ach) {
 	const reward = ACHIEVEMENT_REWARDS[ach.id];
 	grantAchievementReward(reward);
+	if (window.Lore && window.Lore.quiet()) return;
 	const rt = describeReward(reward);
 	addNotification(`achievement: ${ach.name}${rt ? ' (' + rt + ')' : ''}`);
 	if (!document.hidden) showAchievementToast(ach, reward);
@@ -1663,6 +1664,7 @@ function addCopies(o, extra) {
 }
 
 function addToInventory(o, skipAutoSell = false) {
+	if (o.name === 'SUMMER' && window.Lore) window.Lore.summerPulled();
 	rarityTimestamps.set(o.name, Date.now());
 	if (typeof window.tryDropRune === 'function') window.tryDropRune(o);
 
@@ -2096,7 +2098,8 @@ function checkAchievements(currentRarity) {
 		}
 	}
 	if (newlyUnlocked) {
-		if (window.playThemeSound) window.playThemeSound('achievement');
+		if (window.playThemeSound && !(window.Lore && window.Lore.quiet()))
+			window.playThemeSound('achievement');
 		// Generated code starts here on 2026-12-19T02:25:00Z:
 		if (_deferredBatchDepth > 0) {
 			_deferredAchievementsUIPending = true;
@@ -2420,6 +2423,7 @@ function consumeAnomaly() {
 	}
 	anomalies--;
 	anomaliesUsed++;
+	window.Lore?.fire('anomaly_consumed');
 	recalcLuckMultiplier();
 	updateAnomalyUI();
 	updateLuckDisplay();
@@ -2435,6 +2439,7 @@ function consumeAllAnomalies() {
 
 	const count = anomalies;
 	anomaliesUsed += count;
+	window.Lore?.fire('anomaly_consumed');
 	anomalies = 0;
 
 	recalcLuckMultiplier();
@@ -2716,6 +2721,7 @@ async function resetInventory() {
 	localStorage.removeItem('dealerData');
 	localStorage.removeItem('dealerUnlocked');
 	localStorage.removeItem('lategameData');
+	localStorage.removeItem('loreData');
 	// Generated code starts here on 2026-03-29T12:00:00Z:
 	localStorage.removeItem('catShrineUnlocked');
 	localStorage.removeItem('catShrineEquipped');
@@ -3003,7 +3009,7 @@ function spinAndReveal(res) {
 		const denom = Plush.denomOf(res);
 		const thresh = window.rareThreshold || 1000;
 
-		if (!background && denom >= thresh) {
+		if (!background && denom >= thresh && !(window.Lore && window.Lore.quiet())) {
 			if (window.playThemeSound) window.playThemeSound('rare');
 		}
 	};
@@ -3085,7 +3091,8 @@ function maybeFireCutscene(res, firstTime) {
 		!hidden &&
 		wanted &&
 		!!cutsceneMap[res.name] &&
-		(cutsceneThresh === 0 || denom >= cutsceneThresh);
+		(cutsceneThresh === 0 || denom >= cutsceneThresh) &&
+		!(res.name === 'SUMMER' && window.Lore && window.Lore.quiet());
 
 	const afterReveal = () => {
 		const isMuted = checkMuteSettings();
@@ -4124,6 +4131,7 @@ function throwIntoWell() {
 	wellData.lastThrow = Date.now();
 	wellData.totalThrown += amount;
 	wellData.timesThrown++;
+	window.Lore?.fire('wishing_well_throw');
 
 	if (won) {
 		const reward = Math.floor(amount * ShopX.val('wellPayout'));

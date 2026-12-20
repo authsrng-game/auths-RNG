@@ -155,6 +155,7 @@
 			touchedEntries.add(entry);
 			// Generated code ends here on 2026-12-19T23:38:09Z:
 			window.rarityTimestamps.set(rarity.name, Date.now());
+			if (rarity.name === 'SUMMER' && window.Lore) window.Lore.summerPulled();
 			seen.add(rarity);
 			if (Plush.denomOf(rarity) > 10000) {
 				anomalyGain++;
@@ -221,6 +222,7 @@
 		document.body.appendChild(modal);
 		modal.querySelector('#expedSummaryClose').addEventListener('click', () => {
 			modal.remove();
+			window.Lore?.fire('expedition_collected');
 			renderExpeditions();
 		});
 	}

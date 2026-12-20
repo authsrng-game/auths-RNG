@@ -596,6 +596,7 @@ console.log(performance.now());
 
 		saveData(d);
 		applyReward(rew, tierId);
+		window.Lore?.fire('gauntlet_claim');
 		renderGauntlets();
 	};
 

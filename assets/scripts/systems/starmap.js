@@ -331,6 +331,7 @@
 		saveData(d);
 
 		window.applyStarmapLuck?.();
+		window.Lore?.fire('crystallize');
 		return c;
 	};
 

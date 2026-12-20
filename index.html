@@ -1317,6 +1317,27 @@ Last release date on nightly: ${nightlyRDate}`;
 							</div>
 						</div>
 
+						<div class="setting-row">
+							<div class="setting-info">
+								<span class="setting-name">story notes</span>
+								<span class="setting-desc"
+									>short optional story beats that unlock as you play!</span
+								>
+							</div>
+							<label class="pill-toggle">
+								<input type="checkbox" id="loreEnabled" checked />
+								<span class="pill-track"></span>
+							</label>
+						</div>
+						<div class="setting-row">
+							<div class="setting-info">
+								<span class="setting-name">read notes again</span>
+							</div>
+							<button id="loreLogBtn" class="setting-btn" aria-label="Open notes">
+								open <i>›</i>
+							</button>
+						</div>
+
 						<div class="settings-group">
 							<div class="settings-group-label">audio</div>
 
@@ -1953,6 +1974,22 @@ Last release date on nightly: ${nightlyRDate}`;
 					/></a>
 
 					<br />
+
+					<script src="https://widgets.tree-nation.com/js/widgets/v3/widgets.min.js"></script>
+					<div
+						data-widget-type="offset-website"
+						data-tree-nation-code="f918d2ae023db2f2"
+						data-lang="en"
+						data-theme="dark-monochrome"
+					></div>
+					
+					<script src="https://widgets.tree-nation.com/js/widgets/v3/widgets.min.js"></script>
+					<div
+						data-widget-type="tree-counter"
+						data-tree-nation-code="469fa3488e2e2282"
+						data-lang="en"
+						data-theme="dark-monochrome"
+					></div>
 				</div>
 
 				<div class="page" id="page-12">
@@ -3181,6 +3218,8 @@ Last release date on nightly: ${nightlyRDate}`;
 		<script src="assets/scripts/systems/dealer-gun.js" defer></script>
 		<script src="assets/scripts/systems/cards.js" defer></script>
 		<script src="assets/scripts/systems/lategame.js" defer></script>
+		<script src="assets/scripts/systems/lore-data.js" defer></script>
+		<script src="assets/scripts/systems/lore.js" defer></script>
 
 		<style>
 			#updatePopup {

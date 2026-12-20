@@ -1239,6 +1239,7 @@
 		else saveExclusiveInventory();
 
 		renderOpeningView(pack, results, completed);
+		window.Lore?.fire('pack_opened');
 		return { pack, results, completed };
 	}
 

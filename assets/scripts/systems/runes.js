@@ -534,6 +534,7 @@
 			save();
 			modal.remove();
 			applyGift();
+			window.Lore?.fire('rune_gift');
 			refresh();
 		});
 

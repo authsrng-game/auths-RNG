@@ -72,6 +72,7 @@
 		'_plush_v3',
 		'infoTipsRead',
 		'lategameData',
+		'loreData',
 		// Generated code starts here on 2026-12-09T00:00:00Z:
 		'printerLastTick',
 		// Generated code ends here on 2026-12-09T00:00:00Z:
