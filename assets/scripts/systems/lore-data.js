@@ -1,4 +1,5 @@
-window.LORE_BEATS = [ // TODO: add video files from this and stuff
+window.LORE_BEATS = [
+	// TODO: add video files from this and stuff
 	{
 		id: 'opener',
 		trigger: 'wishing_well_throw',

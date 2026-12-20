@@ -847,4 +847,5 @@ function messagePool() {
 }
 
 const pool = messagePool();
-document.getElementById('randomMessage').textContent = pool[Math.floor(Math.random() * pool.length)];
+document.getElementById('randomMessage').textContent =
+	pool[Math.floor(Math.random() * pool.length)];
