@@ -1995,6 +1995,19 @@ Last release date on nightly: ${nightlyRDate}`;
 						data-lang="en"
 						data-theme="dark-monochrome"
 					></div>
+
+					<script>
+						function fixTreeNationFrames() {
+							document.querySelectorAll('[data-widget-type] iframe').forEach((f) => {
+								f.style.colorScheme = 'light';
+							});
+						}
+						fixTreeNationFrames();
+						new MutationObserver(fixTreeNationFrames).observe(document.body, {
+							childList: true,
+							subtree: true,
+						});
+					</script>
 				</div>
 
 				<div class="page" id="page-12">
