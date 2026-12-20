@@ -6619,3 +6619,7 @@ body.reduce-motion .pack-reveal-card {
 		text-align: right;
 	}
 }
+
+[data-widget-type] iframe {
+	color-scheme: normal;
+}
