@@ -46,7 +46,7 @@
 		} catch (_) {}
 		if (_data && raw === _raw) return _data;
 		_raw = raw;
-			let parsed = {};
+		let parsed = {};
 		try {
 			parsed = JSON.parse(raw || '{}') || {};
 		} catch (_) {}

@@ -149,7 +149,8 @@
 						s.active = null;
 					} else {
 						const idx = Number(a.chosenIdx);
-						a.chosenIdx = Number.isInteger(idx) && idx >= 0 && idx < a.playerHand.length ? idx : null;
+						a.chosenIdx =
+							Number.isInteger(idx) && idx >= 0 && idx < a.playerHand.length ? idx : null;
 						a.stake = [0.5, 1, 2].includes(Number(a.stake)) ? Number(a.stake) : 1;
 						a.dealerBest = Number.isFinite(Number(a.dealerBest))
 							? Number(a.dealerBest)

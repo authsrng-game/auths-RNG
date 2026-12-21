@@ -2560,7 +2560,9 @@ if (savedSoldOut) {
 		if (Array.isArray(parsedSoldOut)) {
 			soldOutRarities = new Map(
 				parsedSoldOut
-					.filter((e) => Array.isArray(e) && typeof e[0] === 'string' && e[1] && typeof e[1] === 'object')
+					.filter(
+						(e) => Array.isArray(e) && typeof e[0] === 'string' && e[1] && typeof e[1] === 'object'
+					)
 					.map((e) => {
 						const n = Math.floor(Number(e[1].count));
 						return [e[0], { count: Number.isFinite(n) && n > 0 ? n : 0 }];

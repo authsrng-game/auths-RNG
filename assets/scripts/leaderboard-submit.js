@@ -7,9 +7,7 @@
 	function getInventoryArray() {
 		try {
 			const parsed = JSON.parse(localStorage.getItem('rarityInventory') || '[]');
-			return Array.isArray(parsed)
-				? parsed.filter((item) => item && typeof item === 'object')
-				: [];
+			return Array.isArray(parsed) ? parsed.filter((item) => item && typeof item === 'object') : [];
 		} catch (_) {
 			return [];
 		}

@@ -154,7 +154,11 @@
 						.map((c) =>
 							Object.assign({}, c, {
 								stars: c.stars.filter(
-									(s) => s && typeof s === 'object' && Number.isFinite(Number(s.chance)) && Number(s.chance) > 0
+									(s) =>
+										s &&
+										typeof s === 'object' &&
+										Number.isFinite(Number(s.chance)) &&
+										Number(s.chance) > 0
 								),
 							})
 						)
@@ -169,7 +173,9 @@
 			data.voidMarketLuck = num(data.voidMarketLuck, 0);
 			data.compressionTiers = Math.floor(num(data.compressionTiers, 0));
 			data.shopPurchases =
-				data.shopPurchases && typeof data.shopPurchases === 'object' && !Array.isArray(data.shopPurchases)
+				data.shopPurchases &&
+				typeof data.shopPurchases === 'object' &&
+				!Array.isArray(data.shopPurchases)
 					? data.shopPurchases
 					: {};
 			_cachedData = data;

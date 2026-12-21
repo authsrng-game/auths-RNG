@@ -372,7 +372,7 @@ console.log(performance.now());
 					},
 					data.theme || {}
 				),
-					// Generated code starts here on 2026-12-21T12:00:00Z:
+				// Generated code starts here on 2026-12-21T12:00:00Z:
 				widgetOrder: (() => {
 					const all = ['bio', 'stats', 'achievements'];
 					const savedWidgets = Array.isArray(data.widgets) ? data.widgets.slice() : null;
