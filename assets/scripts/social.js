@@ -89,12 +89,27 @@
 		return data;
 	}
 
+	// Generated code starts here on 2026-12-21T13:30:00Z:
+	function accountAssetUrl(path) {
+		if (!path || typeof path !== 'string') return '';
+		if (!path.startsWith('/') || path.startsWith('//')) return '';
+		if (/[\s'"()\\<>]/.test(path)) return '';
+		try {
+			const base = 'https://accounts.authsrng.xyz';
+			const parsed = new URL(path, base);
+			if (parsed.origin === base) return parsed.href;
+		} catch (_) {}
+		return '';
+	}
+
 	function avatarHtml(username, avatarUrl, size) {
 		size = size || 32;
-		if (avatarUrl)
-			return `<img src="https://accounts.authsrng.xyz${escAttr(avatarUrl)}" style="width:${size}px;height:${size}px;border-radius:50%;object-fit:cover;flex-shrink:0;">`;
+		const src = accountAssetUrl(avatarUrl);
+		if (src)
+			return `<img src="${escAttr(src)}" style="width:${size}px;height:${size}px;border-radius:50%;object-fit:cover;flex-shrink:0;">`;
 		return `<div style="width:${size}px;height:${size}px;border-radius:50%;background:var(--button-bg);border:1px solid var(--border-color);display:flex;align-items:center;justify-content:center;flex-shrink:0;opacity:0.6;">${escHtml((username || '?').charAt(0).toUpperCase())}</div>`;
 	}
+	// Generated code ends here on 2026-12-21T13:30:00Z:
 
 	async function openFriends() {
 		const body = el('friendsBody');

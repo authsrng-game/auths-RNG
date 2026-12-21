@@ -107,6 +107,15 @@ let _deferredNotifSavePending = false;
 let _deferredAchievementsUIPending = false;
 let _deferredInventoryRenderPending = false;
 let _deferredItemUpdates = new Set();
+// Generated code starts here on 2026-12-21T15:00:00Z:
+let _deferredNotifBadgePending = false;
+let _deferredNotifListPending = false;
+let _deferredPopupText = null;
+Object.defineProperty(window, '_deferredBatchDepth', {
+	get: () => _deferredBatchDepth,
+	configurable: true,
+});
+// Generated code ends here on 2026-12-21T15:00:00Z:
 // Generated code ends here on 2026-12-19T02:25:00Z:
 
 const ACTIVE_POTIONS_KEY = 'activePotions';
@@ -940,10 +949,17 @@ function updateLuckDisplay() {
 	const starmapMult =
 		typeof window.getStarmapLuckBonus === 'function' ? window.getStarmapLuckBonus() : 1;
 	if (starmapMult > 1) {
-		const constCount =
-			typeof window.getStarmapConstellationsCount === 'function'
-				? window.getStarmapConstellationsCount()
-				: JSON.parse(localStorage.getItem('starmapData') || '{}').constellations?.length || 0;
+		// Generated code starts here on 2026-12-21T13:30:00Z:
+		let constCount = 0;
+		if (typeof window.getStarmapConstellationsCount === 'function') {
+			constCount = window.getStarmapConstellationsCount();
+		} else {
+			try {
+				const parsed = JSON.parse(localStorage.getItem('starmapData') || '{}');
+				constCount = parsed?.constellations?.length || 0;
+			} catch (_) {}
+		}
+		// Generated code ends here on 2026-12-21T13:30:00Z:
 		parts.push(`starmap: +${formatMult(starmapMult - 1)}x (${constCount} constellations)`);
 	}
 
@@ -1506,9 +1522,26 @@ function onAchievementUnlocked(ach) {
 }
 
 // Generated code starts here on 2026-10-14T00:00:00Z:
+// Generated code starts here on 2026-12-21T15:00:00Z:
+let _lastAchievementsRenderKey = null;
+// Generated code ends here on 2026-12-21T15:00:00Z:
 // Batch achievement card DOM element insertions into a DocumentFragment to eliminate per-item layout reflows when rendering achievement lists.
 function updateAchievementsUI() {
 	updateLockedAchievements();
+	// Generated code starts here on 2026-12-21T15:00:00Z:
+	// Skip rebuilding identical achievement cards when the unlocked set did not change.
+	let unlockKey = '';
+	for (let i = 0; i < achievementsList.length; i++) {
+		unlockKey += achievementsUnlocked.has(achievementsList[i].id) ? '1' : '0';
+	}
+	if (
+		_lastAchievementsRenderKey === unlockKey &&
+		achievementsContainer.childElementCount === achievementsList.length
+	) {
+		return;
+	}
+	_lastAchievementsRenderKey = unlockKey;
+	// Generated code ends here on 2026-12-21T15:00:00Z:
 	achievementsContainer.innerHTML = '';
 	const fragment = document.createDocumentFragment();
 	achievementsList.forEach((ach) => {
@@ -1674,7 +1707,10 @@ function loadAllData() {
 }
 
 function updateTotalRolls() {
-	totalRollsEl.textContent = `total rolls: ${formatNum(totalRolls)}`;
+	// Generated code starts here on 2026-12-21T15:00:00Z:
+	const text = `total rolls: ${formatNum(totalRolls)}`;
+	if (totalRollsEl.textContent !== text) totalRollsEl.textContent = text;
+	// Generated code ends here on 2026-12-21T15:00:00Z:
 }
 
 function addCopies(o, extra) {
@@ -1703,12 +1739,14 @@ function addToInventory(o, skipAutoSell = false) {
 	updateCollectedCounter();
 	checkAchievements(o);
 
-	const rareThresh = window.rareThreshold || 1000;
+	// Generated code starts here on 2026-12-21T13:30:00Z:
+	const rareThresh = window.rareThreshold ?? 1000;
 	const d = inventoryData.get(o.name);
 	if (d) {
 		const denom = Plush.denomOf(o);
-		d.liElement.classList.toggle('item-rare', denom >= rareThresh);
+		d.liElement.classList.toggle('item-rare', rareThresh > 0 && denom >= rareThresh);
 	}
+	// Generated code ends here on 2026-12-21T13:30:00Z:
 
 	if (shopUpgrades.duplicate > 0) {
 		const dupeChance = shopUpgrades.duplicate / 100;
@@ -1996,6 +2034,22 @@ function flushDeferredBatchWork() {
 			localStorage.setItem(NOTIF_KEY, JSON.stringify(notifications));
 		} catch (_) {}
 	}
+	// Generated code starts here on 2026-12-21T15:00:00Z:
+	if (_deferredNotifBadgePending) {
+		_deferredNotifBadgePending = false;
+		updateNotifBadge();
+	}
+	if (_deferredNotifListPending) {
+		_deferredNotifListPending = false;
+		if (notifPanelOpen) renderNotifList();
+	}
+	if (_deferredPopupText !== null) {
+		const popupText = _deferredPopupText;
+		_deferredPopupText = null;
+		displayAnomalyPopup(popupText);
+	}
+	if (typeof window.flushRunesPendingSave === 'function') window.flushRunesPendingSave();
+	// Generated code ends here on 2026-12-21T15:00:00Z:
 	if (_deferredSavePending) {
 		_deferredSavePending = false;
 		saveAllData();
@@ -2195,7 +2249,8 @@ let _anomalyPopupEl = null;
 let _anomalyPopupTimer = null;
 // Generated code ends here on 2026-12-19T23:38:09Z:
 
-function showAnomalyPopup(text) {
+// Generated code starts here on 2026-12-21T15:00:00Z:
+function displayAnomalyPopup(text) {
 	let p = _anomalyPopupEl;
 	if (!p || !p.isConnected) {
 		p = document.getElementById('anomalyPopup');
@@ -2216,6 +2271,19 @@ function showAnomalyPopup(text) {
 		p.classList.remove('show');
 	}, 1500);
 	// Generated code ends here on 2026-12-19T23:38:09Z:
+}
+// Generated code ends here on 2026-12-21T15:00:00Z:
+
+function showAnomalyPopup(text) {
+	// Generated code starts here on 2026-12-21T15:00:00Z:
+	// During a background batch only keep the last popup text and update the DOM once at the end.
+	if (_deferredBatchDepth > 0) {
+		addNotification(text);
+		_deferredPopupText = text;
+		return;
+	}
+	// Generated code ends here on 2026-12-21T15:00:00Z:
+	displayAnomalyPopup(text);
 
 	// feed into notification center
 	addNotification(text);
@@ -2236,14 +2304,22 @@ function addNotification(text) {
 	// Write notifications once at the end of a background batch instead of on every popup.
 	if (_deferredBatchDepth > 0) {
 		_deferredNotifSavePending = true;
+		// Generated code starts here on 2026-12-21T15:00:00Z:
+		_deferredNotifBadgePending = true;
+		if (notifPanelOpen) _deferredNotifListPending = true;
+		// Generated code ends here on 2026-12-21T15:00:00Z:
 	} else {
 		try {
 			localStorage.setItem(NOTIF_KEY, JSON.stringify(notifications));
 		} catch (_) {}
 	}
 	// Generated code ends here on 2026-12-19T02:25:00Z:
-	updateNotifBadge();
-	if (notifPanelOpen) renderNotifList();
+	// Generated code starts here on 2026-12-21T15:00:00Z:
+	if (_deferredBatchDepth === 0) {
+		updateNotifBadge();
+		if (notifPanelOpen) renderNotifList();
+	}
+	// Generated code ends here on 2026-12-21T15:00:00Z:
 }
 
 function formatNotifTime(ts) {
@@ -3083,9 +3159,16 @@ function spinAndReveal(res) {
 		}
 
 		const denom = Plush.denomOf(res);
-		const thresh = window.rareThreshold || 1000;
+		// Generated code starts here on 2026-12-21T13:30:00Z:
+		const thresh = window.rareThreshold ?? 1000;
+		const isRareSound =
+			!background &&
+			thresh > 0 &&
+			denom >= thresh &&
+			!(window.Lore && window.Lore.quiet());
+		// Generated code ends here on 2026-12-21T13:30:00Z:
 
-		if (!background && denom >= thresh && !(window.Lore && window.Lore.quiet())) {
+		if (isRareSound) {
 			if (window.playThemeSound) window.playThemeSound('rare');
 		}
 	};
@@ -4118,10 +4201,13 @@ function updateWellUI() {
 	if (!status || !timer || !throwBtn) return;
 
 	const onCooldown = isWellOnCooldown();
-	if (_wellLast.disabled !== !onCooldown) {
-		_wellLast.disabled = !onCooldown;
-		throwBtn.disabled = !onCooldown;
+	// Generated code starts here on 2026-12-21T13:30:00Z:
+	// Disable the throw button while the well is on cooldown, enable it when ready.
+	if (_wellLast.disabled !== onCooldown) {
+		_wellLast.disabled = onCooldown;
+		throwBtn.disabled = onCooldown;
 	}
+	// Generated code ends here on 2026-12-21T13:30:00Z:
 	if (onCooldown) {
 		const remaining = getRemainingCooldown();
 		setWellText(status, 'status', 'the well is recovering its magic...');

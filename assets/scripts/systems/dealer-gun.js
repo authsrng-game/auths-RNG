@@ -335,10 +335,17 @@
 
 	function refreshDrip() {
 		if (document.hidden) return;
-		if (!_dripStatusEl || !_dripStatusEl.isConnected)
+		// Generated code starts here on 2026-12-21T13:30:00Z:
+		// Reset cached text/disabled state when a new element replaces the old one.
+		if (!_dripStatusEl || !_dripStatusEl.isConnected) {
 			_dripStatusEl = document.getElementById('dealerDripText');
-		if (!_dripBtnEl || !_dripBtnEl.isConnected)
+			_lastDripText = null;
+		}
+		if (!_dripBtnEl || !_dripBtnEl.isConnected) {
 			_dripBtnEl = document.getElementById('dealerDripBtn');
+			_lastDripDisabled = null;
+		}
+		// Generated code ends here on 2026-12-21T13:30:00Z:
 		const status = _dripStatusEl;
 		const btn = _dripBtnEl;
 		if (!status || !btn || !store()) return;

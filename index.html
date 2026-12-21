@@ -2922,18 +2922,22 @@ Last release date on nightly: ${nightlyRDate}`;
 					cursor.style.top = pendingCursorY + 'px';
 				}
 
-				window.addEventListener('mousemove', (e) => {
-					pendingCursorX = e.clientX;
-					pendingCursorY = e.clientY;
-					if (!cursorRafId) cursorRafId = requestAnimationFrame(applyCursorMove);
+				window.addEventListener(
+					'mousemove',
+					(e) => {
+						pendingCursorX = e.clientX;
+						pendingCursorY = e.clientY;
+						if (!cursorRafId) cursorRafId = requestAnimationFrame(applyCursorMove);
 
-					cursor.classList.remove('idle');
-					clearTimeout(idleTimer);
-					lastCursorMove = Date.now();
-					if (!cursorIdleCheckTimer) {
-						cursorIdleCheckTimer = setTimeout(checkCursorIdle, 2500);
-					}
-				});
+						cursor.classList.remove('idle');
+						clearTimeout(idleTimer);
+						lastCursorMove = Date.now();
+						if (!cursorIdleCheckTimer) {
+							cursorIdleCheckTimer = setTimeout(checkCursorIdle, 2500);
+						}
+					},
+					{ passive: true }
+				);
 				// Generated code ends here on 2026-12-19T02:25:00Z:
 
 				window.addEventListener('pointerover', (e) => {
@@ -3079,7 +3083,12 @@ Last release date on nightly: ${nightlyRDate}`;
 					}
 
 					syncPageHeight();
-					if (changed) window.scrollTo(0, 0);
+					// Generated code starts here on 2026-12-21T15:00:00Z:
+					if (changed) {
+						window.scrollTo(0, 0);
+						localStorage.setItem('currentPage', currentPage.toString());
+					}
+					// Generated code ends here on 2026-12-21T15:00:00Z:
 
 					dots.forEach((dot, i) => {
 						const isActive = i === currentPage;
@@ -3094,7 +3103,6 @@ Last release date on nightly: ${nightlyRDate}`;
 					prevBtn.disabled = currentPage === 0;
 					nextBtn.disabled = currentPage === totalPages - 1;
 
-					localStorage.setItem('currentPage', currentPage.toString());
 				}
 
 				window.goToPage = goToPage;
@@ -3180,7 +3188,17 @@ Last release date on nightly: ${nightlyRDate}`;
 
 				const pageObserver = new ResizeObserver(syncPageHeight);
 				document.querySelectorAll('.page').forEach((p) => pageObserver.observe(p));
-				window.addEventListener('resize', () => goToPage(currentPage));
+				// Generated code starts here on 2026-12-21T15:00:00Z:
+				// Coalesce resize events into one page layout pass per frame.
+				let resizePageRaf = 0;
+				window.addEventListener('resize', () => {
+					if (resizePageRaf) return;
+					resizePageRaf = requestAnimationFrame(() => {
+						resizePageRaf = 0;
+						goToPage(currentPage);
+					});
+				});
+				// Generated code ends here on 2026-12-21T15:00:00Z:
 
 				dots.forEach((dot, i) => {
 					const heading = document.querySelector(`#page-${i + 1} > h2`);

@@ -797,7 +797,11 @@ console.log(performance.now());
 
 	// refresh every 4 s (timers + post-roll sync) as well as check the rotation change.
 	checkRotationChange(); // run once on load
-	setInterval(renderGauntlets, 4000);
+	// Generated code starts here on 2026-12-21T15:00:00Z:
+	setInterval(() => {
+		if (!document.hidden) renderGauntlets();
+	}, 4000);
+	// Generated code ends here on 2026-12-21T15:00:00Z:
 
 	// Generated code starts here on 2026-04-02T12:00:00Z:
 	document.addEventListener('visibilitychange', () => {

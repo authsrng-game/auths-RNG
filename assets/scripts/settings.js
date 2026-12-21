@@ -259,9 +259,14 @@
 	// -- Background pattern ------------------------------------------------
 	function applyBackgroundPattern(pattern) {
 		const body = document.body;
-		body.style.backgroundImage = '';
-		body.style.backgroundSize = '';
-		if (pattern === 'none') return;
+		// Generated code starts here on 2026-12-21T15:00:00Z:
+		// Avoid redundant background style writes when the pattern did not change.
+		if (pattern === 'none') {
+			if (body.style.backgroundImage !== '') body.style.backgroundImage = '';
+			if (body.style.backgroundSize !== '') body.style.backgroundSize = '';
+			return;
+		}
+		// Generated code ends here on 2026-12-21T15:00:00Z:
 		const isLight = body.getAttribute('data-theme') === 'white';
 		const c = isLight ? '0,0,0' : '220,220,220';
 		const p = {
@@ -279,16 +284,21 @@
 				'',
 			],
 		};
-		if (p[pattern]) {
-			body.style.backgroundImage = p[pattern][0];
-			if (p[pattern][1]) body.style.backgroundSize = p[pattern][1];
-		}
+		// Generated code starts here on 2026-12-21T15:00:00Z:
+		const nextImage = p[pattern] ? p[pattern][0] : '';
+		const nextSize = p[pattern] && p[pattern][1] ? p[pattern][1] : '';
+		if (body.style.backgroundImage !== nextImage) body.style.backgroundImage = nextImage;
+		if (body.style.backgroundSize !== nextSize) body.style.backgroundSize = nextSize;
+		// Generated code ends here on 2026-12-21T15:00:00Z:
 	}
 
 	// -- Seasonal particles ------------------------------------------------
 	// Generated code starts here on 2026-12-21T12:00:00Z:
 	let seasonParticleState = null;
 	let seasonResizeListenerAdded = false;
+	// Generated code starts here on 2026-12-21T15:00:00Z:
+	let seasonNoneCleared = false;
+	// Generated code ends here on 2026-12-21T15:00:00Z:
 
 	function stopSeasonalParticles() {
 		if (particleInterval) {
@@ -363,6 +373,22 @@
 	}
 
 	function startSeasonalParticles(season, density) {
+		// Generated code starts here on 2026-12-21T15:00:00Z:
+		// Skip the teardown/rebuild when the same season, density, and icon color are already active.
+		const activeSeason = ['winter', 'spring', 'summer', 'fall'].includes(season);
+		const nextMaxP = { low: 50, medium: 200, high: 400 }[density] || 200;
+		const existingState = seasonParticleState;
+		if (activeSeason && existingState && existingState.active) {
+			const currentIconColor = getComputedStyle(document.body).color || '#dcdcdc';
+			if (existingState.season === season && existingState.iconColor === currentIconColor) {
+				existingState.maxP = nextMaxP;
+				if (particles.length > nextMaxP) particles.length = nextMaxP;
+				return;
+			}
+		} else if (!activeSeason && !existingState && seasonNoneCleared) {
+			return;
+		}
+		// Generated code ends here on 2026-12-21T15:00:00Z:
 		stopSeasonalParticles();
 		particles = [];
 		seasonParticleState = null;
@@ -370,7 +396,13 @@
 		if (!canvas) return;
 		const ctx = canvas.getContext('2d');
 		ctx.clearRect(0, 0, canvas.width, canvas.height);
-		if (!['winter', 'spring', 'summer', 'fall'].includes(season)) return;
+		// Generated code starts here on 2026-12-21T15:00:00Z:
+		if (!activeSeason) {
+			seasonNoneCleared = true;
+			return;
+		}
+		seasonNoneCleared = false;
+		// Generated code ends here on 2026-12-21T15:00:00Z:
 		const iconKeys = {
 			winter: 'seasonWinter',
 			spring: 'seasonSpring',
@@ -391,9 +423,13 @@
 			ctx,
 			w: (canvas.width = window.innerWidth),
 			h: (canvas.height = window.innerHeight),
-			maxP: { low: 50, medium: 200, high: 400 }[density] || 200,
+			maxP: nextMaxP,
 			iconImage: iconImages[season],
 			active: true,
+			// Generated code starts here on 2026-12-21T15:00:00Z:
+			season,
+			iconColor,
+			// Generated code ends here on 2026-12-21T15:00:00Z:
 		};
 		bindSeasonalParticleListeners();
 		if (!document.hidden) {
@@ -1551,12 +1587,36 @@
 		applyMusic(savedSettings).catch(() => {});
 	};
 
+	// Generated code starts here on 2026-12-21T15:00:00Z:
+	let _lastGlowKey = null;
+	// Generated code ends here on 2026-12-21T15:00:00Z:
 	function applyGlowBlobs(settings) {
 		let container = el('glowBlobsContainer');
 		if (!settings.glowEnabled) {
 			if (container) container.remove();
+			// Generated code starts here on 2026-12-21T15:00:00Z:
+			_lastGlowKey = null;
+			// Generated code ends here on 2026-12-21T15:00:00Z:
 			return;
 		}
+		// Generated code starts here on 2026-12-21T15:00:00Z:
+		// Skip blob DOM work when the glow settings did not change.
+		const count = settings.glowCount ?? 3;
+		const glowSize = settings.glowSize ?? 300;
+		const glowColor = settings.glowColor || '#dcdcdc';
+		const glowOpacity = (settings.glowOpacity ?? 20) / 100;
+		const glowDuration = (settings.glowSpeed ?? 20) + 's';
+		const glowKey = [count, glowSize, glowColor, settings.glowOpacity ?? 20, settings.glowSpeed ?? 20].join('|');
+		if (
+			container &&
+			container.isConnected &&
+			container.children.length === count &&
+			_lastGlowKey === glowKey
+		) {
+			return;
+		}
+		_lastGlowKey = glowKey;
+		// Generated code ends here on 2026-12-21T15:00:00Z:
 		if (!container) {
 			container = document.createElement('div');
 			container.id = 'glowBlobsContainer';
@@ -1564,7 +1624,6 @@
 				'position:fixed;inset:0;overflow:hidden;pointer-events:none;z-index:0;';
 			document.body.appendChild(container);
 		}
-		const count = settings.glowCount ?? 3;
 		const existing = container.children.length;
 		while (container.children.length > count) container.lastChild.remove();
 		for (let i = existing; i < count; i++) {
@@ -1575,14 +1634,16 @@
 			blob.style.animationDelay = (Math.random() * -20).toFixed(2) + 's';
 			container.appendChild(blob);
 		}
-		container.querySelectorAll('.glow-blob').forEach((blob) => {
-			const size = settings.glowSize ?? 300;
-			blob.style.width = size + 'px';
-			blob.style.height = size + 'px';
-			blob.style.background = settings.glowColor || '#dcdcdc';
-			blob.style.opacity = (settings.glowOpacity ?? 20) / 100;
-			blob.style.animationDuration = (settings.glowSpeed ?? 20) + 's';
-		});
+		// Generated code starts here on 2026-12-21T15:00:00Z:
+		for (let i = 0; i < container.children.length; i++) {
+			const blob = container.children[i];
+			blob.style.width = glowSize + 'px';
+			blob.style.height = glowSize + 'px';
+			blob.style.background = glowColor;
+			blob.style.opacity = glowOpacity;
+			blob.style.animationDuration = glowDuration;
+		}
+		// Generated code ends here on 2026-12-21T15:00:00Z:
 	}
 
 	// -- applyVisuals ------------------------------------------------------

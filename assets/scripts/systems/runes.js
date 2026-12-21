@@ -205,7 +205,11 @@
 		unlockedCache = localStorage.getItem(KEYS.unlocked) === '1';
 	}
 
-	function save() {
+	// Generated code starts here on 2026-12-21T15:00:00Z:
+	let _savePending = false;
+	let _saveFlushTimer = null;
+
+	function writeSave() {
 		try {
 			localStorage.setItem(KEYS.data, JSON.stringify(state.runes));
 			localStorage.setItem(KEYS.blocks, String(state.blocks));
@@ -214,6 +218,40 @@
 		} catch (e) {
 			console.warn('[runes] failed to save:', e);
 		}
+	}
+
+	function flushPendingSave() {
+		if (_saveFlushTimer) {
+			clearTimeout(_saveFlushTimer);
+			_saveFlushTimer = null;
+		}
+		_savePending = false;
+		writeSave();
+	}
+
+	window.flushRunesPendingSave = function () {
+		if (!_savePending) return;
+		if (window._deferredBatchDepth > 0) return;
+		flushPendingSave();
+	};
+	// Generated code ends here on 2026-12-21T15:00:00Z:
+
+	function save() {
+		// Generated code starts here on 2026-12-21T15:00:00Z:
+		// Coalesce rune writes during a background roll batch into one write at the end.
+		if (window._deferredBatchDepth > 0) {
+			_savePending = true;
+			if (!_saveFlushTimer) {
+				_saveFlushTimer = setTimeout(() => {
+					_saveFlushTimer = null;
+					if (window._deferredBatchDepth > 0) return;
+					window.flushRunesPendingSave();
+				}, 0);
+			}
+			return;
+		}
+		// Generated code ends here on 2026-12-21T15:00:00Z:
+		writeSave();
 	}
 
 	function tierOf(rarity) {
@@ -353,6 +391,10 @@
 	}
 
 	function tick() {
+		// Generated code starts here on 2026-12-21T15:00:00Z:
+		// Skip background ticks; the next visible tick catches up from the stored timestamps.
+		if (document.hidden) return;
+		// Generated code ends here on 2026-12-21T15:00:00Z:
 		if (state.gift === 'wealth') {
 			const n = advance('wealth', 1000);
 			if (n) grantPoints(WEALTH_PER_SEC * n);

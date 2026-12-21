@@ -501,16 +501,33 @@
 
 		_dealerParallaxBound = true;
 
+		// Generated code starts here on 2026-12-21T15:00:00Z:
+		// Coalesce parallax updates into one layout read and style write per frame.
+		let parallaxRaf = 0;
+		let parallaxX = 0;
+		let parallaxY = 0;
 		scene.addEventListener('mousemove', (e) => {
 			if (document.body.classList.contains('reduce-motion')) return;
-			const rect = scene.getBoundingClientRect();
-			const x = (e.clientX - rect.left) / rect.width - 0.5;
-			const y = (e.clientY - rect.top) / rect.height - 0.5;
-			inner.style.transform = `rotateY(${x * 6}deg) rotateX(${y * -4}deg)`;
+			parallaxX = e.clientX;
+			parallaxY = e.clientY;
+			if (parallaxRaf) return;
+			parallaxRaf = requestAnimationFrame(() => {
+				parallaxRaf = 0;
+				const rect = scene.getBoundingClientRect();
+				if (!rect.width || !rect.height) return;
+				const x = (parallaxX - rect.left) / rect.width - 0.5;
+				const y = (parallaxY - rect.top) / rect.height - 0.5;
+				inner.style.transform = `rotateY(${x * 6}deg) rotateX(${y * -4}deg)`;
+			});
 		});
 		scene.addEventListener('mouseleave', () => {
+			if (parallaxRaf) {
+				cancelAnimationFrame(parallaxRaf);
+				parallaxRaf = 0;
+			}
 			inner.style.transform = 'rotateY(0deg) rotateX(0deg)';
 		});
+		// Generated code ends here on 2026-12-21T15:00:00Z:
 	}
 
 	function updateDealerScene(tier, present) {
@@ -673,6 +690,12 @@
 		}
 	}
 	tryInit(25);
+	// Generated code starts here on 2026-12-21T15:00:00Z:
+	let _dealerTimerEl = null;
+	let _dealerCooldownEl = null;
+	let _lastDealerTimerText = null;
+	let _lastDealerCooldownText = null;
+	// Generated code ends here on 2026-12-21T15:00:00Z:
 	// Generated code starts here on 2026-10-26T00:00:00Z:
 	// Fast-path periodic timer updates: target only the timer text element when layout is intact to avoid full DOM tear-down/re-creation every 1s.
 	setInterval(() => {
@@ -681,11 +704,21 @@
 		if (data.dead) return;
 		if (!data.session) {
 			if (data.cooldownUntil && Date.now() < data.cooldownUntil) {
-				const cdEl = document.querySelector('#dealerContainer .dealer-cooldown-box div');
+				// Generated code starts here on 2026-12-21T15:00:00Z:
+				if (!_dealerCooldownEl || !_dealerCooldownEl.isConnected) {
+					_dealerCooldownEl = document.querySelector('#dealerContainer .dealer-cooldown-box div');
+					_lastDealerCooldownText = null;
+				}
+				const cdEl = _dealerCooldownEl;
 				if (cdEl) {
-					cdEl.textContent = `the table is empty. he'll be back in ${fmtTime(data.cooldownUntil - Date.now())}.`;
+					const cooldownText = `the table is empty. he'll be back in ${fmtTime(data.cooldownUntil - Date.now())}.`;
+					if (_lastDealerCooldownText !== cooldownText) {
+						_lastDealerCooldownText = cooldownText;
+						cdEl.textContent = cooldownText;
+					}
 					return;
 				}
+				// Generated code ends here on 2026-12-21T15:00:00Z:
 			}
 			// Generated code starts here on 2026-12-07T12:00:00Z:
 			// Once the cooldown runs out, redraw so the "sit down" button appears again.
@@ -700,12 +733,24 @@
 			return;
 		}
 
-		const timerEl = document.querySelector('#dealerContainer .dealer-session-timer');
+		// Generated code starts here on 2026-12-21T15:00:00Z:
+		// Cache the timer element and skip identical text writes.
+		if (!_dealerTimerEl || !_dealerTimerEl.isConnected) {
+			_dealerTimerEl = document.querySelector('#dealerContainer .dealer-session-timer');
+			_lastDealerTimerText = null;
+		}
+		const timerEl = _dealerTimerEl;
 		if (timerEl) {
-			timerEl.textContent = `leaves in ${fmtTime(sessionTimeLeft(s))}`;
+			const timerText = `leaves in ${fmtTime(sessionTimeLeft(s))}`;
+			if (_lastDealerTimerText !== timerText) {
+				_lastDealerTimerText = timerText;
+				timerEl.textContent = timerText;
+			}
 		} else {
+			_dealerTimerEl = null;
 			renderDealer();
 		}
+		// Generated code ends here on 2026-12-21T15:00:00Z:
 	}, 1000);
 	// Generated code ends here on 2026-10-26T00:00:00Z:
 

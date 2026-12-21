@@ -3,6 +3,12 @@
 
 	console.log(performance.now());
 
+	// Generated code starts here on 2026-12-21T15:00:00Z:
+	let _lastAppliedBorderWidth = null;
+	let _bgStyleKey = null;
+	let _bgImageVersion = 0;
+	// Generated code ends here on 2026-12-21T15:00:00Z:
+
 	const BUILT_IN_PRESETS = [
 		{
 			name: 'default',
@@ -1070,13 +1076,19 @@
 
 		if (vars.pointsColor) root.style.setProperty('--points-color', vars.pointsColor);
 
-		document
-			.querySelectorAll(
-				'button, .shop-item, #inventoryList, .page-dots, #notifPanel, .well-container'
-			)
-			.forEach((n) => {
-				n.style.borderWidth = bw;
-			});
+		// Generated code starts here on 2026-12-21T15:00:00Z:
+		// Only walk every button and panel when the border width actually changed.
+		if (_lastAppliedBorderWidth !== bw) {
+			_lastAppliedBorderWidth = bw;
+			document
+				.querySelectorAll(
+					'button, .shop-item, #inventoryList, .page-dots, #notifPanel, .well-container'
+				)
+				.forEach((n) => {
+					n.style.borderWidth = bw;
+				});
+		}
+		// Generated code ends here on 2026-12-21T15:00:00Z:
 
 		if (vars.panelBg) {
 			const rgb = hexToRgb(vars.panelBg);
@@ -1187,6 +1199,17 @@
 	async function applyBgStyle(settings, fallbackColor) {
 		const type = settings.bgType || 'color';
 		const body = document.body;
+		// Generated code starts here on 2026-12-21T15:00:00Z:
+		// Skip redundant background writes and IndexedDB reads while live-previewing unrelated inputs.
+		const bgStyleKey =
+			type === 'image'
+				? 'image:' + _bgImageVersion
+				: type === 'gradient'
+					? `gradient:${fallbackColor || ''}|${settings.bgGradientFrom || ''}|${settings.bgGradientTo || ''}|${settings.bgGradientAngle ?? 135}|${settings.bgGradientType || 'linear'}`
+					: type;
+		if (_bgStyleKey === bgStyleKey) return;
+		_bgStyleKey = bgStyleKey;
+		// Generated code ends here on 2026-12-21T15:00:00Z:
 		// Generated code starts here on 2026-12-19T03:45:00Z:
 		if (_bgImageUrl) {
 			URL.revokeObjectURL(_bgImageUrl);
@@ -1322,6 +1345,9 @@
 		};
 	}
 	function applyAndSave(editorData, presetName) {
+		// Generated code starts here on 2026-12-21T15:00:00Z:
+		cancelLivePreview();
+		// Generated code ends here on 2026-12-21T15:00:00Z:
 		const v = editorData.vars;
 		const s = editorData.settings;
 
@@ -1340,6 +1366,10 @@
 			} catch (_) {}
 		}
 
+		// Generated code starts here on 2026-12-21T15:00:00Z:
+		_bgStyleKey = null;
+		_lastAppliedBorderWidth = null;
+		// Generated code ends here on 2026-12-21T15:00:00Z:
 		applyCSSVars(v, s.borderWidth, s);
 
 		const patch = buildSettingsPatch(editorData);
@@ -1468,10 +1498,25 @@
 		setTimeout(() => err.remove(), 4000);
 	}
 
-	function livePreview() {
-		const d = readEditor();
-		applyCSSVars(d.vars, d.settings.borderWidth, d.settings);
+	// Generated code starts here on 2026-12-21T15:00:00Z:
+	let _livePreviewRaf = 0;
+
+	function cancelLivePreview() {
+		if (_livePreviewRaf) {
+			cancelAnimationFrame(_livePreviewRaf);
+			_livePreviewRaf = 0;
+		}
 	}
+
+	function livePreview() {
+		if (_livePreviewRaf) return;
+		_livePreviewRaf = requestAnimationFrame(() => {
+			_livePreviewRaf = 0;
+			const d = readEditor();
+			applyCSSVars(d.vars, d.settings.borderWidth, d.settings);
+		});
+	}
+	// Generated code ends here on 2026-12-21T15:00:00Z:
 
 	function autoAdaptFromBackground() {
 		const bgHex = el('te-bgColor').value;
@@ -1871,6 +1916,9 @@
 		}
 
 		function revertEditor() {
+			// Generated code starts here on 2026-12-21T15:00:00Z:
+			cancelLivePreview();
+			// Generated code ends here on 2026-12-21T15:00:00Z:
 			if (snapshotBeforeOpen) {
 				document.documentElement.setAttribute('style', snapshotBeforeOpen.style);
 				document.body.setAttribute('style', snapshotBeforeOpen.bodyStyle);
@@ -1881,6 +1929,10 @@
 			} catch (_) {}
 			if (activeData && activeData.editorData) {
 				const d = activeData.editorData;
+				// Generated code starts here on 2026-12-21T15:00:00Z:
+				_bgStyleKey = null;
+				_lastAppliedBorderWidth = null;
+				// Generated code ends here on 2026-12-21T15:00:00Z:
 				applyCSSVars(d.vars, d.settings.borderWidth, d.settings);
 			}
 			if (window.applySettings && window.savedSettings) {
@@ -1999,6 +2051,9 @@
 				await idbSet('bg-image', file);
 				bgUpload.value = '';
 				await refreshBgImagePreview();
+				// Generated code starts here on 2026-12-21T15:00:00Z:
+				_bgImageVersion++;
+				// Generated code ends here on 2026-12-21T15:00:00Z:
 				livePreview();
 			});
 		}
@@ -2008,6 +2063,9 @@
 			bgRemove.addEventListener('click', async () => {
 				await idbDel('bg-image');
 				await refreshBgImagePreview();
+				// Generated code starts here on 2026-12-21T15:00:00Z:
+				_bgImageVersion++;
+				// Generated code ends here on 2026-12-21T15:00:00Z:
 				livePreview();
 			});
 		}

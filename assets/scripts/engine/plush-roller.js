@@ -281,12 +281,20 @@
 		keys.forEach((k) => parsed[k] && roller[k].deserialize(parsed[k]));
 	}
 
-	function save() {
+	// Generated code starts here on 2026-12-21T15:00:00Z:
+	let _lastSavedJson = null;
+	// Generated code ends here on 2026-12-21T15:00:00Z:
+	function save(skipUnchanged) {
 		try {
 			if (typeof localStorage === 'undefined') return;
 			const snap = { rngState: rng.getState() };
 			TRACKERS.forEach((k) => (snap[k] = roller[k].serialize()));
-			localStorage.setItem(STORAGE_KEY, JSON.stringify(snap));
+			// Generated code starts here on 2026-12-21T15:00:00Z:
+			const json = JSON.stringify(snap);
+			if (skipUnchanged && json === _lastSavedJson) return;
+			_lastSavedJson = json;
+			localStorage.setItem(STORAGE_KEY, json);
+			// Generated code ends here on 2026-12-21T15:00:00Z:
 		} catch (err) {
 			root.PlushLog.warn('save', 'failed to save', err);
 		}
@@ -326,7 +334,12 @@
 	}
 
 	load();
-	setInterval(save, AUTOSAVE_MS);
+	// Generated code starts here on 2026-12-21T15:00:00Z:
+	// Skip hidden autosaves and unchanged RNG snapshots; explicit saves still always write.
+	setInterval(() => {
+		if (!document.hidden) save(true);
+	}, AUTOSAVE_MS);
+	// Generated code ends here on 2026-12-21T15:00:00Z:
 
 	root.Plush = {
 		version: VERSION,

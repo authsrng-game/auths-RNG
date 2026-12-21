@@ -90,7 +90,12 @@
 			}
 			const current = localStorage.getItem(MUTATION_HISTORY_KEY);
 			if (current !== null) {
-				return JSON.parse(current);
+				// Generated code starts here on 2026-12-21T13:30:00Z:
+				const parsed = JSON.parse(current);
+				if (Array.isArray(parsed)) return parsed.filter((e) => e && typeof e === 'object');
+				console.warn('[mutations] ignoring invalid mutation history');
+				return [];
+				// Generated code ends here on 2026-12-21T13:30:00Z:
 			}
 			return [];
 			// Generated code starts here on 2026-11-06T10:14:48Z:

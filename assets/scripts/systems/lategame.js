@@ -38,6 +38,9 @@
 
 	let _raw = null;
 	let _data = null;
+	// Generated code starts here on 2026-12-21T15:00:00Z:
+	let _shopRowCache = null;
+	// Generated code ends here on 2026-12-21T15:00:00Z:
 
 	function load() {
 		let raw = null;
@@ -95,6 +98,10 @@
 	}
 
 	function checkUnlock() {
+		// Generated code starts here on 2026-12-21T15:00:00Z:
+		// Once unlocked (or before the unlock threshold), skip re-reading localStorage.
+		if (_data && (_data.unlocked || (window.getPoints?.() || 0) < UNLOCK_POINTS)) return;
+		// Generated code ends here on 2026-12-21T15:00:00Z:
 		const d = load();
 		if (d.unlocked) return;
 		if ((window.getPoints?.() || 0) < UNLOCK_POINTS) return;
@@ -106,8 +113,11 @@
 	}
 
 	function getWeight() {
-		if (!load().unlocked) return 1;
-		const n = load().counterweight;
+		// Generated code starts here on 2026-12-21T15:00:00Z:
+		const d = load();
+		if (!d.unlocked) return 1;
+		const n = d.counterweight;
+		// Generated code ends here on 2026-12-21T15:00:00Z:
 		return Math.max(1, rawWeight() / Math.pow(COUNTERWEIGHT_STEP, n));
 	}
 
@@ -205,6 +215,9 @@
 		const d = load();
 		const pts = window.getPoints?.() || 0;
 		root.innerHTML = '';
+		// Generated code starts here on 2026-12-21T15:00:00Z:
+		_shopRowCache = null;
+		// Generated code ends here on 2026-12-21T15:00:00Z:
 		if (!d.unlocked) return;
 
 		const div1 = document.createElement('div');
@@ -267,15 +280,46 @@
 		}
 	}, 5000);
 
+	// Generated code starts here on 2026-12-21T15:00:00Z:
+	// Cache shop rows and buttons and only update buttons when affordability flips.
+	function getShopRowCache() {
+		const root = document.getElementById('lategameShop');
+		if (!root || !root.firstChild) return [];
+		if (
+			!_shopRowCache ||
+			_shopRowCache.root !== root ||
+			!_shopRowCache.rows.length ||
+			!_shopRowCache.rows[0].el.isConnected
+		) {
+			_shopRowCache = {
+				root,
+				rows: Array.from(root.querySelectorAll('.shop-item[data-cost]')).map((row) => ({
+					el: row,
+					cost: Number(row.dataset.cost),
+					buttons: Array.from(row.querySelectorAll('button')),
+					affordable: null,
+				})),
+			};
+		}
+		return _shopRowCache.rows;
+	}
+
 	document.addEventListener('pointsChanged', () => {
 		checkUnlock();
 		if (busy || document.hidden) return;
 		const pts = window.getPoints?.() || 0;
-		document.querySelectorAll('#lategameShop .shop-item[data-cost]').forEach((el) => {
-			const ok = pts >= Number(el.dataset.cost);
-			el.querySelectorAll('button').forEach((b) => (b.disabled = !ok));
-		});
+		const rows = getShopRowCache();
+		for (let i = 0; i < rows.length; i++) {
+			const row = rows[i];
+			const ok = pts >= row.cost;
+			if (row.affordable === ok) continue;
+			row.affordable = ok;
+			for (let j = 0; j < row.buttons.length; j++) {
+				row.buttons[j].disabled = !ok;
+			}
+		}
 	});
+	// Generated code ends here on 2026-12-21T15:00:00Z:
 
 	window.Lategame = {
 		applyLuck,

@@ -183,6 +183,9 @@
 	};
 
 	let activeSettings: IconSettings = {};
+	// Generated code starts here on 2026-12-21T15:00:00Z:
+	let _lastAppliedIconKey: string | null = null;
+	// Generated code ends here on 2026-12-21T15:00:00Z:
 
 	function iconSVG(name: string, weight?: number): string {
 		const key = ICON_PATHS[name] ? name : 'circle';
@@ -231,6 +234,18 @@
 	function applyIconSettings(settings?: IconSettings): void {
 		activeSettings = settings && typeof settings === 'object' ? settings : {};
 		const weight = activeWeight();
+		// Generated code starts here on 2026-12-21T15:00:00Z:
+		// Skip re-rendering every icon node when the pack, weight, and overrides did not change.
+		const overrides = activeSettings.iconOverrides || {};
+		const iconKey =
+			(activeSettings.iconPack || 'default') +
+			'|' +
+			weight +
+			'|' +
+			ICON_KEYS.map((key) => overrides[key] || '').join('|');
+		if (_lastAppliedIconKey === iconKey) return;
+		_lastAppliedIconKey = iconKey;
+		// Generated code ends here on 2026-12-21T15:00:00Z:
 		const resolved = {} as Record<IconKey, string>;
 		ICON_KEYS.forEach((key) => {
 			resolved[key] = resolveIcon(key);

@@ -12,6 +12,17 @@
 	}
 	// Generated code ends here on 2026-12-09T12:00:00Z:
 
+	// Generated code starts here on 2026-12-21T13:30:00Z:
+	function escHtml(s) {
+		return String(s)
+			.replace(/&/g, '&amp;')
+			.replace(/</g, '&lt;')
+			.replace(/>/g, '&gt;')
+			.replace(/"/g, '&quot;')
+			.replace(/'/g, '&#39;');
+	}
+	// Generated code ends here on 2026-12-21T13:30:00Z:
+
 	const LENGTHS = [
 		{ id: 'short', name: 'short', icon: 'bolt', durationMs: 5 * 60000, unlockRolls: 0 },
 		{ id: 'long', name: 'long', icon: 'hourglass', durationMs: 30 * 60000, unlockRolls: 2000 },
@@ -237,7 +248,7 @@
       <div class="modal-content" style="max-width:380px;">
         <h3 style="margin-top:0;">${iconMarkup(len.icon)} ${len.name} expedition complete</h3>
         <p style="margin-bottom:0.4em;">rolls gained: <strong>${numRolls.toLocaleString()}</strong></p>
-        <p style="margin-bottom:0.4em;">rarest found: <strong>${best ? best.name : 'none'}</strong> ${best ? `(1/${denom})` : ''}</p>
+        <p style="margin-bottom:0.4em;">rarest found: <strong>${best ? escHtml(best.name) : 'none'}</strong> ${best ? `(1/${denom})` : ''}</p>
         <p style="margin-bottom:1.2em;">anomalies gained: <strong>${anomalyGain}</strong></p>
         <button class="small" id="expedSummaryClose">nice</button>
       </div>`;

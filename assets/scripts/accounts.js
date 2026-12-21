@@ -130,6 +130,21 @@ console.log(performance.now());
 			.replace(/'/g, '&#39;');
 	}
 
+	// Generated code starts here on 2026-12-21T13:30:00Z:
+	// Only build account asset URLs that stay on the accounts host and cannot break out of CSS/HTML.
+	function accountAssetUrl(path) {
+		if (!path || typeof path !== 'string') return '';
+		if (!path.startsWith('/') || path.startsWith('//')) return '';
+		if (/[\s'"()\\<>]/.test(path)) return '';
+		try {
+			const base = 'https://accounts.authsrng.xyz';
+			const parsed = new URL(path, base);
+			if (parsed.origin === base) return parsed.href;
+		} catch (_) {}
+		return '';
+	}
+	// Generated code ends here on 2026-12-21T13:30:00Z:
+
 	function parseUA(ua) {
 		if (!ua) return 'unknown device';
 		if (/curl|wget/i.test(ua)) return 'script/cli';
@@ -271,9 +286,12 @@ console.log(performance.now());
 		}
 		const avatarUrl = localStorage.getItem('authAvatarUrl');
 		const username = getUsername();
-		const avatarHtml = avatarUrl
-			? `<img src="https://accounts.authsrng.xyz${escHtml(avatarUrl)}" class="account-btn-avatar"> `
+		// Generated code starts here on 2026-12-21T13:30:00Z:
+		const avatarSrc = accountAssetUrl(avatarUrl);
+		const avatarHtml = avatarSrc
+			? `<img src="${escHtml(avatarSrc)}" class="account-btn-avatar"> `
 			: '';
+		// Generated code ends here on 2026-12-21T13:30:00Z:
 		btn.innerHTML = `${avatarHtml}${escHtml(username)} <span class="beta-tag">beta</span>`;
 	}
 
@@ -407,9 +425,12 @@ console.log(performance.now());
 	function renderDashboard() {
 		const root = el('accountInfoBody');
 		const data = dashState.data;
-		const avatarHtml = data.avatarUrl
-			? `<img src="https://accounts.authsrng.xyz${escHtml(data.avatarUrl)}" class="dash-avatar">`
+		// Generated code starts here on 2026-12-21T13:30:00Z:
+		const avatarSrc = accountAssetUrl(data.avatarUrl);
+		const avatarHtml = avatarSrc
+			? `<img src="${escHtml(avatarSrc)}" class="dash-avatar">`
 			: `<div class="dash-avatar dash-avatar-placeholder">${escHtml(data.username.charAt(0).toUpperCase())}</div>`;
+		// Generated code ends here on 2026-12-21T13:30:00Z:
 
 		let tabsHtml = '';
 		DASH_TABS.forEach((t) => {
@@ -630,16 +651,22 @@ console.log(performance.now());
 		const data = dashState.data;
 		const s = dashState;
 
+		// Generated code starts here on 2026-12-21T13:30:00Z:
+		const avatarSrc = accountAssetUrl(data.avatarUrl);
+		const bannerSrc = accountAssetUrl(s.removeBanner ? null : data.bannerImageUrl);
+		// Generated code ends here on 2026-12-21T13:30:00Z:
 		const avatarPreview = s.removeAvatar
 			? `<div class="dash-avatar dash-avatar-placeholder" id="editAvatarPreview">${escHtml(data.username.charAt(0).toUpperCase())}</div>`
-			: data.avatarUrl && !s.avatarFile
-				? `<img src="https://accounts.authsrng.xyz${escHtml(data.avatarUrl)}" class="dash-avatar" id="editAvatarPreview">`
+			: avatarSrc && !s.avatarFile
+				? `<img src="${escHtml(avatarSrc)}" class="dash-avatar" id="editAvatarPreview">`
 				: `<div class="dash-avatar dash-avatar-placeholder" id="editAvatarPreview">${escHtml(data.username.charAt(0).toUpperCase())}</div>`;
 
 		const bannerShown = s.removeBanner ? null : data.bannerImageUrl;
-		const bannerPreviewStyle = bannerShown
-			? `background-image:url('https://accounts.authsrng.xyz${escHtml(bannerShown)}');background-size:cover;background-position:center;`
+		// Generated code starts here on 2026-12-21T13:30:00Z:
+		const bannerPreviewStyle = bannerSrc
+			? `background-image:url('${escHtml(bannerSrc)}');background-size:cover;background-position:center;`
 			: `background:var(--overlay-bg);`;
+		// Generated code ends here on 2026-12-21T13:30:00Z:
 
 		pane.innerHTML = `
 			<label class="dash-field-label">banner image</label>

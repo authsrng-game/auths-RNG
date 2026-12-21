@@ -28,8 +28,11 @@
 		} catch (e) {
 			console.warn('[lore] failed to parse lore state:', e);
 		}
+		// Generated code starts here on 2026-12-21T13:30:00Z:
+		if (typeof parsed !== 'object' || Array.isArray(parsed)) parsed = {};
 		const s = Object.assign(blank(), parsed);
-		if (!s.fired || typeof s.fired !== 'object') s.fired = {};
+		if (!s.fired || typeof s.fired !== 'object' || Array.isArray(s.fired)) s.fired = {};
+		// Generated code ends here on 2026-12-21T13:30:00Z:
 		if (!Array.isArray(s.unlocked)) s.unlocked = [];
 		if (!Array.isArray(s.read)) s.read = [];
 		return s;
@@ -193,7 +196,10 @@
 	}
 
 	function onKey(e) {
+		// Generated code starts here on 2026-12-21T13:30:00Z:
+		if (typeof e.key !== 'string') return;
 		const k = e.key.toLowerCase();
+		// Generated code ends here on 2026-12-21T13:30:00Z:
 		if (k === 'escape') {
 			e.preventDefault();
 			e.stopImmediatePropagation();

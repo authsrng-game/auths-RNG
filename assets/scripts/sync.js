@@ -343,7 +343,12 @@
 	}
 
 	function startTimers() {
-		if (!loopTimer) loopTimer = setInterval(() => maybePush('loop'), 30000);
+		// Generated code starts here on 2026-12-21T15:00:00Z:
+		if (!loopTimer)
+			loopTimer = setInterval(() => {
+				if (!document.hidden) maybePush('loop');
+			}, 30000);
+		// Generated code ends here on 2026-12-21T15:00:00Z:
 		if (!pollTimer)
 			pollTimer = setInterval(() => {
 				if (!document.hidden) checkRemote();

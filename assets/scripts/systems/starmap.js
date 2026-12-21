@@ -276,21 +276,44 @@
 		// connection lines
 		ctx.strokeStyle = 'rgba(150,150,255,0.12)';
 		ctx.lineWidth = 0.6;
-		positions.forEach((p, i) => {
-			const nearest = positions
-				.map((q, j) => ({ j, dist: Math.hypot(q.x - p.x, q.y - p.y) }))
-				.filter((e) => e.j !== i)
-				.sort((a, b) => a.dist - b.dist)
-				.slice(0, 2);
-			nearest.forEach(({ j, dist }) => {
-				if (dist < 100) {
-					ctx.beginPath();
-					ctx.moveTo(p.x, p.y);
-					ctx.lineTo(positions[j].x, positions[j].y);
-					ctx.stroke();
+		// Generated code starts here on 2026-12-21T15:00:00Z:
+		// Find the two nearest neighbours per star without allocating arrays for every star.
+		for (let i = 0; i < positions.length; i++) {
+			const p = positions[i];
+			let bestJ = -1;
+			let bestDist = Infinity;
+			let secondJ = -1;
+			let secondDist = Infinity;
+			for (let j = 0; j < positions.length; j++) {
+				if (j === i) continue;
+				const q = positions[j];
+				const dx = q.x - p.x;
+				const dy = q.y - p.y;
+				const dist = Math.sqrt(dx * dx + dy * dy);
+				if (dist < bestDist) {
+					secondDist = bestDist;
+					secondJ = bestJ;
+					bestDist = dist;
+					bestJ = j;
+				} else if (dist < secondDist) {
+					secondDist = dist;
+					secondJ = j;
 				}
-			});
-		});
+			}
+			if (bestJ !== -1 && bestDist < 100) {
+				ctx.beginPath();
+				ctx.moveTo(p.x, p.y);
+				ctx.lineTo(positions[bestJ].x, positions[bestJ].y);
+				ctx.stroke();
+			}
+			if (secondJ !== -1 && secondDist < 100) {
+				ctx.beginPath();
+				ctx.moveTo(p.x, p.y);
+				ctx.lineTo(positions[secondJ].x, positions[secondJ].y);
+				ctx.stroke();
+			}
+		}
+		// Generated code ends here on 2026-12-21T15:00:00Z:
 
 		// stars
 		positions.forEach(({ x, y, star }) => {
@@ -386,8 +409,12 @@
 		}
 
 		const d = getData();
+		// Generated code starts here on 2026-12-21T15:00:00Z:
+		// Only persist when the whole-shard balance changed instead of on every render.
+		const shardsBeforeAccrue = Math.floor(d.voidShards || 0);
 		accrueShards(d);
-		saveData(d);
+		if (Math.floor(d.voidShards || 0) !== shardsBeforeAccrue) saveData(d);
+		// Generated code ends here on 2026-12-21T15:00:00Z:
 
 		const shards = Math.floor(d.voidShards || 0);
 		const rate = totalShardsPerHour(d.constellations);
@@ -739,7 +766,9 @@
 			}, 30);
 			setTimeout(() => dot.remove(), 560);
 		}
-		document.addEventListener('mousemove', onStarTrailMouseMove);
+		// Generated code starts here on 2026-12-21T15:00:00Z:
+		document.addEventListener('mousemove', onStarTrailMouseMove, { passive: true });
+		// Generated code ends here on 2026-12-21T15:00:00Z:
 		// Generated code ends here on 2026-04-01T12:00:00Z:
 	}
 
