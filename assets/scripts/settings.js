@@ -286,8 +286,11 @@
 	}
 
 	// -- Seasonal particles ------------------------------------------------
-	// Generated code starts here on 2026-10-25T12:00:00Z:
-	function startSeasonalParticles(season, density) {
+	// Generated code starts here on 2026-12-21T12:00:00Z:
+	let seasonParticleState = null;
+	let seasonResizeListenerAdded = false;
+
+	function stopSeasonalParticles() {
 		if (particleInterval) {
 			clearInterval(particleInterval);
 			particleInterval = null;
@@ -296,13 +299,78 @@
 			cancelAnimationFrame(particleRaf);
 			particleRaf = null;
 		}
+	}
+
+	function addSeasonalParticle() {
+		const state = seasonParticleState;
+		if (!state || !state.active || document.hidden) return;
+		if (particles.length >= state.maxP) return;
+		particles.push({
+			x: Math.random() * state.w,
+			y: -20,
+			speed: 1 + Math.random() * 2,
+			drift: (Math.random() - 0.5) * 1.2,
+			size: 16,
+			img: state.iconImage,
+			alpha: 0.4 + Math.random() * 0.3,
+		});
+	}
+
+	function startSeasonalInterval() {
+		if (particleInterval) clearInterval(particleInterval);
+		particleInterval = setInterval(addSeasonalParticle, 120);
+	}
+
+	function seasonalParticleLoop() {
+		const state = seasonParticleState;
+		if (!state || !state.active || document.hidden) {
+			particleRaf = null;
+			return;
+		}
+		state.ctx.clearRect(0, 0, state.w, state.h);
+		particles.forEach((p) => {
+			p.y += p.speed;
+			p.x += p.drift;
+			state.ctx.globalAlpha = p.alpha;
+			if (p.img && p.img.complete) state.ctx.drawImage(p.img, p.x, p.y, p.size, p.size);
+		});
+		particles = particles.filter((p) => p.y < state.h + 30);
+		particleRaf = requestAnimationFrame(seasonalParticleLoop);
+	}
+
+	function bindSeasonalParticleListeners() {
+		if (!visibilitySeasonListenerAdded) {
+			document.addEventListener('visibilitychange', () => {
+				const state = seasonParticleState;
+				if (document.hidden) {
+					stopSeasonalParticles();
+				} else if (state && state.active) {
+					startSeasonalInterval();
+					if (!particleRaf) particleRaf = requestAnimationFrame(seasonalParticleLoop);
+				}
+			});
+			visibilitySeasonListenerAdded = true;
+		}
+		if (!seasonResizeListenerAdded) {
+			window.addEventListener('resize', () => {
+				const state = seasonParticleState;
+				if (!state || !state.active) return;
+				state.w = state.canvas.width = window.innerWidth;
+				state.h = state.canvas.height = window.innerHeight;
+			});
+			seasonResizeListenerAdded = true;
+		}
+	}
+
+	function startSeasonalParticles(season, density) {
+		stopSeasonalParticles();
 		particles = [];
+		seasonParticleState = null;
 		const canvas = el('seasonCanvas');
 		if (!canvas) return;
 		const ctx = canvas.getContext('2d');
 		ctx.clearRect(0, 0, canvas.width, canvas.height);
 		if (!['winter', 'spring', 'summer', 'fall'].includes(season)) return;
-		// Generated code starts here on 2026-12-09T12:00:00Z:
 		const iconKeys = {
 			winter: 'seasonWinter',
 			spring: 'seasonSpring',
@@ -318,71 +386,22 @@
 			if (window.iconDataUri) img.src = window.iconDataUri(resolved, iconColor);
 			iconImages[name] = img;
 		});
-		const iconImage = iconImages[season];
-		// Generated code ends here on 2026-12-09T12:00:00Z:
-		const w = (canvas.width = window.innerWidth);
-		const h = (canvas.height = window.innerHeight);
-		const maxP = { low: 50, medium: 200, high: 400 }[density] || 200;
-
-		function addParticle() {
-			if (particles.length >= maxP) return;
-			particles.push({
-				x: Math.random() * w,
-				y: -20,
-				speed: 1 + Math.random() * 2,
-				drift: (Math.random() - 0.5) * 1.2,
-				size: 16,
-				img: iconImage,
-				alpha: 0.4 + Math.random() * 0.3,
-			});
+		seasonParticleState = {
+			canvas,
+			ctx,
+			w: (canvas.width = window.innerWidth),
+			h: (canvas.height = window.innerHeight),
+			maxP: { low: 50, medium: 200, high: 400 }[density] || 200,
+			iconImage: iconImages[season],
+			active: true,
+		};
+		bindSeasonalParticleListeners();
+		if (!document.hidden) {
+			startSeasonalInterval();
+			particleRaf = requestAnimationFrame(seasonalParticleLoop);
 		}
-		function startInterval() {
-			if (particleInterval) clearInterval(particleInterval);
-			particleInterval = setInterval(addParticle, 120);
-		}
-		startInterval();
-
-		if (!visibilitySeasonListenerAdded) {
-			document.addEventListener('visibilitychange', () => {
-				const sel = el('seasonSelect');
-				const currentSeason = sel?.value || savedSettings?.season || 'none';
-				if (document.hidden) {
-					if (particleInterval) {
-						clearInterval(particleInterval);
-						particleInterval = null;
-					}
-					if (particleRaf) {
-						cancelAnimationFrame(particleRaf);
-						particleRaf = null;
-					}
-				} else if (currentSeason !== 'none') {
-					startInterval();
-					if (!particleRaf) {
-						particleRaf = requestAnimationFrame(loop);
-					}
-				}
-			});
-			visibilitySeasonListenerAdded = true;
-		}
-
-		function loop() {
-			if (document.hidden) {
-				particleRaf = null;
-				return;
-			}
-			ctx.clearRect(0, 0, w, h);
-			particles.forEach((p) => {
-				p.y += p.speed;
-				p.x += p.drift;
-				ctx.globalAlpha = p.alpha;
-				if (p.img && p.img.complete) ctx.drawImage(p.img, p.x, p.y, p.size, p.size);
-			});
-			particles = particles.filter((p) => p.y < h + 30);
-			particleRaf = requestAnimationFrame(loop);
-		}
-		particleRaf = requestAnimationFrame(loop);
 	}
-	// Generated code ends here on 2026-10-25T12:00:00Z:
+	// Generated code ends here on 2026-12-21T12:00:00Z:
 
 	// -- Dev overlay -------------------------------------------------------
 	// Generated code starts here on 2026-11-01T12:00:00Z:

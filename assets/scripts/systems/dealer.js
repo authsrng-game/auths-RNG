@@ -113,10 +113,53 @@
 		if (_cachedDealerData && !force) return _cachedDealerData;
 		try {
 			const d = JSON.parse(localStorage.getItem(DEALER_KEY) || '{}');
-			_cachedDealerData = Object.assign(
+			// Generated code starts here on 2026-12-21T12:00:00Z:
+			const data = Object.assign(
 				{ cooldownUntil: 0, session: null, metWelcome: false, log: [], wins: 0, dead: false },
-				d
+				d && typeof d === 'object' && !Array.isArray(d) ? d : {}
 			);
+			const cooldown = Number(data.cooldownUntil);
+			data.cooldownUntil = Number.isFinite(cooldown) && cooldown > 0 ? cooldown : 0;
+			const wins = Number(data.wins);
+			data.wins = Number.isFinite(wins) && wins > 0 ? Math.floor(wins) : 0;
+			data.log = Array.isArray(data.log) ? data.log : [];
+			data.dead = !!data.dead;
+			if (data.session && (typeof data.session !== 'object' || Array.isArray(data.session))) {
+				data.session = null;
+			}
+			if (data.session) {
+				const s = data.session;
+				const num = (v, def) => {
+					const n = Number(v);
+					return Number.isFinite(n) ? n : def;
+				};
+				s.startedAt = num(s.startedAt, Date.now());
+				s.tier = Math.min(3, Math.max(0, Math.floor(num(s.tier, 0))));
+				s.handsPlayed = Math.max(0, Math.floor(num(s.handsPlayed, 0)));
+				s.correctReads = Math.max(0, Math.floor(num(s.correctReads, 0)));
+				if (s.active) {
+					const a = s.active;
+					const validHands =
+						typeof a === 'object' &&
+						Array.isArray(a.playerHand) &&
+						a.playerHand.length > 0 &&
+						Array.isArray(a.dealerHand) &&
+						a.dealerHand.length > 0;
+					if (!validHands) {
+						s.active = null;
+					} else {
+						const idx = Number(a.chosenIdx);
+						a.chosenIdx = Number.isInteger(idx) && idx >= 0 && idx < a.playerHand.length ? idx : null;
+						a.stake = [0.5, 1, 2].includes(Number(a.stake)) ? Number(a.stake) : 1;
+						a.dealerBest = Number.isFinite(Number(a.dealerBest))
+							? Number(a.dealerBest)
+							: Math.max(...a.dealerHand.map(Number));
+						if (typeof a.tell !== 'string') a.tell = '';
+					}
+				}
+			}
+			_cachedDealerData = data;
+			// Generated code ends here on 2026-12-21T12:00:00Z:
 		} catch (e) {
 			console.warn('[dealer] failed to parse dealer state:', e);
 			_cachedDealerData = {
@@ -252,7 +295,20 @@
 		if (action !== 'call' && action !== 'fold') return;
 		// Generated code ends here on 2026-12-07T12:00:00Z:
 		const hand = s.active;
+		// Generated code starts here on 2026-12-21T12:00:00Z:
+		if (
+			!Array.isArray(hand.playerHand) ||
+			!Array.isArray(hand.dealerHand) ||
+			hand.chosenIdx < 0 ||
+			hand.chosenIdx >= hand.playerHand.length
+		) {
+			s.active = null;
+			saveData(data);
+			renderDealer();
+			return;
+		}
 		const playerCard = hand.playerHand[hand.chosenIdx];
+		// Generated code ends here on 2026-12-21T12:00:00Z:
 
 		// dealer AI: at higher tiers, sometimes doesn't play his best card
 		const deviateChance = [0, 0.15, 0.3, 0.45][Math.min(s.tier, 3)];

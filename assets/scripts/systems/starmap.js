@@ -136,7 +136,8 @@
 		if (_cachedData && !force) return _cachedData;
 		try {
 			const parsed = JSON.parse(localStorage.getItem(STARMAP_KEY) || '{}');
-			_cachedData = Object.assign(
+			// Generated code starts here on 2026-12-21T12:00:00Z:
+			const data = Object.assign(
 				{
 					constellations: [],
 					voidShards: 0,
@@ -145,8 +146,34 @@
 					permanentLuckStacks: 0,
 					voidMarketLuck: 0,
 				},
-				parsed
+				parsed && typeof parsed === 'object' && !Array.isArray(parsed) ? parsed : {}
 			);
+			data.constellations = Array.isArray(data.constellations)
+				? data.constellations
+						.filter((c) => c && typeof c === 'object' && Array.isArray(c.stars))
+						.map((c) =>
+							Object.assign({}, c, {
+								stars: c.stars.filter(
+									(s) => s && typeof s === 'object' && Number.isFinite(Number(s.chance)) && Number(s.chance) > 0
+								),
+							})
+						)
+				: [];
+			const num = (v, def) => {
+				const n = Number(v);
+				return Number.isFinite(n) && n >= 0 ? n : def;
+			};
+			data.voidShards = num(data.voidShards, 0);
+			data.lastShardCalc = num(data.lastShardCalc, Date.now());
+			data.permanentLuckStacks = num(data.permanentLuckStacks, 0);
+			data.voidMarketLuck = num(data.voidMarketLuck, 0);
+			data.compressionTiers = Math.floor(num(data.compressionTiers, 0));
+			data.shopPurchases =
+				data.shopPurchases && typeof data.shopPurchases === 'object' && !Array.isArray(data.shopPurchases)
+					? data.shopPurchases
+					: {};
+			_cachedData = data;
+			// Generated code ends here on 2026-12-21T12:00:00Z:
 		} catch (e) {
 			// Generated code starts here on 2026-03-31T23:30:00Z:
 			console.warn('[starmap] failed to parse starmap state:', e);

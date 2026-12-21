@@ -35,10 +35,32 @@
 	function loadData(force = false) {
 		if (_cachedExpedData && !force) return _cachedExpedData;
 		try {
-			_cachedExpedData = Object.assign(
+			// Generated code starts here on 2026-12-21T12:00:00Z:
+			const parsed = JSON.parse(localStorage.getItem(EXPED_KEY) || '{}');
+			const data = Object.assign(
 				{ active: null, cooldownUntil: 0 },
-				JSON.parse(localStorage.getItem(EXPED_KEY) || '{}')
+				parsed && typeof parsed === 'object' && !Array.isArray(parsed) ? parsed : {}
 			);
+			const cooldown = Number(data.cooldownUntil);
+			data.cooldownUntil = Number.isFinite(cooldown) && cooldown > 0 ? cooldown : 0;
+			if (data.active && (typeof data.active !== 'object' || Array.isArray(data.active))) {
+				data.active = null;
+			}
+			if (data.active) {
+				const active = data.active;
+				const len = LENGTHS.find((l) => l.id === active.lengthId);
+				const startTime = Number(active.startTime);
+				const duration = Number(active.duration);
+				active.startTime = Number.isFinite(startTime) && startTime > 0 ? startTime : Date.now();
+				active.duration =
+					Number.isFinite(duration) && duration > 0 ? duration : len ? len.durationMs : 0;
+				active.lockedLuck = Number.isFinite(Number(active.lockedLuck))
+					? Number(active.lockedLuck)
+					: 1;
+				if (!len && !(active.duration > 0)) data.active = null;
+			}
+			_cachedExpedData = data;
+			// Generated code ends here on 2026-12-21T12:00:00Z:
 		} catch (e) {
 			console.warn('[expeditions] failed to parse expedition state:', e);
 			_cachedExpedData = { active: null, cooldownUntil: 0 };

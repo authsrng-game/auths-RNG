@@ -458,12 +458,15 @@
 		}
 		if (!Array.isArray(raw)) return [];
 
-		let migratedAny = false;
-		const migrated = raw.map((p) => {
+		// Generated code starts here on 2026-12-21T12:00:00Z:
+		const valid = raw.filter((p) => p && typeof p === 'object' && !Array.isArray(p));
+		let migratedAny = valid.length !== raw.length;
+		const migrated = valid.map((p) => {
 			if (p.__v === PRESET_SCHEMA_VERSION) return p;
 			migratedAny = true;
 			return migratePreset(p);
 		});
+		// Generated code ends here on 2026-12-21T12:00:00Z:
 
 		if (migratedAny) saveUserPresets(migrated);
 		return migrated;
@@ -1827,11 +1830,13 @@
 			} catch (_) {
 				activeData = null;
 			}
-			if (activeData && activeData.editorData) {
+			// Generated code starts here on 2026-12-21T12:00:00Z:
+			if (activeData && activeData.editorData && typeof activeData.editorData === 'object') {
 				writeEditor(activeData.editorData);
 			} else {
 				writeEditor(BUILT_IN_PRESETS[0]);
 			}
+			// Generated code ends here on 2026-12-21T12:00:00Z:
 
 			syncBgTypeUI();
 			refreshBgImagePreview();
@@ -2013,9 +2018,17 @@
 		} catch (_) {
 			activeData = null;
 		}
-		if (activeData) {
+		// Generated code starts here on 2026-12-21T12:00:00Z:
+		if (
+			activeData &&
+			activeData.editorData &&
+			typeof activeData.editorData === 'object' &&
+			activeData.editorData.vars &&
+			activeData.editorData.settings
+		) {
 			applyAndSave(activeData.editorData, activeData.name);
 		}
+		// Generated code ends here on 2026-12-21T12:00:00Z:
 	}
 
 	// Generated code starts here on 2026-12-09T12:00:00Z:

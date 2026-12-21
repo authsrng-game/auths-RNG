@@ -289,7 +289,12 @@ console.log(performance.now());
 		keys.forEach((key, i) => {
 			const row = document.createElement('div');
 			row.className = 'backup-key-row';
-			row.innerHTML = `<span class="backup-key-value">key ${i + 1}: ${key}</span>`;
+			// Generated code starts here on 2026-12-21T12:00:00Z:
+			const value = document.createElement('span');
+			value.className = 'backup-key-value';
+			value.textContent = `key ${i + 1}: ${key}`;
+			row.appendChild(value);
+			// Generated code ends here on 2026-12-21T12:00:00Z:
 			body.appendChild(row);
 		});
 
@@ -367,17 +372,20 @@ console.log(performance.now());
 					},
 					data.theme || {}
 				),
+					// Generated code starts here on 2026-12-21T12:00:00Z:
 				widgetOrder: (() => {
 					const all = ['bio', 'stats', 'achievements'];
-					const order = data.widgets && data.widgets.length ? data.widgets.slice() : all.slice();
+					const savedWidgets = Array.isArray(data.widgets) ? data.widgets.slice() : null;
+					const order = savedWidgets || all.slice();
 					all.forEach((w) => {
 						if (order.indexOf(w) === -1) order.push(w);
 					});
 					return order;
 				})(),
 				widgetEnabled: new Set(
-					data.widgets && data.widgets.length ? data.widgets : ['bio', 'stats', 'achievements']
+					Array.isArray(data.widgets) ? data.widgets : ['bio', 'stats', 'achievements']
 				),
+				// Generated code ends here on 2026-12-21T12:00:00Z:
 				socialLinks: data.socialLinks || {},
 				freeformLink: data.freeformLink || {},
 			};

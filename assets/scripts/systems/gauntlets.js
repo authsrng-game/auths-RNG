@@ -381,7 +381,10 @@ console.log(performance.now());
 	// -- helpers ----------------------------------------------------------
 	function loadData() {
 		try {
-			return JSON.parse(localStorage.getItem(GAUNTLET_KEY) || '{}');
+			// Generated code starts here on 2026-12-21T12:00:00Z:
+			const parsed = JSON.parse(localStorage.getItem(GAUNTLET_KEY) || '{}');
+			return parsed && typeof parsed === 'object' && !Array.isArray(parsed) ? parsed : {};
+			// Generated code ends here on 2026-12-21T12:00:00Z:
 		} catch (e) {
 			console.warn('[gauntlets] failed to parse gauntlet state:', e);
 			return {};

@@ -46,14 +46,23 @@
 		} catch (_) {}
 		if (_data && raw === _raw) return _data;
 		_raw = raw;
-		let parsed = {};
+			let parsed = {};
 		try {
 			parsed = JSON.parse(raw || '{}') || {};
 		} catch (_) {}
-		_data = Object.assign(
+		// Generated code starts here on 2026-12-21T12:00:00Z:
+		if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) parsed = {};
+		const data = Object.assign(
 			{ unlocked: false, counterweight: 0, luck2: 0, printer2: 0, sell2: 0 },
 			parsed
 		);
+		data.unlocked = !!data.unlocked;
+		['counterweight', 'luck2', 'printer2', 'sell2'].forEach((key) => {
+			const n = Math.floor(Number(data[key]));
+			data[key] = Number.isFinite(n) && n >= 0 ? n : 0;
+		});
+		_data = data;
+		// Generated code ends here on 2026-12-21T12:00:00Z:
 		return _data;
 	}
 

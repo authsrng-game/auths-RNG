@@ -87,13 +87,16 @@ const NOTIF_KEY = 'notifications';
 const NOTIF_MAX = 200; // cap stored; badge shows 100+ beyond 99
 
 // load immediately so addNotification() works before initNotifCenter() runs
+// Generated code starts here on 2026-12-21T12:00:00Z:
 let notifications = (() => {
 	try {
-		return JSON.parse(localStorage.getItem(NOTIF_KEY) || '[]');
+		const parsed = JSON.parse(localStorage.getItem(NOTIF_KEY) || '[]');
+		return Array.isArray(parsed) ? parsed.filter((n) => n && typeof n === 'object') : [];
 	} catch (_) {
 		return [];
 	}
 })();
+// Generated code ends here on 2026-12-21T12:00:00Z:
 let notifPanelOpen = false;
 
 // Generated code starts here on 2026-12-19T02:25:00Z:
@@ -1582,38 +1585,49 @@ function loadAllData() {
 
 	const sr = localStorage.getItem(TOTAL_ROLLS_KEY);
 	if (sr !== null) {
-		totalRolls = parseInt(sr, 10);
+		// Generated code starts here on 2026-12-21T12:00:00Z:
+		const parsedRolls = parseInt(sr, 10);
+		totalRolls = Number.isFinite(parsedRolls) ? Math.max(0, parsedRolls) : 0;
+		// Generated code ends here on 2026-12-21T12:00:00Z:
 		updateTotalRolls();
 	}
 
 	const sv = localStorage.getItem(STORAGE_KEY);
 	if (sv) {
 		try {
-			JSON.parse(sv).forEach((item) => {
-				const o = rarities.find((r) => r.name === item.name);
-				if (o) {
-					// Generated code starts here on 2026-12-09T00:00:00Z:
-					// Merge repeated entries instead of overwriting them. Saving an inventory plus orphaned
-					// entries can produce duplicate names, and overwriting silently lost copies.
-					const existing = inventoryData.get(o.name);
-					if (existing) {
-						existing.count = (Number(existing.count) || 0) + (Number(item.count) || 0);
-						updateItem(existing);
+			// Generated code starts here on 2026-12-21T12:00:00Z:
+			const parsedInventory = JSON.parse(sv);
+			if (Array.isArray(parsedInventory)) {
+				parsedInventory.forEach((item) => {
+					if (!item || typeof item !== 'object') return;
+					const o = rarities.find((r) => r.name === item.name);
+					if (o) {
+						const parsedCount = Math.floor(Number(item.count));
+						const count = Number.isFinite(parsedCount) ? Math.max(1, parsedCount) : 1;
+						// Generated code starts here on 2026-12-09T00:00:00Z:
+						// Merge repeated entries instead of overwriting them. Saving an inventory plus orphaned
+						// entries can produce duplicate names, and overwriting silently lost copies.
+						const existing = inventoryData.get(o.name);
+						if (existing) {
+							existing.count = (Number(existing.count) || 0) + count;
+							updateItem(existing);
+						} else {
+							const li = document.createElement('li');
+							inventoryData.set(o.name, {
+								rarityObj: o,
+								count,
+								liElement: li,
+							});
+							updateItem(inventoryData.get(o.name));
+							inventoryList.appendChild(li);
+						}
+						// Generated code ends here on 2026-12-09T00:00:00Z:
 					} else {
-						const li = document.createElement('li');
-						inventoryData.set(o.name, {
-							rarityObj: o,
-							count: item.count,
-							liElement: li,
-						});
-						updateItem(inventoryData.get(o.name));
-						inventoryList.appendChild(li);
+						(window._orphanInventory = window._orphanInventory || []).push(item);
 					}
-					// Generated code ends here on 2026-12-09T00:00:00Z:
-				} else {
-					(window._orphanInventory = window._orphanInventory || []).push(item);
-				}
-			});
+				});
+			}
+			// Generated code ends here on 2026-12-21T12:00:00Z:
 		} catch (e) {
 			console.error('[main] failed to parse inventory:', e);
 		}
@@ -1622,7 +1636,14 @@ function loadAllData() {
 	const sa = localStorage.getItem(ACHIEVEMENTS_KEY);
 	if (sa) {
 		try {
-			JSON.parse(sa).forEach((id) => achievementsUnlocked.add(id));
+			// Generated code starts here on 2026-12-21T12:00:00Z:
+			const parsedAchievements = JSON.parse(sa);
+			if (Array.isArray(parsedAchievements)) {
+				parsedAchievements.forEach((id) => {
+					if (typeof id === 'string') achievementsUnlocked.add(id);
+				});
+			}
+			// Generated code ends here on 2026-12-21T12:00:00Z:
 		} catch (e) {
 			console.error('[main] failed to parse achievements:', e);
 		}
@@ -2517,14 +2538,36 @@ if (savedPoints !== null) points = Number(savedPoints) || 0;
 const savedUpgrades = localStorage.getItem(SHOP_UPGRADES_KEY);
 if (savedUpgrades) {
 	try {
-		shopUpgrades = Object.assign(freshUpgrades(), JSON.parse(savedUpgrades));
+		// Generated code starts here on 2026-12-21T12:00:00Z:
+		const parsedUpgrades = JSON.parse(savedUpgrades);
+		if (parsedUpgrades && typeof parsedUpgrades === 'object' && !Array.isArray(parsedUpgrades)) {
+			const fresh = freshUpgrades();
+			Object.keys(parsedUpgrades).forEach((key) => {
+				const n = Number(parsedUpgrades[key]);
+				if (Number.isFinite(n) && n >= 0) fresh[key] = Math.floor(n);
+			});
+			shopUpgrades = fresh;
+		}
+		// Generated code ends here on 2026-12-21T12:00:00Z:
 	} catch {}
 }
 
 const savedSoldOut = localStorage.getItem(SOLD_OUT_KEY);
 if (savedSoldOut) {
 	try {
-		soldOutRarities = new Map(JSON.parse(savedSoldOut));
+		// Generated code starts here on 2026-12-21T12:00:00Z:
+		const parsedSoldOut = JSON.parse(savedSoldOut);
+		if (Array.isArray(parsedSoldOut)) {
+			soldOutRarities = new Map(
+				parsedSoldOut
+					.filter((e) => Array.isArray(e) && typeof e[0] === 'string' && e[1] && typeof e[1] === 'object')
+					.map((e) => {
+						const n = Math.floor(Number(e[1].count));
+						return [e[0], { count: Number.isFinite(n) && n > 0 ? n : 0 }];
+					})
+			);
+		}
+		// Generated code ends here on 2026-12-21T12:00:00Z:
 	} catch {}
 }
 
@@ -2548,17 +2591,37 @@ const savedActive = localStorage.getItem(ACTIVE_POTIONS_KEY);
 if (savedActive) {
 	try {
 		const data = JSON.parse(savedActive);
-		activePotions = data.active || [];
-		duplicateRollsLeft = data.duplicateLeft || 0;
+		// Generated code starts here on 2026-12-21T12:00:00Z:
+		if (data && typeof data === 'object' && !Array.isArray(data)) {
+			const parsedActive = Array.isArray(data.active) ? data.active : [];
+			activePotions = parsedActive
+				.filter(
+					(p) =>
+						p &&
+						typeof p === 'object' &&
+						typeof p.type === 'string' &&
+						Number.isFinite(Number(p.endTime)) &&
+						Number.isFinite(Number(p.multiplier))
+				)
+				.map((p) => ({
+					type: p.type,
+					endTime: Number(p.endTime),
+					multiplier: Number(p.multiplier),
+				}));
+			const parsedDuplicate = Number(data.duplicateLeft);
+			duplicateRollsLeft = Number.isFinite(parsedDuplicate)
+				? Math.max(0, Math.floor(parsedDuplicate))
+				: 0;
+		}
+		// Generated code ends here on 2026-12-21T12:00:00Z:
 		// Generated code starts here on 2026-12-09T00:00:00Z:
 		// Restore a paused buff state before recalculating potion luck. Otherwise a reload expiring
 		// potions by wall-clock time can silently end a pause or leave expired potions active.
-		if (data.buffsPaused) {
+		if (data && data.buffsPaused) {
 			buffsPaused = true;
+			const parsedPauseAt = Number(data.pauseStartedAt);
 			pauseStartedAt =
-				Number.isFinite(data.pauseStartedAt) && data.pauseStartedAt > 0
-					? data.pauseStartedAt
-					: Date.now();
+				Number.isFinite(parsedPauseAt) && parsedPauseAt > 0 ? parsedPauseAt : Date.now();
 			// Only potions that were still running when the pause started belong in the frozen list.
 			activePotions = activePotions.filter((p) => p.endTime > pauseStartedAt);
 		}
@@ -2571,7 +2634,18 @@ if (savedActive) {
 const savedTimestamps = localStorage.getItem(RARITY_TIMESTAMPS_KEY);
 if (savedTimestamps) {
 	try {
-		rarityTimestamps = new Map(JSON.parse(savedTimestamps));
+		// Generated code starts here on 2026-12-21T12:00:00Z:
+		const parsedTimestamps = JSON.parse(savedTimestamps);
+		if (Array.isArray(parsedTimestamps)) {
+			rarityTimestamps = new Map(
+				parsedTimestamps
+					.filter(
+						(e) => Array.isArray(e) && typeof e[0] === 'string' && Number.isFinite(Number(e[1]))
+					)
+					.map((e) => [e[0], Number(e[1])])
+			);
+		}
+		// Generated code ends here on 2026-12-21T12:00:00Z:
 	} catch {}
 }
 window.rarityTimestamps = rarityTimestamps;
@@ -3949,14 +4023,22 @@ function loadWellData() {
 	if (saved) {
 		try {
 			const parsed = JSON.parse(saved);
-			// merge so any missing fields fall back to defaults above
-			wellData = {
-				lastThrow: parsed.lastThrow || 0,
-				totalThrown: parsed.totalThrown || 0,
-				totalReceived: parsed.totalReceived || 0,
-				timesThrown: parsed.timesThrown || 0,
-				successes: parsed.successes || 0, // guarded
-			};
+			// Generated code starts here on 2026-12-21T12:00:00Z:
+			if (parsed && typeof parsed === 'object' && !Array.isArray(parsed)) {
+				const num = (v) => {
+					const n = Number(v);
+					return Number.isFinite(n) && n > 0 ? n : 0;
+				};
+				// merge so any missing fields fall back to defaults above
+				wellData = {
+					lastThrow: num(parsed.lastThrow),
+					totalThrown: num(parsed.totalThrown),
+					totalReceived: num(parsed.totalReceived),
+					timesThrown: num(parsed.timesThrown),
+					successes: num(parsed.successes), // guarded
+				};
+			}
+			// Generated code ends here on 2026-12-21T12:00:00Z:
 		} catch (e) {
 			console.error('Failed to load well data:', e);
 		}

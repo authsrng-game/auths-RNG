@@ -6,13 +6,16 @@ const INSTALLED_KEY = 'installedAddonIds';
 const MAX_INSTALLED = 20;
 const ACTION_COOLDOWN_MS = 400;
 
+// Generated code starts here on 2026-12-21T12:00:00Z:
 function getInstalledIds() {
 	try {
-		return JSON.parse(localStorage.getItem(INSTALLED_KEY) || '[]');
+		const parsed = JSON.parse(localStorage.getItem(INSTALLED_KEY) || '[]');
+		return Array.isArray(parsed) ? parsed.filter((id) => typeof id === 'string') : [];
 	} catch (_) {
 		return [];
 	}
 }
+// Generated code ends here on 2026-12-21T12:00:00Z:
 
 function setInstalledIds(ids) {
 	try {
@@ -117,8 +120,11 @@ const AddonManager = {
 		const res = await fetch(INDEX_URL, { cache: 'no-store' });
 		if (!res.ok) throw new Error('failed to fetch addon index');
 		const data = await res.json();
+		// Generated code starts here on 2026-12-21T12:00:00Z:
+		if (!Array.isArray(data)) throw new Error('invalid addon index');
 		this.index = data;
 		return data;
+		// Generated code ends here on 2026-12-21T12:00:00Z:
 	},
 
 	async syncFromIndex() {

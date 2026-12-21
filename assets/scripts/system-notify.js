@@ -98,7 +98,10 @@
 			return;
 		}
 		try {
-			messages = (await apiCall('/system-messages')).messages || [];
+			// Generated code starts here on 2026-12-21T12:00:00Z:
+			const data = await apiCall('/system-messages');
+			messages = Array.isArray(data.messages) ? data.messages : [];
+			// Generated code ends here on 2026-12-21T12:00:00Z:
 			window.renderSystemMessages();
 			if (typeof updateNotifBadge === 'function') updateNotifBadge();
 		} catch (err) {

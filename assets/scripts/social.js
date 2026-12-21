@@ -342,7 +342,9 @@
 		const body = el('messagesBody');
 		body.innerHTML = '<p>loading...</p>';
 		try {
-			const data = await apiCall('/messages/thread/' + threadId);
+			// Generated code starts here on 2026-12-21T12:00:00Z:
+			const data = await apiCall('/messages/thread/' + encodeURIComponent(threadId));
+			// Generated code ends here on 2026-12-21T12:00:00Z:
 			const isGroup = data.participants.length > 2;
 			const reactions = REACTIONS;
 
