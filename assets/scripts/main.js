@@ -3162,10 +3162,7 @@ function spinAndReveal(res) {
 		// Generated code starts here on 2026-12-21T13:30:00Z:
 		const thresh = window.rareThreshold ?? 1000;
 		const isRareSound =
-			!background &&
-			thresh > 0 &&
-			denom >= thresh &&
-			!(window.Lore && window.Lore.quiet());
+			!background && thresh > 0 && denom >= thresh && !(window.Lore && window.Lore.quiet());
 		// Generated code ends here on 2026-12-21T13:30:00Z:
 
 		if (isRareSound) {

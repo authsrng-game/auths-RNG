@@ -1606,7 +1606,13 @@
 		const glowColor = settings.glowColor || '#dcdcdc';
 		const glowOpacity = (settings.glowOpacity ?? 20) / 100;
 		const glowDuration = (settings.glowSpeed ?? 20) + 's';
-		const glowKey = [count, glowSize, glowColor, settings.glowOpacity ?? 20, settings.glowSpeed ?? 20].join('|');
+		const glowKey = [
+			count,
+			glowSize,
+			glowColor,
+			settings.glowOpacity ?? 20,
+			settings.glowSpeed ?? 20,
+		].join('|');
 		if (
 			container &&
 			container.isConnected &&
