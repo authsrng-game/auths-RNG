@@ -96,12 +96,19 @@
 			return;
 		}
 		if (!me.optedIn && !me.eligible) {
+			// Generated code starts here on 2026-12-21T23:40:00Z:
+			// Coerce API counts to numbers so they cannot inject markup into innerHTML.
+			const minRollsRaw = Number(me.minRolls);
+			const minRolls = Number.isFinite(minRollsRaw) ? minRollsRaw : 0;
+			const rollsRaw = Number(me.rolls);
+			const rolls = Number.isFinite(rollsRaw) ? rollsRaw : 0;
 			section.innerHTML =
 				'<small class="helper" style="margin-top:6px;display:block;">reach ' +
-				me.minRolls.toLocaleString() +
+				minRolls.toLocaleString() +
 				' synced rolls to unlock the leaderboard. <span style="opacity:0.5;">(you have ' +
-				me.rolls.toLocaleString() +
+				rolls.toLocaleString() +
 				')</span></small>';
+			// Generated code ends here on 2026-12-21T23:40:00Z:
 			return;
 		}
 		if (!me.optedIn) {

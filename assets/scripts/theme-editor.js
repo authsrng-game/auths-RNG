@@ -3,11 +3,10 @@
 
 	console.log(performance.now());
 
-	// Generated code starts here on 2026-12-21T15:00:00Z:
-	let _lastAppliedBorderWidth = null;
+	// Generated code starts here on 2026-12-21T23:25:00Z:
 	let _bgStyleKey = null;
 	let _bgImageVersion = 0;
-	// Generated code ends here on 2026-12-21T15:00:00Z:
+	// Generated code ends here on 2026-12-21T23:25:00Z:
 
 	const BUILT_IN_PRESETS = [
 		{
@@ -302,14 +301,23 @@
 	}
 
 	function migratePreset(preset) {
-		const version = preset.__v ?? 1;
-		let p = preset;
+		// Generated code starts here on 2026-12-22T01:45:00Z:
+		// Normalize malformed or legacy preset shapes before merging defaults.
+		const src = preset && typeof preset === 'object' && !Array.isArray(preset) ? preset : {};
+		const rawVars =
+			src.vars && typeof src.vars === 'object' && !Array.isArray(src.vars) ? src.vars : {};
+		const rawSettings =
+			src.settings && typeof src.settings === 'object' && !Array.isArray(src.settings)
+				? src.settings
+				: {};
+		const version = Number(src.__v) || 1;
+		let p = src;
 
 		if (version < 2) {
 			p = {
-				...p,
-				vars: { ...p.vars },
-				settings: { ...p.settings },
+				...src,
+				vars: { ...rawVars },
+				settings: { ...rawSettings },
 			};
 			if (p.settings && p.settings.glow !== undefined) {
 				p.settings.glowEnabled = !!p.settings.glow;
@@ -317,11 +325,16 @@
 			}
 		}
 
+		const mergeVars = p.vars && typeof p.vars === 'object' && !Array.isArray(p.vars) ? p.vars : {};
+		const mergeSettings =
+			p.settings && typeof p.settings === 'object' && !Array.isArray(p.settings)
+				? p.settings
+				: {};
 		const merged = {
 			name: p.name,
 			__v: PRESET_SCHEMA_VERSION,
-			vars: deepMerge(PRESET_DEFAULTS.vars, p.vars || {}),
-			settings: deepMerge(PRESET_DEFAULTS.settings, p.settings || {}),
+			vars: deepMerge(PRESET_DEFAULTS.vars, mergeVars),
+			settings: deepMerge(PRESET_DEFAULTS.settings, mergeSettings),
 			iconPack: 'default',
 			potionPack: 'default',
 			iconOverrides: {
@@ -335,7 +348,15 @@
 				seasonFall: '',
 			},
 		};
+		if (
+			!merged.settings.startAnim ||
+			typeof merged.settings.startAnim !== 'object' ||
+			Array.isArray(merged.settings.startAnim)
+		) {
+			merged.settings.startAnim = { ...PRESET_DEFAULTS.settings.startAnim };
+		}
 		return merged;
+		// Generated code ends here on 2026-12-22T01:45:00Z:
 	}
 
 	function relativeLuminance(hex) {
@@ -454,6 +475,22 @@
 	function el(id) {
 		return document.getElementById(id);
 	}
+
+	// Generated code starts here on 2026-12-21T23:25:00Z:
+	function isValidEditorData(d) {
+		return !!(
+			d &&
+			typeof d === 'object' &&
+			!Array.isArray(d) &&
+			d.vars &&
+			typeof d.vars === 'object' &&
+			!Array.isArray(d.vars) &&
+			d.settings &&
+			typeof d.settings === 'object' &&
+			!Array.isArray(d.settings)
+		);
+	}
+	// Generated code ends here on 2026-12-21T23:25:00Z:
 
 	function getUserPresets() {
 		let raw;
@@ -879,7 +916,14 @@
 		if (el('te-sa-skipOnReturn'))
 			el('te-sa-skipOnReturn').checked = s.startAnim?.skipOnReturn ?? false;
 		if (el('te-sa-customCode')) el('te-sa-customCode').value = s.startAnim?.customCode ?? '';
-		_lastCustomCodeApproved = !!s.startAnim?.customCodeApproved;
+		// Generated code starts here on 2026-12-22T01:59:19Z:
+		const loadedCustomCode =
+			typeof s.startAnim?.customCode === 'string' ? s.startAnim.customCode : '';
+		_lastCustomCodeApproved =
+			!!s.startAnim?.customCodeApproved &&
+			typeof window._saIsCustomCodeApproved === 'function' &&
+			window._saIsCustomCodeApproved(loadedCustomCode);
+		// Generated code ends here on 2026-12-22T01:59:19Z:
 		syncStartAnimUI();
 		if (el('te-blurBorderOpacity')) {
 			el('te-blurBorderOpacity').value = s.blurBorderOpacity ?? 8;
@@ -1076,19 +1120,17 @@
 
 		if (vars.pointsColor) root.style.setProperty('--points-color', vars.pointsColor);
 
-		// Generated code starts here on 2026-12-21T15:00:00Z:
-		// Only walk every button and panel when the border width actually changed.
-		if (_lastAppliedBorderWidth !== bw) {
-			_lastAppliedBorderWidth = bw;
-			document
-				.querySelectorAll(
-					'button, .shop-item, #inventoryList, .page-dots, #notifPanel, .well-container'
-				)
-				.forEach((n) => {
-					n.style.borderWidth = bw;
-				});
-		}
-		// Generated code ends here on 2026-12-21T15:00:00Z:
+		// Generated code starts here on 2026-12-21T23:25:00Z:
+		// Apply the border width to existing and dynamically added elements every time; a cached
+		// width skipped buttons created after the last theme application.
+		document
+			.querySelectorAll(
+				'button, .shop-item, #inventoryList, .page-dots, #notifPanel, .well-container'
+			)
+			.forEach((n) => {
+				n.style.borderWidth = bw;
+			});
+		// Generated code ends here on 2026-12-21T23:25:00Z:
 
 		if (vars.panelBg) {
 			const rgb = hexToRgb(vars.panelBg);
@@ -1368,7 +1410,6 @@
 
 		// Generated code starts here on 2026-12-21T15:00:00Z:
 		_bgStyleKey = null;
-		_lastAppliedBorderWidth = null;
 		// Generated code ends here on 2026-12-21T15:00:00Z:
 		applyCSSVars(v, s.borderWidth, s);
 
@@ -1694,7 +1735,15 @@
 			if (!n) return;
 			n.addEventListener('input', () => {
 				if (id === 'te-radius') el('te-radiusVal').textContent = n.value;
-				if (id === 'te-sa-customCode') _lastCustomCodeApproved = true;
+				// Generated code starts here on 2026-12-22T01:59:19Z:
+				if (id === 'te-sa-customCode') {
+					const approved = !!n.value.trim();
+					_lastCustomCodeApproved = approved;
+					if (typeof window._saSetCustomCodeApproval === 'function') {
+						window._saSetCustomCodeApproval(n.value, approved);
+					}
+				}
+				// Generated code ends here on 2026-12-22T01:59:19Z:
 				if (id.startsWith('te-sa-')) syncStartAnimUI();
 				if (id === 'te-borderWidth') el('te-borderWidthVal').textContent = n.value;
 				if (id === 'te-textSize') el('te-textSizeVal').textContent = n.value;
@@ -1875,13 +1924,13 @@
 			} catch (_) {
 				activeData = null;
 			}
-			// Generated code starts here on 2026-12-21T12:00:00Z:
-			if (activeData && activeData.editorData && typeof activeData.editorData === 'object') {
+			// Generated code starts here on 2026-12-21T23:25:00Z:
+			if (activeData && isValidEditorData(activeData.editorData)) {
 				writeEditor(activeData.editorData);
 			} else {
 				writeEditor(BUILT_IN_PRESETS[0]);
 			}
-			// Generated code ends here on 2026-12-21T12:00:00Z:
+			// Generated code ends here on 2026-12-21T23:25:00Z:
 
 			syncBgTypeUI();
 			refreshBgImagePreview();
@@ -1927,14 +1976,13 @@
 			try {
 				activeData = JSON.parse(localStorage.getItem(ACTIVE_KEY) || 'null');
 			} catch (_) {}
-			if (activeData && activeData.editorData) {
+			// Generated code starts here on 2026-12-21T23:25:00Z:
+			if (activeData && isValidEditorData(activeData.editorData)) {
 				const d = activeData.editorData;
-				// Generated code starts here on 2026-12-21T15:00:00Z:
 				_bgStyleKey = null;
-				_lastAppliedBorderWidth = null;
-				// Generated code ends here on 2026-12-21T15:00:00Z:
 				applyCSSVars(d.vars, d.settings.borderWidth, d.settings);
 			}
+			// Generated code ends here on 2026-12-21T23:25:00Z:
 			if (window.applySettings && window.savedSettings) {
 				window.applySettings(window.savedSettings);
 			}
@@ -1959,8 +2007,28 @@
 			});
 		}
 
-		applyBtn.addEventListener('click', () => {
+		// Generated code starts here on 2026-12-22T01:59:19Z:
+		applyBtn.addEventListener('click', async () => {
 			const d = readEditor();
+			const sa = d.settings?.startAnim;
+			const code = typeof sa?.customCode === 'string' ? sa.customCode : '';
+			const alreadyApproved =
+				typeof window._saIsCustomCodeApproved === 'function' &&
+				window._saIsCustomCodeApproved(code);
+			if (sa?.preset === 'custom' && code.trim() && !alreadyApproved) {
+				const snippet = code.slice(0, 150) + (code.length > 150 ? '...' : '');
+				const trust = await window.showConfirm(
+					'WARNING: this theme contains a custom start animation script:\n\n' +
+						snippet +
+						'\n\ndo you trust and allow this custom script to run??',
+					'warning: custom script'
+				);
+				_lastCustomCodeApproved = !!trust;
+				sa.customCodeApproved = !!trust;
+				if (typeof window._saSetCustomCodeApproval === 'function') {
+					window._saSetCustomCodeApproval(code, !!trust);
+				}
+			}
 			const ok = applyAndSave(d, null);
 			closeEditor();
 			if (!ok) {
@@ -1969,6 +2037,7 @@
 				);
 			}
 		});
+		// Generated code ends here on 2026-12-22T01:59:19Z:
 
 		savePresetBtn.addEventListener('click', async () => {
 			const name = await window.showPrompt('preset name:');
@@ -2007,26 +2076,46 @@
 			if (!raw) return;
 			try {
 				const parsed = JSON.parse(raw.trim());
-				if (!parsed.vars) {
+				// Generated code starts here on 2026-12-22T01:45:00Z:
+				const plainObject = (v) => !!v && typeof v === 'object' && !Array.isArray(v);
+				if (
+					!plainObject(parsed) ||
+					!plainObject(parsed.vars) ||
+					(parsed.settings !== undefined && !plainObject(parsed.settings)) ||
+					(plainObject(parsed.settings) &&
+						parsed.settings.startAnim !== undefined &&
+						!plainObject(parsed.settings.startAnim))
+				) {
 					window.showAlert('invalid theme json');
 					return;
 				}
+				// Generated code ends here on 2026-12-22T01:45:00Z:
 				// Generated code starts here on 2026-09-19T09:45:00Z:
 				const migrated = migratePreset(parsed);
+				if (!isValidEditorData(migrated)) {
+					window.showAlert('invalid theme json');
+					return;
+				}
 				const sa = migrated.settings?.startAnim;
-				if (sa?.preset === 'custom' && sa?.customCode?.trim()) {
-					const snippet = sa.customCode.slice(0, 150) + (sa.customCode.length > 150 ? '...' : '');
+				const customCode = typeof sa?.customCode === 'string' ? sa.customCode : '';
+				if (sa?.preset === 'custom' && customCode.trim()) {
+					const snippet = customCode.slice(0, 150) + (customCode.length > 150 ? '...' : '');
 					const ok = await window.showConfirm(
 						'WARNING: this imported theme contains a custom start animation script:\n\n' +
 							snippet +
 							'\n\ndo you trust and allow this custom script to run??',
 						'warning: custom script'
 					);
+					// Generated code starts here on 2026-12-22T01:59:19Z:
 					if (ok) {
 						migrated.settings.startAnim.customCodeApproved = true;
 					} else {
 						migrated.settings.startAnim.customCodeApproved = false;
 					}
+					if (typeof window._saSetCustomCodeApproval === 'function') {
+						window._saSetCustomCodeApproval(customCode, !!ok);
+					}
+					// Generated code ends here on 2026-12-22T01:59:19Z:
 				}
 				// Generated code ends here on 2026-09-19T09:45:00Z:
 				writeEditor(migrated);
@@ -2076,17 +2165,11 @@
 		} catch (_) {
 			activeData = null;
 		}
-		// Generated code starts here on 2026-12-21T12:00:00Z:
-		if (
-			activeData &&
-			activeData.editorData &&
-			typeof activeData.editorData === 'object' &&
-			activeData.editorData.vars &&
-			activeData.editorData.settings
-		) {
+		// Generated code starts here on 2026-12-21T23:25:00Z:
+		if (activeData && isValidEditorData(activeData.editorData)) {
 			applyAndSave(activeData.editorData, activeData.name);
 		}
-		// Generated code ends here on 2026-12-21T12:00:00Z:
+		// Generated code ends here on 2026-12-21T23:25:00Z:
 	}
 
 	// Generated code starts here on 2026-12-09T12:00:00Z:

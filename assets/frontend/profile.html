@@ -367,7 +367,8 @@
 					}
 				});
 
-				const validFreeformUrl = freeformLink && safeUrl(freeformLink.url);
+				const validFreeformUrl =
+					freeformLink && typeof freeformLink === 'object' && safeUrl(freeformLink.url);
 				if (validFreeformUrl) {
 					items.push(
 						`<a class="social-chip" href="${escHtml(validFreeformUrl)}" target="_blank" rel="noopener noreferrer"><span>${escHtml(freeformLink.label || validFreeformUrl)}</span></a>`
@@ -392,6 +393,12 @@
 					const r = await fetch(ACCOUNTS_API + '/profile/' + encodeURIComponent(username));
 					if (!r.ok) throw new Error((await r.json()).error || 'user not found');
 					profile = await r.json();
+					// Generated code starts here on 2026-12-22T01:45:00Z:
+					if (!profile || typeof profile !== 'object' || Array.isArray(profile))
+						throw new Error('invalid profile data');
+					if (typeof profile.username !== 'string' || !profile.username)
+						profile.username = username;
+					// Generated code ends here on 2026-12-22T01:45:00Z:
 				} catch (e) {
 					outer.innerHTML = `<div class="state-box">${escHtml(e.message)}<br><br><a href="/" target="_blank" rel="noopener noreferrer">back to game</a></div>`;
 					return;
@@ -400,9 +407,16 @@
 				try {
 					const r = await fetch(LB_API);
 					const data = await r.json();
-					lbEntry = (data.entries || []).find(
-						(e) => e.username.toLowerCase() === username.toLowerCase()
+					// Generated code starts here on 2026-12-22T01:45:00Z:
+					const entries = data && Array.isArray(data.entries) ? data.entries : [];
+					lbEntry = entries.find(
+						(e) =>
+							e &&
+							typeof e === 'object' &&
+							typeof e.username === 'string' &&
+							e.username.toLowerCase() === username.toLowerCase()
 					);
+					// Generated code ends here on 2026-12-22T01:45:00Z:
 				} catch (_) {}
 
 				// Generated code starts here on 2026-03-31T00:00:00Z:

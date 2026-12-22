@@ -801,14 +801,32 @@
 			drawPerf();
 		}
 
+		// Generated code starts here on 2026-12-21T23:10:00Z:
+		let _perfCanvas = null;
+		let _perfCtx = null;
+		let _perfStatsEl = null;
+		// Generated code ends here on 2026-12-21T23:10:00Z:
+
 		function drawPerf() {
 			if (!perfTabActive) return;
-			const canvas = document.getElementById('dc-perf-canvas');
-			const statsEl = document.getElementById('dc-perf-stats');
+			// Generated code starts here on 2026-12-21T23:10:00Z:
+			let canvas = _perfCanvas;
+			if (!canvas || !canvas.isConnected) {
+				canvas = _perfCanvas = document.getElementById('dc-perf-canvas');
+				_perfCtx = canvas ? canvas.getContext('2d') : null;
+			}
+			let statsEl = _perfStatsEl;
+			if (!statsEl || !statsEl.isConnected) {
+				statsEl = _perfStatsEl = document.getElementById('dc-perf-stats');
+			}
+			// Generated code ends here on 2026-12-21T23:10:00Z:
 			if (!canvas) return;
 
-			canvas.width = canvas.offsetWidth;
-			const ctx = canvas.getContext('2d');
+			// Generated code starts here on 2026-12-21T23:10:00Z:
+			const targetW = canvas.offsetWidth;
+			if (canvas.width !== targetW) canvas.width = targetW;
+			const ctx = _perfCtx;
+			// Generated code ends here on 2026-12-21T23:10:00Z:
 			const w = canvas.width,
 				h = canvas.height;
 			ctx.fillStyle = '#0a0a0a';
@@ -2217,7 +2235,12 @@
 		if (envelope.t !== expectedTag) return { error: 'wrong type! expected ' + expectedTag };
 		if (simpleHash(envelope.p) !== envelope.h) return { error: 'tampered or corrupted! blocked' };
 		try {
-			return { bundle: JSON.parse(envelope.p) };
+			// Generated code starts here on 2026-12-22T01:45:00Z:
+			const bundle = JSON.parse(envelope.p);
+			if (!bundle || typeof bundle !== 'object' || Array.isArray(bundle))
+				return { error: 'invalid format' };
+			return { bundle };
+			// Generated code ends here on 2026-12-22T01:45:00Z:
 		} catch (_) {
 			return { error: 'payload not valid json' };
 		}
@@ -2349,7 +2372,18 @@
 						window.showAlert('that export has no save data');
 						return;
 					}
-					await window.Sync.importBundle(clean);
+					// Generated code starts here on 2026-12-22T01:45:00Z:
+					if (!window.Sync || typeof window.Sync.importBundle !== 'function') {
+						window.showAlert('cloud sync is unavailable right now');
+						return;
+					}
+					try {
+						await window.Sync.importBundle(clean);
+					} catch (e) {
+						window.showAlert('save import failed: ' + (e.message || 'unknown error'));
+						return;
+					}
+					// Generated code ends here on 2026-12-22T01:45:00Z:
 					window.showAlert('save imported! reloading...');
 					setTimeout(() => location.reload(), 500);
 				},
@@ -2383,17 +2417,38 @@
 						window.showAlert(result.error);
 						return;
 					}
-					if (result.bundle.userSettings)
-						localStorage.setItem('userSettings', result.bundle.userSettings);
+					// Generated code starts here on 2026-12-22T01:45:00Z:
+					const rawSettings = result.bundle.userSettings;
+					if (typeof rawSettings !== 'string') {
+						window.showAlert('that export has no settings data');
+						return;
+					}
+					let s;
+					try {
+						s = JSON.parse(rawSettings);
+					} catch (_) {
+						window.showAlert('settings data is not valid json');
+						return;
+					}
+					if (!s || typeof s !== 'object' || Array.isArray(s)) {
+						window.showAlert('settings data is not valid');
+						return;
+					}
+					try {
+						localStorage.setItem('userSettings', rawSettings);
+					} catch (e) {
+						window.showAlert('could not save settings: ' + (e.message || 'storage full'));
+						return;
+					}
 					if (typeof window.invalidateUserSettingsCache === 'function')
 						window.invalidateUserSettingsCache();
 					try {
-						const s = JSON.parse(result.bundle.userSettings);
 						applyVisuals(s);
 						applyMusic(s);
 						syncUIToSettings(s);
 						savedSettings = s;
 					} catch (_) {}
+					// Generated code ends here on 2026-12-22T01:45:00Z:
 					window.showAlert('settings imported! reloading...');
 					setTimeout(() => location.reload(), 500);
 				},

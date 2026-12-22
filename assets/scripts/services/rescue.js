@@ -51,6 +51,9 @@
 			localStorage.removeItem('themeEditorActive');
 			localStorage.removeItem('themeEditorPresets');
 			localStorage.removeItem('startAnimConfig');
+			// Generated code starts here on 2026-12-22T02:03:43Z:
+			localStorage.removeItem('startAnimCustomApproval');
+			// Generated code ends here on 2026-12-22T02:03:43Z:
 		} catch (e) {}
 		try {
 			document.documentElement.removeAttribute('style');
@@ -116,6 +119,8 @@
 			forceReload();
 		}
 	}
+	// Generated code starts here on 2026-12-21T23:10:00Z:
+	// Poll once per second instead of running a 60fps rAF loop forever just to measure stalls.
 	function loop() {
 		const t = performance.now();
 		const delta = t - lastTick;
@@ -123,9 +128,9 @@
 		if (!document.hidden && level < 3 && delta > STALL_MS) {
 			onStall(delta);
 		}
-		requestAnimationFrame(loop);
 	}
-	requestAnimationFrame(loop);
+	setInterval(loop, 1000);
+	// Generated code ends here on 2026-12-21T23:10:00Z:
 	function showRescueWarning() {
 		const div = document.createElement('div');
 		div.id = 'rescueWarningOverlay';

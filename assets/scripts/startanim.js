@@ -2,6 +2,40 @@ console.log(performance.now());
 
 (() => {
 	const ANIM_KEY = 'startAnimConfig';
+	// Generated code starts here on 2026-12-22T01:59:19Z:
+	const APPROVAL_KEY = 'startAnimCustomApproval';
+
+	function customCodeHash(code) {
+		let h = 2166136261;
+		for (let i = 0; i < code.length; i++) {
+			h ^= code.charCodeAt(i);
+			h = Math.imul(h, 16777619);
+		}
+		return (h >>> 0).toString(16);
+	}
+
+	function isCustomCodeApproved(code) {
+		if (typeof code !== 'string' || !code.trim()) return false;
+		try {
+			return localStorage.getItem(APPROVAL_KEY) === customCodeHash(code);
+		} catch (_) {
+			return false;
+		}
+	}
+
+	function setCustomCodeApproval(code, approved) {
+		try {
+			if (approved && typeof code === 'string' && code.trim()) {
+				localStorage.setItem(APPROVAL_KEY, customCodeHash(code));
+			} else if (typeof code === 'string' && localStorage.getItem(APPROVAL_KEY) === customCodeHash(code)) {
+				localStorage.removeItem(APPROVAL_KEY);
+			}
+		} catch (_) {}
+	}
+
+	window._saIsCustomCodeApproved = isCustomCodeApproved;
+	window._saSetCustomCodeApproval = setCustomCodeApproval;
+	// Generated code ends here on 2026-12-22T01:59:19Z:
 
 	let _bg = '#0e0e0e';
 	let _fg = '#dcdcdc';
@@ -29,8 +63,21 @@ console.log(performance.now());
 
 	try {
 		const stored = JSON.parse(localStorage.getItem(ANIM_KEY) || 'null');
-		if (stored) config = { ...config, ...stored };
+		if (stored && typeof stored === 'object' && !Array.isArray(stored)) {
+			config = { ...config, ...stored };
+		}
 	} catch (_) {}
+
+	// Generated code starts here on 2026-12-22T01:59:19Z:
+	// Approval is tied to a local token that is not part of synced save keys, so an
+	// imported save or restore point cannot enable arbitrary custom code by itself.
+	if (config.preset === 'custom') {
+		config.customCode = typeof config.customCode === 'string' ? config.customCode : '';
+		config.customCodeApproved =
+			!!config.customCodeApproved && isCustomCodeApproved(config.customCode);
+	}
+	if (typeof config.wakeText !== 'string') config.wakeText = 'click/tap to wake up...';
+	// Generated code ends here on 2026-12-22T01:59:19Z:
 
 	const bg = config.bgColor === 'theme' ? _bg : config.customBg;
 	const fg = config.fgColor === 'theme' ? _fg : config.customFg;
@@ -463,7 +510,8 @@ console.log(performance.now());
 
 	function animCustom(bg, fg, wakeText) {
 		// Generated code starts here on 2026-09-19T09:45:00Z:
-		if (!config.customCode?.trim()) return;
+		const code = typeof config.customCode === 'string' ? config.customCode : '';
+		if (!code.trim()) return;
 		if (!config.customCodeApproved) {
 			animDefault(bg, fg, wakeText);
 			return;
@@ -474,7 +522,7 @@ console.log(performance.now());
 		tap.textContent = wakeText;
 		container.appendChild(tap);
 		try {
-			new Function('container', 'bg', 'fg', 'wakeText', 'speedMs', 'dismiss', config.customCode)(
+			new Function('container', 'bg', 'fg', 'wakeText', 'speedMs', 'dismiss', code)(
 				container,
 				bg,
 				fg,
@@ -510,7 +558,9 @@ console.log(performance.now());
 		document.querySelector('.sa-container')?.remove();
 		document.getElementById('startanim-style')?.remove();
 		config.speed = cfg.speed || 'normal';
-		config.customCode = cfg.customCode || '';
+		// Generated code starts here on 2026-12-22T01:59:19Z:
+		config.customCode = typeof cfg.customCode === 'string' ? cfg.customCode : '';
+		// Generated code ends here on 2026-12-22T01:59:19Z:
 		// Generated code starts here on 2026-12-19T17:00:00Z:
 		// Carry the approval flag from the editor so custom start animations can be previewed.
 		config.customCodeApproved = !!cfg.customCodeApproved;

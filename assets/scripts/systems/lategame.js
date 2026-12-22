@@ -36,19 +36,21 @@
 		},
 	];
 
-	let _raw = null;
+	// Generated code starts here on 2026-12-21T23:10:00Z:
 	let _data = null;
-	// Generated code starts here on 2026-12-21T15:00:00Z:
 	let _shopRowCache = null;
-	// Generated code ends here on 2026-12-21T15:00:00Z:
+	const UPGRADE_BY_ID = Object.fromEntries(UPGRADES.map((u) => [u.id, u]));
+	// Generated code ends here on 2026-12-21T23:10:00Z:
 
 	function load() {
+		// Generated code starts here on 2026-12-21T23:10:00Z:
+		// Keep state in memory; storage events and reloadLategameCache invalidate it.
+		if (_data) return _data;
 		let raw = null;
 		try {
 			raw = localStorage.getItem(KEY);
 		} catch (_) {}
-		if (_data && raw === _raw) return _data;
-		_raw = raw;
+		// Generated code ends here on 2026-12-21T23:10:00Z:
 		let parsed = {};
 		try {
 			parsed = JSON.parse(raw || '{}') || {};
@@ -71,8 +73,7 @@
 
 	function save(d) {
 		_data = d;
-		_raw = JSON.stringify(d);
-		localStorage.setItem(KEY, _raw);
+		localStorage.setItem(KEY, JSON.stringify(d));
 		window.saveAllData?.();
 	}
 
@@ -112,14 +113,16 @@
 		render();
 	}
 
-	function getWeight() {
-		// Generated code starts here on 2026-12-21T15:00:00Z:
-		const d = load();
+	// Generated code starts here on 2026-12-21T23:10:00Z:
+	function weightFromData(d) {
 		if (!d.unlocked) return 1;
-		const n = d.counterweight;
-		// Generated code ends here on 2026-12-21T15:00:00Z:
-		return Math.max(1, rawWeight() / Math.pow(COUNTERWEIGHT_STEP, n));
+		return Math.max(1, rawWeight() / Math.pow(COUNTERWEIGHT_STEP, d.counterweight));
 	}
+
+	function getWeight() {
+		return weightFromData(load());
+	}
+	// Generated code ends here on 2026-12-21T23:10:00Z:
 
 	function fmt(n) {
 		return typeof window.formatNum === 'function' ? window.formatNum(n) : String(Math.round(n));
@@ -130,12 +133,18 @@
 	}
 
 	function upgradeMult(id) {
-		const u = UPGRADES.find((x) => x.id === id);
-		return u.effect(load()[id]);
+		// Generated code starts here on 2026-12-21T23:10:00Z:
+		const u = UPGRADE_BY_ID[id];
+		return u ? u.effect(load()[id]) : 1;
+		// Generated code ends here on 2026-12-21T23:10:00Z:
 	}
 
 	function applyLuck(m) {
-		return Math.max(1, (m * upgradeMult('luck2')) / getWeight());
+		// Generated code starts here on 2026-12-21T23:10:00Z:
+		const d = load();
+		const u = UPGRADE_BY_ID.luck2;
+		return Math.max(1, (m * u.effect(d.luck2)) / weightFromData(d));
+		// Generated code ends here on 2026-12-21T23:10:00Z:
 	}
 
 	function breakdown() {
@@ -272,6 +281,9 @@
 
 	let lastWeight = null;
 	setInterval(() => {
+		// Generated code starts here on 2026-12-21T23:10:00Z:
+		if (document.hidden) return;
+		// Generated code ends here on 2026-12-21T23:10:00Z:
 		checkUnlock();
 		const w = getWeight();
 		if (lastWeight === null || Math.abs(w - lastWeight) > 1e-9) {
@@ -331,10 +343,18 @@
 	};
 	window.reloadLategameCache = () => {
 		_data = null;
-		_raw = null;
 		recalc();
 		render();
 	};
+	// Generated code starts here on 2026-12-21T23:10:00Z:
+	window.addEventListener('storage', (e) => {
+		if (e.key === KEY || e.key === null) {
+			_data = null;
+			recalc();
+			render();
+		}
+	});
+	// Generated code ends here on 2026-12-21T23:10:00Z:
 
 	function tryInit(n) {
 		if (document.getElementById('potionsContainer')) {

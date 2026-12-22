@@ -148,21 +148,45 @@
 				},
 				parsed && typeof parsed === 'object' && !Array.isArray(parsed) ? parsed : {}
 			);
+			// Generated code starts here on 2026-12-21T23:25:00Z:
+			// Normalize every constellation field before rendering so old or malformed saves cannot
+			// crash on missing shardsPerHour/index/createdAt/totalRolls values.
+			const fallbackNow = Date.now();
 			data.constellations = Array.isArray(data.constellations)
 				? data.constellations
 						.filter((c) => c && typeof c === 'object' && Array.isArray(c.stars))
-						.map((c) =>
-							Object.assign({}, c, {
-								stars: c.stars.filter(
+						.map((c, i) => {
+							const stars = c.stars
+								.filter(
 									(s) =>
 										s &&
 										typeof s === 'object' &&
 										Number.isFinite(Number(s.chance)) &&
 										Number(s.chance) > 0
+								)
+								.map((s) => ({
+									...s,
+									name: typeof s.name === 'string' ? s.name : '',
+									chance: Number(s.chance),
+								}));
+							const idx = Number(c.index);
+							const createdAt = Number(c.createdAt);
+							const totalRolls = Number(c.totalRolls);
+							return Object.assign({}, c, {
+								stars,
+								index: Number.isFinite(idx) && idx > 0 ? Math.floor(idx) : i + 1,
+								createdAt:
+									Number.isFinite(createdAt) && createdAt > 0 ? createdAt : fallbackNow,
+								totalRolls:
+									Number.isFinite(totalRolls) && totalRolls >= 0 ? totalRolls : 0,
+								shardsPerHour: stars.reduce(
+									(sum, s) => sum + shardsPerHourForStar(s.chance),
+									0
 								),
-							})
-						)
+							});
+						})
 				: [];
+			// Generated code ends here on 2026-12-21T23:25:00Z:
 			const num = (v, def) => {
 				const n = Number(v);
 				return Number.isFinite(n) && n >= 0 ? n : def;
@@ -209,9 +233,15 @@
 	// Generated code ends here on 2026-09-22T00:00:00Z:
 
 	// -- shard generation -------------------------------------------------
+	// Generated code starts here on 2026-12-21T23:25:00Z:
 	function shardsPerHourForStar(chance) {
-		return Math.max(0.05, Math.log10(Math.round(1 / chance)));
+		const c = Number(chance);
+		if (!Number.isFinite(c) || c <= 0) return 0;
+		const denom = Math.round(1 / c);
+		if (!Number.isFinite(denom) || denom <= 0) return 0;
+		return Math.max(0.05, Math.log10(denom));
 	}
+	// Generated code ends here on 2026-12-21T23:25:00Z:
 
 	function totalShardsPerHour(constellations) {
 		let total = 0;

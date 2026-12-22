@@ -17,6 +17,50 @@ function getInstalledIds() {
 }
 // Generated code ends here on 2026-12-21T12:00:00Z:
 
+// Generated code starts here on 2026-12-21T23:40:00Z:
+// Validates and normalizes addon index entries so malformed or hostile entries cannot
+// control script paths or break the addon UI.
+function isValidAddonId(id) {
+	return typeof id === 'string' && /^[A-Za-z0-9][A-Za-z0-9_-]{0,63}$/.test(id);
+}
+
+function isValidAddonEntry(entry) {
+	if (!entry || typeof entry !== 'object' || Array.isArray(entry)) return false;
+	if (!isValidAddonId(entry.id)) return false;
+	if (
+		typeof entry.version !== 'string' ||
+		!/^[0-9A-Za-z][0-9A-Za-z._+-]{0,31}$/.test(entry.version) ||
+		entry.version.includes('..')
+	)
+		return false;
+	if (typeof entry.entry !== 'string' || !entry.entry || entry.entry.length > 200)
+		return false;
+	const segments = entry.entry.split('/');
+	if (
+		segments.some(
+			(seg) => !seg || seg === '.' || seg === '..' || !/^[A-Za-z0-9._-]+$/.test(seg)
+		)
+	)
+		return false;
+	if (!/\.js$/i.test(entry.entry)) return false;
+	return true;
+}
+
+function sanitizeAddonEntry(entry) {
+	if (!isValidAddonEntry(entry)) return null;
+	return {
+		id: entry.id,
+		name: typeof entry.name === 'string' ? entry.name : entry.id,
+		author: typeof entry.author === 'string' ? entry.author : 'unknown',
+		version: entry.version,
+		entry: entry.entry,
+		permissions: Array.isArray(entry.permissions)
+			? entry.permissions.filter((p) => typeof p === 'string').slice(0, 16)
+			: [],
+	};
+}
+// Generated code ends here on 2026-12-21T23:40:00Z:
+
 function setInstalledIds(ids) {
 	try {
 		localStorage.setItem(INSTALLED_KEY, JSON.stringify(ids));
@@ -45,6 +89,10 @@ const AddonManager = {
 	index: [],
 
 	load(entry) {
+		// Generated code starts here on 2026-12-21T23:40:00Z:
+		entry = sanitizeAddonEntry(entry);
+		if (!entry) return;
+		// Generated code ends here on 2026-12-21T23:40:00Z:
 		if (this.active.has(entry.id)) {
 			const existing = this.active.get(entry.id);
 			if (existing.version === entry.version) return;
@@ -76,6 +124,9 @@ const AddonManager = {
 	},
 
 	install(entry) {
+		// Generated code starts here on 2026-12-21T23:40:00Z:
+		if (!entry || typeof entry !== 'object' || !isValidAddonId(entry.id)) return false;
+		// Generated code ends here on 2026-12-21T23:40:00Z:
 		if (!actionAllowed(entry.id)) return false;
 		const ids = getInstalledIds();
 		if (ids.includes(entry.id)) return true;
@@ -120,11 +171,12 @@ const AddonManager = {
 		const res = await fetch(INDEX_URL, { cache: 'no-store' });
 		if (!res.ok) throw new Error('failed to fetch addon index');
 		const data = await res.json();
-		// Generated code starts here on 2026-12-21T12:00:00Z:
+		// Generated code starts here on 2026-12-21T23:40:00Z:
 		if (!Array.isArray(data)) throw new Error('invalid addon index');
-		this.index = data;
-		return data;
-		// Generated code ends here on 2026-12-21T12:00:00Z:
+		const entries = data.map(sanitizeAddonEntry).filter(Boolean);
+		this.index = entries;
+		return entries;
+		// Generated code ends here on 2026-12-21T23:40:00Z:
 	},
 
 	async syncFromIndex() {
@@ -136,7 +188,13 @@ const AddonManager = {
 			return this.index;
 		}
 
-		const byId = new Map(index.map((entry) => [entry.id, entry]));
+		// Generated code starts here on 2026-12-21T23:40:00Z:
+		const byId = new Map();
+		for (const entry of index) {
+			const safe = sanitizeAddonEntry(entry);
+			if (safe) byId.set(safe.id, safe);
+		}
+		// Generated code ends here on 2026-12-21T23:40:00Z:
 		const installedIds = getInstalledIds();
 		const stillValid = [];
 

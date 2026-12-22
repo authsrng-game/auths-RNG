@@ -489,10 +489,13 @@ console.log(performance.now());
 			? `<p style="font-size:0.85em;opacity:0.8;white-space:pre-wrap;">${escHtml(data.bio)}</p>`
 			: `<p style="font-size:0.8em;opacity:0.4;font-style:italic;">no bio set yet</p>`;
 
+		// Generated code starts here on 2026-12-21T23:40:00Z:
+		const backupKeysRemaining = escHtml(data.backupKeysRemaining);
+		const activeSessions = escHtml(data.activeSessions || 1);
 		pane.innerHTML = `
 			<div class="dash-stat-row">
-				<div class="dash-stat"><div class="dash-stat-num">${data.backupKeysRemaining}</div><div class="dash-stat-label">backup keys left</div></div>
-				<div class="dash-stat"><div class="dash-stat-num">${data.activeSessions || 1}</div><div class="dash-stat-label">active sessions</div></div>
+				<div class="dash-stat"><div class="dash-stat-num">${backupKeysRemaining}</div><div class="dash-stat-label">backup keys left</div></div>
+				<div class="dash-stat"><div class="dash-stat-num">${activeSessions}</div><div class="dash-stat-label">active sessions</div></div>
 			</div>
 			${bioHtml}
 			<div class="dash-quick-actions">
@@ -501,6 +504,7 @@ console.log(performance.now());
 			</div>
 			<button id="logoutBtn" class="small" style="width:100%;margin-top:14px;color:#f66;">log out</button>
 		`;
+		// Generated code ends here on 2026-12-21T23:40:00Z:
 		el('qaViewProfile').addEventListener('click', () => {
 			window.location.href = `/assets/frontend/profile.html?user=${encodeURIComponent(data.username)}`;
 		});
@@ -913,11 +917,12 @@ console.log(performance.now());
 		const widgetLabels = { bio: 'bio', stats: 'stats', achievements: 'achievements' };
 
 		let rows = '';
+		// Generated code starts here on 2026-12-21T23:40:00Z:
 		s.widgetOrder.forEach((w, i) => {
 			const isOn = s.widgetEnabled.has(w);
 			rows += `<div class="dash-widget-row">
 				<label style="display:flex;align-items:center;gap:8px;${isOn ? '' : 'opacity:0.4;'}">
-					<input type="checkbox" class="widget-toggle" data-widget="${w}" ${isOn ? 'checked' : ''}>
+					<input type="checkbox" class="widget-toggle" data-widget="${escHtml(w)}" ${isOn ? 'checked' : ''}>
 					${escHtml(widgetLabels[w] || w)}
 				</label>
 				<div style="display:flex;gap:4px;">
@@ -926,6 +931,7 @@ console.log(performance.now());
 				</div>
 			</div>`;
 		});
+		// Generated code ends here on 2026-12-21T23:40:00Z:
 
 		pane.innerHTML = `
 			<p style="font-size:0.8em;opacity:0.6;margin-bottom:12px;">toggle sections on/off and reorder them with the arrows.</p>
@@ -1205,18 +1211,21 @@ console.log(performance.now());
 	function renderTabSecurity() {
 		const pane = el('dashPane');
 		const data = dashState.data;
+		// Generated code starts here on 2026-12-21T23:40:00Z:
+		const activeSessions = escHtml(data.activeSessions || 1);
+		const backupKeysRemaining = escHtml(data.backupKeysRemaining);
 		pane.innerHTML = `
 			<div class="dash-security-item">
 				<div>
 					<div class="dash-security-title">sessions</div>
-					<div class="dash-security-desc">${data.activeSessions || 1} device${(data.activeSessions || 1) === 1 ? '' : 's'} currently logged in</div>
+					<div class="dash-security-desc">${activeSessions} device${(data.activeSessions || 1) === 1 ? '' : 's'} currently logged in</div>
 				</div>
 				<button id="manageSessionsBtn" class="small">manage</button>
 			</div>
 			<div class="dash-security-item">
 				<div>
 					<div class="dash-security-title">backup keys</div>
-					<div class="dash-security-desc">${data.backupKeysRemaining} of 3 remaining</div>
+					<div class="dash-security-desc">${backupKeysRemaining} of 3 remaining</div>
 				</div>
 				<button id="refreshKeysBtn" class="small">refresh</button>
 			</div>
@@ -1236,6 +1245,7 @@ console.log(performance.now());
 			</div>
 			<div id="dashSecurityInline"></div>
 		`;
+		// Generated code ends here on 2026-12-21T23:40:00Z:
 		el('manageSessionsBtn').addEventListener('click', openSessionsInline);
 		el('refreshKeysBtn').addEventListener('click', refreshBackupKeys);
 		el('changePwBtn').addEventListener('click', renderChangePasswordInline);

@@ -122,6 +122,26 @@
 		if (h.length > MUTATION_HISTORY_MAX) h.pop();
 		saveHistory(h);
 	}
+	// Generated code starts here on 2026-12-21T23:10:00Z:
+	// Batch history inserts and trust updates so auto-mutate writes localStorage once per batch.
+	function addHistoryEntries(entries) {
+		if (!Array.isArray(entries) || entries.length === 0) return;
+		const h = loadHistory();
+		for (let i = 0; i < entries.length; i++) {
+			h.unshift(entries[i]);
+			if (h.length > MUTATION_HISTORY_MAX) h.pop();
+		}
+		saveHistory(h);
+	}
+
+	function applyTrustDeltas(deltas) {
+		if (!Array.isArray(deltas) || deltas.length === 0) return getTrust();
+		let v = getTrust();
+		for (let i = 0; i < deltas.length; i++) v = Math.max(0, v + deltas[i]);
+		setTrust(v);
+		return v;
+	}
+	// Generated code ends here on 2026-12-21T23:10:00Z:
 	function renderHistory() {
 		const el = document.getElementById('mutationHistory');
 		if (!el) return;
@@ -134,7 +154,11 @@
 		el.innerHTML = h
 			.map((e) => {
 				const d = new Date(e.ts);
-				const time = `${d.getHours()}:${String(d.getMinutes()).padStart(2, '0')}`;
+				// Generated code starts here on 2026-12-22T01:53:57Z:
+				const time = Number.isFinite(d.getTime())
+					? `${d.getHours()}:${String(d.getMinutes()).padStart(2, '0')}`
+					: '--:--';
+				// Generated code ends here on 2026-12-22T01:53:57Z:
 				return `<div class="mutation-history-entry ${e.good ? 'mh-good' : 'mh-bad'}">
       <div class="mh-formula">${escHtml(e.a)} + ${escHtml(e.b)}</div>
       <div class="mh-result">${e.good ? iconMarkup('sparkle') : iconMarkup('skull')} ${escHtml(e.result)}</div>
@@ -450,6 +474,10 @@
 		// Generated code ends here on 2026-12-19T03:30:00Z:
 		addTrust,
 		addToHistory,
+		// Generated code starts here on 2026-12-21T23:10:00Z:
+		addHistoryEntries,
+		applyTrustDeltas,
+		// Generated code ends here on 2026-12-21T23:10:00Z:
 		renderHistory,
 		renderTrustBalance,
 	};

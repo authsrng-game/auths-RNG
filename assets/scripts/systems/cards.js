@@ -449,8 +449,13 @@
 				const name = typeof item === 'string' ? item : item && item.name;
 				const rarity = EXCLUSIVE_BY_NAME.get(name);
 				if (!rarity) return;
+				const rawCount = typeof item === 'string' ? 1 : Number(item.count);
+				// Generated code starts here on 2026-12-22T01:53:57Z:
 				const count =
-					typeof item === 'string' ? 1 : Math.max(1, Math.floor(Number(item.count) || 1));
+					Number.isFinite(rawCount) && rawCount > 0
+						? Math.min(100000, Math.max(1, Math.floor(rawCount)))
+						: 1;
+				// Generated code ends here on 2026-12-22T01:53:57Z:
 				const existing = exclusiveInventory.get(rarity.name);
 				if (existing) existing.count += count;
 				else {
@@ -474,7 +479,11 @@
 				pack: rarityObj.exclusivePack,
 				count,
 			}));
-			localStorage.setItem(INVENTORY_KEY, JSON.stringify(arr));
+			// Generated code starts here on 2026-12-21T23:10:00Z:
+			// Skip redundant writes when the persisted value already matches.
+			const raw = JSON.stringify(arr);
+			if (localStorage.getItem(INVENTORY_KEY) !== raw) localStorage.setItem(INVENTORY_KEY, raw);
+			// Generated code ends here on 2026-12-21T23:10:00Z:
 		} catch (e) {
 			console.warn('[cards] failed to save exclusive inventory:', e);
 		}
@@ -605,7 +614,12 @@
 		const pack = PACK_BY_ID.get(rarity.exclusivePack);
 		const wasComplete = pack ? isPackComplete(pack) : false;
 		let last = { isNew: false, count: exclusiveInventory.get(name)?.count || 0 };
-		const amount = Math.max(1, Math.floor(Number(count) || 1));
+		// Generated code starts here on 2026-12-22T01:45:00Z:
+		// Guard against non-finite or absurd counts so granting cannot hang the game.
+		const parsedCount = Number(count);
+		if (!Number.isFinite(parsedCount)) return null;
+		const amount = Math.min(100000, Math.max(1, Math.floor(parsedCount || 1)));
+		// Generated code ends here on 2026-12-22T01:45:00Z:
 		for (let i = 0; i < amount; i++) last = grantExclusiveRarity(rarity);
 		updateExclusiveCollectedCounter();
 		if (typeof window.updateCollectedCounter === 'function') window.updateCollectedCounter();

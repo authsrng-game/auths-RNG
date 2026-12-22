@@ -4908,8 +4908,14 @@ container.addEventListener('click', () => {
 			if (localStorage.getItem('expeditionsUnlocked') !== '1') hidePageDot(3);
 			if (localStorage.getItem('dealerUnlocked') !== '1') hidePageDot(4);
 
-			const savedPage = parseInt(localStorage.getItem('currentPage') || '0');
+			// Generated code starts here on 2026-12-22T01:45:00Z:
+			const parsedSavedPage = parseInt(localStorage.getItem('currentPage') || '0', 10);
+			const savedPage =
+				Number.isInteger(parsedSavedPage) && parsedSavedPage >= 0 && parsedSavedPage < 13
+					? parsedSavedPage
+					: 0;
 			window.goToPage(savedPage);
+			// Generated code ends here on 2026-12-22T01:45:00Z:
 		</script>
 
 		<script>

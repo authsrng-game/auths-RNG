@@ -137,6 +137,8 @@
 				s.tier = Math.min(3, Math.max(0, Math.floor(num(s.tier, 0))));
 				s.handsPlayed = Math.max(0, Math.floor(num(s.handsPlayed, 0)));
 				s.correctReads = Math.max(0, Math.floor(num(s.correctReads, 0)));
+				if (!Array.isArray(s.deck)) s.deck = [...RANKS];
+				if (!Array.isArray(s.discard)) s.discard = [];
 				if (s.active) {
 					const a = s.active;
 					const validHands =
@@ -148,14 +150,30 @@
 					if (!validHands) {
 						s.active = null;
 					} else {
-						const idx = Number(a.chosenIdx);
+						// Generated code starts here on 2026-12-21T23:25:00Z:
+						// Do not treat null/empty chosenIdx as 0; that selected the first card on reload.
+						const rawIdx = a.chosenIdx;
+						const idx =
+							typeof rawIdx === 'number'
+								? rawIdx
+								: typeof rawIdx === 'string' && rawIdx.trim() !== ''
+									? Number(rawIdx)
+									: NaN;
 						a.chosenIdx =
 							Number.isInteger(idx) && idx >= 0 && idx < a.playerHand.length ? idx : null;
 						a.stake = [0.5, 1, 2].includes(Number(a.stake)) ? Number(a.stake) : 1;
-						a.dealerBest = Number.isFinite(Number(a.dealerBest))
-							? Number(a.dealerBest)
+						const rawBest = a.dealerBest;
+						const best =
+							typeof rawBest === 'number'
+								? rawBest
+								: typeof rawBest === 'string' && rawBest.trim() !== ''
+									? Number(rawBest)
+									: NaN;
+						a.dealerBest = Number.isFinite(best)
+							? best
 							: Math.max(...a.dealerHand.map(Number));
 						if (typeof a.tell !== 'string') a.tell = '';
+						// Generated code ends here on 2026-12-21T23:25:00Z:
 					}
 				}
 			}
@@ -296,10 +314,13 @@
 		if (action !== 'call' && action !== 'fold') return;
 		// Generated code ends here on 2026-12-07T12:00:00Z:
 		const hand = s.active;
-		// Generated code starts here on 2026-12-21T12:00:00Z:
+		// Generated code starts here on 2026-12-21T23:25:00Z:
+		if (!Array.isArray(s.discard)) s.discard = [];
 		if (
 			!Array.isArray(hand.playerHand) ||
 			!Array.isArray(hand.dealerHand) ||
+			hand.dealerHand.length === 0 ||
+			!Number.isInteger(hand.chosenIdx) ||
 			hand.chosenIdx < 0 ||
 			hand.chosenIdx >= hand.playerHand.length
 		) {
@@ -309,7 +330,7 @@
 			return;
 		}
 		const playerCard = hand.playerHand[hand.chosenIdx];
-		// Generated code ends here on 2026-12-21T12:00:00Z:
+		// Generated code ends here on 2026-12-21T23:25:00Z:
 
 		// dealer AI: at higher tiers, sometimes doesn't play his best card
 		const deviateChance = [0, 0.15, 0.3, 0.45][Math.min(s.tier, 3)];

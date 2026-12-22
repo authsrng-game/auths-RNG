@@ -243,13 +243,30 @@ window.setBuyQty = function (q) {
 function bulkUpgrade(key, costFn, max) {
 	const want = buyQty === 'max' ? Infinity : buyQty;
 	let n = 0;
-	while (n < want && (shopUpgrades[key] || 0) < max) {
-		const cost = costFn(shopUpgrades[key] || 0);
-		if (points < cost) break;
-		points -= cost;
-		shopUpgrades[key] = (shopUpgrades[key] || 0) + 1;
-		n++;
+	// Generated code starts here on 2026-12-21T23:10:00Z:
+	// Use the closed-form quadratic sum for printer levels so max-buy does not loop hundreds of thousands of times.
+	if (key === 'printer') {
+		const start = shopUpgrades[key] || 0;
+		const remaining = Number.isFinite(max) ? Math.max(0, max - start) : Infinity;
+		const effectiveWant = Number.isFinite(want) ? Math.min(want, remaining) : remaining;
+		const res = printerBulkAffordable(start, points, effectiveWant);
+		n = res.n;
+		if (n) {
+			points -= res.total;
+			shopUpgrades[key] = start + n;
+		}
+	} else {
+		// Generated code ends here on 2026-12-21T23:10:00Z:
+		while (n < want && (shopUpgrades[key] || 0) < max) {
+			const cost = costFn(shopUpgrades[key] || 0);
+			if (points < cost) break;
+			points -= cost;
+			shopUpgrades[key] = (shopUpgrades[key] || 0) + 1;
+			n++;
+		}
+		// Generated code starts here on 2026-12-21T23:10:00Z:
 	}
+	// Generated code ends here on 2026-12-21T23:10:00Z:
 	if (!n) return;
 	// Generated code starts here on 2026-12-07T12:00:00Z:
 	recalcShopDerivedStats();
@@ -269,12 +286,73 @@ const UPGRADE_DEFS = {
 	duplicate: { cost: (l) => 800 + l * l * 400, max: 10 },
 };
 
+// Generated code starts here on 2026-12-21T23:10:00Z:
+// Cache full max-buy costs and use an exact closed-form for the unbounded printer upgrade.
+const _fullMaxCostCache = new WeakMap();
+
+function sumSquaresUpTo(n) {
+	return n <= 0 ? 0 : (n * (n + 1) * (2 * n + 1)) / 6;
+}
+
+function printerCostSum(start, count) {
+	if (count <= 0) return 0;
+	const end = start + count - 1;
+	return count * 1000 + 500 * (sumSquaresUpTo(end) - sumSquaresUpTo(start - 1));
+}
+
+function printerBulkAffordable(start, budget, want) {
+	const limit = Number.isFinite(want) ? Math.max(0, Math.floor(want)) : Infinity;
+	if (limit === 0) return { n: 0, total: 0 };
+	if (Number.isFinite(limit)) {
+		const full = printerCostSum(start, limit);
+		if (full <= budget) return { n: limit, total: full };
+	}
+	const MAX_LEVELS = 1e7;
+	let hi = 1;
+	while (hi < limit && hi < MAX_LEVELS && printerCostSum(start, hi) <= budget) hi *= 2;
+	if (hi > limit) hi = limit;
+	if (hi > MAX_LEVELS) hi = MAX_LEVELS;
+	let lo = 0;
+	while (lo < hi) {
+		const mid = Math.ceil((lo + hi) / 2);
+		if (printerCostSum(start, mid) <= budget) lo = mid;
+		else hi = mid - 1;
+	}
+	return { n: lo, total: printerCostSum(start, lo) };
+}
+
+function fullCostToMax(def, lvl) {
+	if (lvl >= def.max) return 0;
+	let map = _fullMaxCostCache.get(def);
+	if (!map) {
+		map = new Map();
+		_fullMaxCostCache.set(def, map);
+	}
+	if (map.has(lvl)) return map.get(lvl);
+	let total = 0;
+	for (let l = lvl; l < def.max; l++) total += def.cost(l);
+	map.set(lvl, total);
+	return total;
+}
+// Generated code ends here on 2026-12-21T23:10:00Z:
+
 // total cost of what a click would actually buy right now
 function bulkPreview(key) {
 	const def = UPGRADE_DEFS[key];
 	const want = buyQty === 'max' ? Infinity : buyQty;
 	let lvl = shopUpgrades[key] || 0;
 	let budget = points;
+	// Generated code starts here on 2026-12-21T23:10:00Z:
+	if (key === 'printer') {
+		const res = printerBulkAffordable(lvl, budget, want);
+		if (res.n === 0) return { n: 0, total: lvl < def.max ? def.cost(lvl) : 0 };
+		return { n: res.n, total: res.total };
+	}
+	if (Number.isFinite(def.max) && (want === Infinity || def.max - lvl <= want)) {
+		const fullCost = fullCostToMax(def, lvl);
+		if (budget >= fullCost) return { n: Math.max(0, def.max - lvl), total: fullCost };
+	}
+	// Generated code ends here on 2026-12-21T23:10:00Z:
 	let total = 0;
 	let n = 0;
 	while (n < want && lvl < def.max) {
@@ -567,12 +645,27 @@ function updateShopUI() {
 document.addEventListener('pointsChanged', updateShopUI);
 // Generated code ends here on 2026-12-07T12:00:00Z:
 
+// Generated code starts here on 2026-12-21T23:10:00Z:
+// Cache potion count elements and skip redundant text writes.
+const _potionCountEls = new Map();
+const _potionCountLast = new Map();
+
 function updatePotionUI() {
 	for (const [key, count] of Object.entries(playerPotions)) {
-		const countEl = document.getElementById(`potion-${key}-count`);
-		if (countEl) countEl.textContent = count;
+		let countEl = _potionCountEls.get(key);
+		if (!countEl || !countEl.isConnected) {
+			countEl = document.getElementById(`potion-${key}-count`);
+			if (countEl) {
+				_potionCountEls.set(key, countEl);
+				_potionCountLast.delete(key);
+			} else continue;
+		}
+		if (_potionCountLast.get(key) === count) continue;
+		_potionCountLast.set(key, count);
+		countEl.textContent = count;
 	}
 }
+// Generated code ends here on 2026-12-21T23:10:00Z:
 
 function countSaved(n) {
 	const chance = ShopX.val('potionSaver');
@@ -714,7 +807,11 @@ function updateActivePotionsDisplay() {
 			const p = activePotions[i];
 			const data = potionData[p.type];
 			const icon = data?.icon || 'trophy';
-			const mult = p.multiplier ?? data?.mult ?? 1;
+			// Generated code starts here on 2026-12-21T23:40:00Z:
+			// Coerce the stored multiplier so it cannot inject markup into innerHTML.
+			const rawMult = Number(p.multiplier ?? data?.mult ?? 1);
+			const mult = Number.isFinite(rawMult) ? rawMult : 1;
+			// Generated code ends here on 2026-12-21T23:40:00Z:
 			const nameStr = `${potionIconMarkup(icon)} ${mult}x luck`;
 			const timerStr = potionTimerText(p);
 
@@ -745,7 +842,11 @@ function updateActivePotionsDisplay() {
 	activePotions.forEach((p) => {
 		const data = potionData[p.type];
 		const icon = data?.icon || 'trophy';
-		const mult = p.multiplier ?? data?.mult ?? 1;
+		// Generated code starts here on 2026-12-21T23:40:00Z:
+		// Coerce the stored multiplier so it cannot inject markup into innerHTML.
+		const rawMult = Number(p.multiplier ?? data?.mult ?? 1);
+		const mult = Number.isFinite(rawMult) ? rawMult : 1;
+		// Generated code ends here on 2026-12-21T23:40:00Z:
 
 		const div = document.createElement('div');
 		div.className = 'active-potion';
@@ -1025,7 +1126,10 @@ Object.defineProperty(window, 'totalSeconds', {
 function flushPlaytime() {
 	storedSeconds = getCurrentTotalSeconds();
 	sessionStart = Date.now();
-	localStorage.setItem(playtimeKey, storedSeconds);
+	// Generated code starts here on 2026-12-21T23:10:00Z:
+	if (localStorage.getItem(playtimeKey) !== String(storedSeconds))
+		localStorage.setItem(playtimeKey, storedSeconds);
+	// Generated code ends here on 2026-12-21T23:10:00Z:
 }
 
 // Generated code starts here on 2026-11-08T00:00:00Z:
@@ -1570,6 +1674,16 @@ function updateAchievementsUI() {
 }
 // Generated code ends here on 2026-10-14T00:00:00Z:
 
+// Generated code starts here on 2026-12-21T23:10:00Z:
+// Skip writing keys whose stored value already matches the serialized state.
+function setStorageIfChanged(key, raw) {
+	try {
+		const value = String(raw);
+		if (localStorage.getItem(key) !== value) localStorage.setItem(key, value);
+	} catch (_) {}
+}
+// Generated code ends here on 2026-12-21T23:10:00Z:
+
 function saveAllData() {
 	// Generated code starts here on 2026-12-19T02:25:00Z:
 	if (_deferredBatchDepth > 0) {
@@ -1584,17 +1698,19 @@ function saveAllData() {
 		denom: Plush.denomOfString(rarityObj),
 		count,
 	}));
-	localStorage.setItem(STORAGE_KEY, JSON.stringify(arr.concat(window._orphanInventory || [])));
-	localStorage.setItem(TOTAL_ROLLS_KEY, totalRolls);
-	localStorage.setItem(ACHIEVEMENTS_KEY, JSON.stringify(Array.from(achievementsUnlocked)));
-	localStorage.setItem(ANOMALIES_KEY, String(anomalies));
-	localStorage.setItem(ANOMALIES_USED_KEY, String(anomaliesUsed));
-	localStorage.setItem(POINTS_KEY, points);
-	localStorage.setItem(SHOP_UPGRADES_KEY, JSON.stringify(shopUpgrades));
-	localStorage.setItem(RARITY_TIMESTAMPS_KEY, JSON.stringify([...rarityTimestamps.entries()]));
-	localStorage.setItem(SOLD_OUT_KEY, JSON.stringify(Array.from(soldOutRarities.entries())));
-	localStorage.setItem(POTIONS_KEY, JSON.stringify(playerPotions));
-	localStorage.setItem(
+	// Generated code starts here on 2026-12-21T23:10:00Z:
+	const write = setStorageIfChanged;
+	write(STORAGE_KEY, JSON.stringify(arr.concat(window._orphanInventory || [])));
+	write(TOTAL_ROLLS_KEY, totalRolls);
+	write(ACHIEVEMENTS_KEY, JSON.stringify(Array.from(achievementsUnlocked)));
+	write(ANOMALIES_KEY, anomalies);
+	write(ANOMALIES_USED_KEY, anomaliesUsed);
+	write(POINTS_KEY, points);
+	write(SHOP_UPGRADES_KEY, JSON.stringify(shopUpgrades));
+	write(RARITY_TIMESTAMPS_KEY, JSON.stringify([...rarityTimestamps.entries()]));
+	write(SOLD_OUT_KEY, JSON.stringify(Array.from(soldOutRarities.entries())));
+	write(POTIONS_KEY, JSON.stringify(playerPotions));
+	write(
 		ACTIVE_POTIONS_KEY,
 		JSON.stringify({
 			active: activePotions,
@@ -1607,10 +1723,11 @@ function saveAllData() {
 	);
 	// Generated code starts here on 2026-12-09T00:00:00Z:
 	// Persist the last credited printer tick so closing the tab does not discard offline printing.
-	localStorage.setItem(PRINTER_LAST_TICK_KEY, String(window._lastPrinterTick || Date.now()));
+	write(PRINTER_LAST_TICK_KEY, window._lastPrinterTick || Date.now());
 	// Generated code ends here on 2026-12-09T00:00:00Z:
+	// Generated code ends here on 2026-12-21T23:10:00Z:
 	if (window.Cards && typeof window.Cards.save === 'function') window.Cards.save();
-	Plush.save();
+	Plush.save(true);
 }
 
 function loadAllData() {
@@ -1684,9 +1801,17 @@ function loadAllData() {
 	updateAchievementsUI();
 
 	const saAnom = localStorage.getItem(ANOMALIES_KEY);
-	if (saAnom !== null) anomalies = parseInt(saAnom, 10) || 0;
+	// Generated code starts here on 2026-12-22T01:53:57Z:
+	if (saAnom !== null) {
+		const n = parseInt(saAnom, 10);
+		anomalies = Number.isFinite(n) && n >= 0 ? n : 0;
+	}
 	const saAnomUsed = localStorage.getItem(ANOMALIES_USED_KEY);
-	if (saAnomUsed !== null) anomaliesUsed = parseInt(saAnomUsed, 10) || 0;
+	if (saAnomUsed !== null) {
+		const n = parseInt(saAnomUsed, 10);
+		anomaliesUsed = Number.isFinite(n) && n >= 0 ? n : 0;
+	}
+	// Generated code ends here on 2026-12-22T01:53:57Z:
 
 	// Generated code starts here on 2026-12-09T00:00:00Z:
 	// Restore the printer clock before the first interval tick. Invalid or future timestamps fall
@@ -2609,7 +2734,12 @@ function renderSortedInventory(mode) {
 }
 
 const savedPoints = localStorage.getItem(POINTS_KEY);
-if (savedPoints !== null) points = Number(savedPoints) || 0;
+// Generated code starts here on 2026-12-22T01:53:57Z:
+if (savedPoints !== null) {
+	const p = Number(savedPoints);
+	points = Number.isFinite(p) && p >= 0 ? p : 0;
+}
+// Generated code ends here on 2026-12-22T01:53:57Z:
 
 const savedUpgrades = localStorage.getItem(SHOP_UPGRADES_KEY);
 if (savedUpgrades) {
@@ -2658,10 +2788,15 @@ if (savedPotions) {
 	try {
 		const loaded = JSON.parse(savedPotions);
 		// merge into defaults so missing/NaN keys fall back to 0
-		for (const key of Object.keys(playerPotions)) {
-			const v = loaded[key];
-			playerPotions[key] = typeof v === 'number' && !isNaN(v) ? v : 0;
+		// Generated code starts here on 2026-12-22T01:53:57Z:
+		if (loaded && typeof loaded === 'object' && !Array.isArray(loaded)) {
+			for (const key of Object.keys(playerPotions)) {
+				const v = loaded[key];
+				playerPotions[key] =
+					typeof v === 'number' && Number.isFinite(v) && v >= 0 ? Math.floor(v) : 0;
+			}
 		}
+		// Generated code ends here on 2026-12-22T01:53:57Z:
 	} catch {}
 }
 
@@ -2679,7 +2814,8 @@ if (savedActive) {
 						typeof p === 'object' &&
 						typeof p.type === 'string' &&
 						Number.isFinite(Number(p.endTime)) &&
-						Number.isFinite(Number(p.multiplier))
+						Number.isFinite(Number(p.multiplier)) &&
+						Number(p.multiplier) >= 0
 				)
 				.map((p) => ({
 					type: p.type,
@@ -2718,7 +2854,11 @@ if (savedTimestamps) {
 			rarityTimestamps = new Map(
 				parsedTimestamps
 					.filter(
-						(e) => Array.isArray(e) && typeof e[0] === 'string' && Number.isFinite(Number(e[1]))
+						(e) =>
+							Array.isArray(e) &&
+							typeof e[0] === 'string' &&
+							Number.isFinite(Number(e[1])) &&
+							Number(e[1]) >= 0
 					)
 					.map((e) => [e[0], Number(e[1])])
 			);
@@ -2887,6 +3027,7 @@ async function resetInventory() {
 	localStorage.removeItem('themeEditorPresets');
 	localStorage.removeItem('themeEditorActive');
 	localStorage.removeItem('startAnimConfig');
+	localStorage.removeItem('startAnimCustomApproval');
 	// Generated code ends here on 2026-10-30T00:00:00Z:
 	// Generated code starts here on 2026-12-07T12:00:00Z:
 	// Void-market and cosmetic unlock keys are dynamic, so remove them by prefix on a full reset.
@@ -3025,6 +3166,9 @@ function startLuckBoost(atTime) {
 }
 
 function updateLuckTimer() {
+	// Generated code starts here on 2026-12-21T23:10:00Z:
+	if (document.hidden) return;
+	// Generated code ends here on 2026-12-21T23:10:00Z:
 	if (isCutscenePlaying || buffsPaused) return;
 	_luckTimerEl = _luckTimerEl || document.getElementById('luckTimer');
 	_luckBoostBadgeEl = _luckBoostBadgeEl || document.getElementById('luckBoostBadge');
@@ -3715,11 +3859,16 @@ dailyBtn.addEventListener('click', async () => {
 		const last = new Date(lastClaim);
 		const now = new Date(today);
 		const diffDays = Math.round((now - last) / (1000 * 60 * 60 * 24));
-		if (diffDays === 1) {
+		// Generated code starts here on 2026-12-22T01:45:00Z:
+		// A malformed stored date must not freeze or corrupt the streak.
+		if (!Number.isFinite(diffDays) || diffDays > 1) {
+			newStreak = 1;
+		} else if (diffDays === 1) {
 			newStreak += 1;
-		} else if (diffDays > 1) {
+		} else if (!Number.isFinite(newStreak) || newStreak < 1) {
 			newStreak = 1;
 		}
+		// Generated code ends here on 2026-12-22T01:45:00Z:
 	}
 
 	const reward = Math.floor((100 + 50 * Math.min(newStreak, 30)) * ShopX.val('dailyBonus'));

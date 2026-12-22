@@ -267,20 +267,31 @@
 		if (!threads.length) {
 			html += `<p style="font-size:0.82em;opacity:0.4;font-style:italic;">no messages yet</p>`;
 		} else {
+			// Generated code starts here on 2026-12-21T23:40:00Z:
 			threads.forEach((t) => {
+				// Coerce server-provided counts to safe numbers before inserting them into HTML.
+				const participantCountRaw = Number(t.participantCount);
+				const participantCount =
+					Number.isFinite(participantCountRaw) && participantCountRaw >= 0
+						? Math.floor(participantCountRaw)
+						: 0;
+				const unreadRaw = Number(t.unread);
+				const unreadCount =
+					Number.isFinite(unreadRaw) && unreadRaw > 0 ? Math.floor(unreadRaw) : 0;
 				const nameLabel = t.isGroup
-					? `${iconMarkup('users')} ${escHtml(t.withUsername)} <span style="opacity:0.5;font-size:0.85em;">(${t.participantCount})</span>`
+					? `${iconMarkup('users')} ${escHtml(t.withUsername)} <span style="opacity:0.5;font-size:0.85em;">(${participantCount})</span>`
 					: escHtml(t.withUsername);
-				html += `<div class="thread-row" data-thread="${escAttr(t.threadId)}" style="display:flex;align-items:center;gap:10px;padding:10px 0;border-bottom:1px solid var(--border-color);cursor:pointer;${t.unread ? 'font-weight:bold;' : 'opacity:0.75;'}">
+				html += `<div class="thread-row" data-thread="${escAttr(t.threadId)}" style="display:flex;align-items:center;gap:10px;padding:10px 0;border-bottom:1px solid var(--border-color);cursor:pointer;${unreadCount ? 'font-weight:bold;' : 'opacity:0.75;'}">
           ${t.isGroup ? avatarHtml(null, null, 30) : avatarHtml(t.withUsername, t.withAvatarUrl, 30)}
           <div style="flex:1;min-width:0;">
             <div style="display:flex;justify-content:space-between;">
               <span style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">${nameLabel}</span>
-              ${t.unread ? `<span style="color:var(--accent-color);font-size:0.75em;flex-shrink:0;">${t.unread} new</span>` : ''}
+              ${unreadCount ? `<span style="color:var(--accent-color);font-size:0.75em;flex-shrink:0;">${unreadCount} new</span>` : ''}
             </div>
             <div style="font-size:0.8em;opacity:0.6;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">${escHtml(t.subject)}</div>
           </div></div>`;
 			});
+			// Generated code ends here on 2026-12-21T23:40:00Z:
 		}
 
 		body.innerHTML = html;

@@ -676,6 +676,9 @@ window.Revisory = (function () {
 	function startAutoSnapshot(intervalMs) {
 		stopAutoSnapshot();
 		autoSnapshotTimer = setInterval(() => {
+			// Generated code starts here on 2026-12-21T23:10:00Z:
+			if (document.hidden) return;
+			// Generated code ends here on 2026-12-21T23:10:00Z:
 			createRevisionFromCurrentState('periodic').catch((e) =>
 				console.warn('[revisory] periodic snapshot failed:', e)
 			);

@@ -638,7 +638,11 @@
 				function render() {
 					const q = searchInput.value.trim().toLowerCase();
 					const sort = sortSelect.value;
-					const index = AddonManager.index || [];
+					// Generated code starts here on 2026-12-21T23:40:00Z:
+					const index = (Array.isArray(AddonManager.index) ? AddonManager.index : []).filter(
+						(entry) => entry && typeof entry === 'object' && typeof entry.id === 'string'
+					);
+					// Generated code ends here on 2026-12-21T23:40:00Z:
 
 					let list = index.filter((entry) => {
 						// Generated code starts here on 2026-12-21T12:00:00Z:

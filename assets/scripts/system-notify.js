@@ -57,7 +57,10 @@
 		const empty = document.getElementById('notifEmpty');
 		if (!list) return;
 		list.querySelectorAll('.sysmsg-item').forEach((n) => n.remove());
-		if (messages.length && empty) empty.style.display = 'none';
+		// Generated code starts here on 2026-12-22T01:45:00Z:
+		if (empty)
+			empty.style.display = messages.length || list.querySelector('.notif-item') ? 'none' : 'block';
+		// Generated code ends here on 2026-12-22T01:45:00Z:
 		const html = messages
 			.slice()
 			.sort((a, b) => b.ts - a.ts)
@@ -77,13 +80,19 @@
 				async () => {
 					const id = n.dataset.id;
 					try {
-						await apiCall('/system-messages/' + id + '/read', { method: 'POST' });
+						// Generated code starts here on 2026-12-21T23:40:00Z:
+						await apiCall('/system-messages/' + encodeURIComponent(id) + '/read', {
+							method: 'POST',
+						});
+						// Generated code ends here on 2026-12-21T23:40:00Z:
 						const m = messages.find((x) => x.id === id);
 						if (m) m.read = true;
 						n.classList.remove('unread');
 						if (typeof updateNotifBadge === 'function') updateNotifBadge();
 					} catch (err) {
-						console.warn('[system-notify] failed to mark message read:', id, err);
+						// Generated code starts here on 2026-12-21T23:40:00Z:
+						console.warn('[system-notify] failed to mark message read:', err);
+						// Generated code ends here on 2026-12-21T23:40:00Z:
 					}
 				},
 				{ once: true }
@@ -100,7 +109,11 @@
 		try {
 			// Generated code starts here on 2026-12-21T12:00:00Z:
 			const data = await apiCall('/system-messages');
-			messages = Array.isArray(data.messages) ? data.messages : [];
+			// Generated code starts here on 2026-12-21T23:40:00Z:
+			messages = Array.isArray(data.messages)
+				? data.messages.filter((m) => m && typeof m === 'object')
+				: [];
+			// Generated code ends here on 2026-12-21T23:40:00Z:
 			// Generated code ends here on 2026-12-21T12:00:00Z:
 			window.renderSystemMessages();
 			if (typeof updateNotifBadge === 'function') updateNotifBadge();
