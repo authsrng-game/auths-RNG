@@ -41,13 +41,18 @@ test.describe('Jukebox Performance & State Caching', () => {
 			}
 
 			const isMutedState = muteCheck ? muteCheck.checked : false;
-			const playBtnText = document.getElementById('jb-play')?.textContent;
+			// Generated code starts here on 2026-12-21T15:00:00Z:
+			const playBtn = document.getElementById('jb-play');
+			const playIconName = playBtn?.querySelector('svg')?.getAttribute('data-icon-name') || '';
+			const playLabel = playBtn?.getAttribute('aria-label') || '';
 
-			return { duration, isMutedState, playBtnText };
+			return { duration, isMutedState, playIconName, playLabel };
 		});
 
 		expect(metrics.duration).toBeLessThan(100); // 1,000 idle ticks should complete in <100ms
-		expect(metrics.playBtnText).toBe('▶');
+		expect(metrics.playIconName).toBe('play');
+		expect(metrics.playLabel).toBe('Play background music');
+		// Generated code ends here on 2026-12-21T15:00:00Z:
 	});
 });
 // Generated code ends here on 2026-10-26T12:00:00Z:

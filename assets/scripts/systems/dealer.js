@@ -113,10 +113,70 @@
 		if (_cachedDealerData && !force) return _cachedDealerData;
 		try {
 			const d = JSON.parse(localStorage.getItem(DEALER_KEY) || '{}');
-			_cachedDealerData = Object.assign(
+			// Generated code starts here on 2026-12-21T12:00:00Z:
+			const data = Object.assign(
 				{ cooldownUntil: 0, session: null, metWelcome: false, log: [], wins: 0, dead: false },
-				d
+				d && typeof d === 'object' && !Array.isArray(d) ? d : {}
 			);
+			const cooldown = Number(data.cooldownUntil);
+			data.cooldownUntil = Number.isFinite(cooldown) && cooldown > 0 ? cooldown : 0;
+			const wins = Number(data.wins);
+			data.wins = Number.isFinite(wins) && wins > 0 ? Math.floor(wins) : 0;
+			data.log = Array.isArray(data.log) ? data.log : [];
+			data.dead = !!data.dead;
+			if (data.session && (typeof data.session !== 'object' || Array.isArray(data.session))) {
+				data.session = null;
+			}
+			if (data.session) {
+				const s = data.session;
+				const num = (v, def) => {
+					const n = Number(v);
+					return Number.isFinite(n) ? n : def;
+				};
+				s.startedAt = num(s.startedAt, Date.now());
+				s.tier = Math.min(3, Math.max(0, Math.floor(num(s.tier, 0))));
+				s.handsPlayed = Math.max(0, Math.floor(num(s.handsPlayed, 0)));
+				s.correctReads = Math.max(0, Math.floor(num(s.correctReads, 0)));
+				if (!Array.isArray(s.deck)) s.deck = [...RANKS];
+				if (!Array.isArray(s.discard)) s.discard = [];
+				if (s.active) {
+					const a = s.active;
+					const validHands =
+						typeof a === 'object' &&
+						Array.isArray(a.playerHand) &&
+						a.playerHand.length > 0 &&
+						Array.isArray(a.dealerHand) &&
+						a.dealerHand.length > 0;
+					if (!validHands) {
+						s.active = null;
+					} else {
+						// Generated code starts here on 2026-12-21T23:25:00Z:
+						// Do not treat null/empty chosenIdx as 0; that selected the first card on reload.
+						const rawIdx = a.chosenIdx;
+						const idx =
+							typeof rawIdx === 'number'
+								? rawIdx
+								: typeof rawIdx === 'string' && rawIdx.trim() !== ''
+									? Number(rawIdx)
+									: NaN;
+						a.chosenIdx =
+							Number.isInteger(idx) && idx >= 0 && idx < a.playerHand.length ? idx : null;
+						a.stake = [0.5, 1, 2].includes(Number(a.stake)) ? Number(a.stake) : 1;
+						const rawBest = a.dealerBest;
+						const best =
+							typeof rawBest === 'number'
+								? rawBest
+								: typeof rawBest === 'string' && rawBest.trim() !== ''
+									? Number(rawBest)
+									: NaN;
+						a.dealerBest = Number.isFinite(best) ? best : Math.max(...a.dealerHand.map(Number));
+						if (typeof a.tell !== 'string') a.tell = '';
+						// Generated code ends here on 2026-12-21T23:25:00Z:
+					}
+				}
+			}
+			_cachedDealerData = data;
+			// Generated code ends here on 2026-12-21T12:00:00Z:
 		} catch (e) {
 			console.warn('[dealer] failed to parse dealer state:', e);
 			_cachedDealerData = {
@@ -252,7 +312,23 @@
 		if (action !== 'call' && action !== 'fold') return;
 		// Generated code ends here on 2026-12-07T12:00:00Z:
 		const hand = s.active;
+		// Generated code starts here on 2026-12-21T23:25:00Z:
+		if (!Array.isArray(s.discard)) s.discard = [];
+		if (
+			!Array.isArray(hand.playerHand) ||
+			!Array.isArray(hand.dealerHand) ||
+			hand.dealerHand.length === 0 ||
+			!Number.isInteger(hand.chosenIdx) ||
+			hand.chosenIdx < 0 ||
+			hand.chosenIdx >= hand.playerHand.length
+		) {
+			s.active = null;
+			saveData(data);
+			renderDealer();
+			return;
+		}
 		const playerCard = hand.playerHand[hand.chosenIdx];
+		// Generated code ends here on 2026-12-21T23:25:00Z:
 
 		// dealer AI: at higher tiers, sometimes doesn't play his best card
 		const deviateChance = [0, 0.15, 0.3, 0.45][Math.min(s.tier, 3)];
@@ -444,16 +520,33 @@
 
 		_dealerParallaxBound = true;
 
+		// Generated code starts here on 2026-12-21T15:00:00Z:
+		// Coalesce parallax updates into one layout read and style write per frame.
+		let parallaxRaf = 0;
+		let parallaxX = 0;
+		let parallaxY = 0;
 		scene.addEventListener('mousemove', (e) => {
 			if (document.body.classList.contains('reduce-motion')) return;
-			const rect = scene.getBoundingClientRect();
-			const x = (e.clientX - rect.left) / rect.width - 0.5;
-			const y = (e.clientY - rect.top) / rect.height - 0.5;
-			inner.style.transform = `rotateY(${x * 6}deg) rotateX(${y * -4}deg)`;
+			parallaxX = e.clientX;
+			parallaxY = e.clientY;
+			if (parallaxRaf) return;
+			parallaxRaf = requestAnimationFrame(() => {
+				parallaxRaf = 0;
+				const rect = scene.getBoundingClientRect();
+				if (!rect.width || !rect.height) return;
+				const x = (parallaxX - rect.left) / rect.width - 0.5;
+				const y = (parallaxY - rect.top) / rect.height - 0.5;
+				inner.style.transform = `rotateY(${x * 6}deg) rotateX(${y * -4}deg)`;
+			});
 		});
 		scene.addEventListener('mouseleave', () => {
+			if (parallaxRaf) {
+				cancelAnimationFrame(parallaxRaf);
+				parallaxRaf = 0;
+			}
 			inner.style.transform = 'rotateY(0deg) rotateX(0deg)';
 		});
+		// Generated code ends here on 2026-12-21T15:00:00Z:
 	}
 
 	function updateDealerScene(tier, present) {
@@ -513,6 +606,7 @@
 			container.appendChild(sitBox);
 			sitBox.querySelector('#dealerSitBtn').addEventListener('click', () => {
 				data.session = freshSession();
+				window.Lore?.fire('dealer_sit');
 				saveData(data);
 				renderDealer();
 			});
@@ -615,6 +709,12 @@
 		}
 	}
 	tryInit(25);
+	// Generated code starts here on 2026-12-21T15:00:00Z:
+	let _dealerTimerEl = null;
+	let _dealerCooldownEl = null;
+	let _lastDealerTimerText = null;
+	let _lastDealerCooldownText = null;
+	// Generated code ends here on 2026-12-21T15:00:00Z:
 	// Generated code starts here on 2026-10-26T00:00:00Z:
 	// Fast-path periodic timer updates: target only the timer text element when layout is intact to avoid full DOM tear-down/re-creation every 1s.
 	setInterval(() => {
@@ -623,11 +723,21 @@
 		if (data.dead) return;
 		if (!data.session) {
 			if (data.cooldownUntil && Date.now() < data.cooldownUntil) {
-				const cdEl = document.querySelector('#dealerContainer .dealer-cooldown-box div');
+				// Generated code starts here on 2026-12-21T15:00:00Z:
+				if (!_dealerCooldownEl || !_dealerCooldownEl.isConnected) {
+					_dealerCooldownEl = document.querySelector('#dealerContainer .dealer-cooldown-box div');
+					_lastDealerCooldownText = null;
+				}
+				const cdEl = _dealerCooldownEl;
 				if (cdEl) {
-					cdEl.textContent = `the table is empty. he'll be back in ${fmtTime(data.cooldownUntil - Date.now())}.`;
+					const cooldownText = `the table is empty. he'll be back in ${fmtTime(data.cooldownUntil - Date.now())}.`;
+					if (_lastDealerCooldownText !== cooldownText) {
+						_lastDealerCooldownText = cooldownText;
+						cdEl.textContent = cooldownText;
+					}
 					return;
 				}
+				// Generated code ends here on 2026-12-21T15:00:00Z:
 			}
 			// Generated code starts here on 2026-12-07T12:00:00Z:
 			// Once the cooldown runs out, redraw so the "sit down" button appears again.
@@ -642,12 +752,24 @@
 			return;
 		}
 
-		const timerEl = document.querySelector('#dealerContainer .dealer-session-timer');
+		// Generated code starts here on 2026-12-21T15:00:00Z:
+		// Cache the timer element and skip identical text writes.
+		if (!_dealerTimerEl || !_dealerTimerEl.isConnected) {
+			_dealerTimerEl = document.querySelector('#dealerContainer .dealer-session-timer');
+			_lastDealerTimerText = null;
+		}
+		const timerEl = _dealerTimerEl;
 		if (timerEl) {
-			timerEl.textContent = `leaves in ${fmtTime(sessionTimeLeft(s))}`;
+			const timerText = `leaves in ${fmtTime(sessionTimeLeft(s))}`;
+			if (_lastDealerTimerText !== timerText) {
+				_lastDealerTimerText = timerText;
+				timerEl.textContent = timerText;
+			}
 		} else {
+			_dealerTimerEl = null;
 			renderDealer();
 		}
+		// Generated code ends here on 2026-12-21T15:00:00Z:
 	}, 1000);
 	// Generated code ends here on 2026-10-26T00:00:00Z:
 

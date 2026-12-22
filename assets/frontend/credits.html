@@ -195,15 +195,29 @@ OH MY GOD
 						if (!Array.isArray(users)) return;
 
 						users.forEach((u) => {
+							if (!u || typeof u !== 'object') return;
+							// Generated code starts here on 2026-12-22T01:45:00Z:
+							const safeLink = (v) => {
+								try {
+									const parsed = new URL(String(v));
+									if (parsed.protocol === 'https:' || parsed.protocol === 'http:')
+										return parsed.href;
+								} catch (_) {}
+								return '';
+							};
+							const href = safeLink(u.html_url);
+							if (!href) return;
+							const avatar = safeLink(u.avatar_url);
+							// Generated code ends here on 2026-12-22T01:45:00Z:
 							const a = document.createElement('a');
 							a.className = 'contributor';
-							a.href = u.html_url;
+							a.href = href;
 							a.target = '_blank';
 							// Generated code starts here on 2026-03-31T00:00:00Z:
 							a.rel = 'noopener noreferrer';
 
 							a.innerHTML = `
-      <img src="${esc(u.avatar_url)}">
+      <img src="${esc(avatar)}">
       <span class="name">${esc(u.login)}</span>
       <span class="count">${esc(u.contributions)}</span>
     `;

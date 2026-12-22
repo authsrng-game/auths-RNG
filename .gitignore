@@ -1,6 +1,6 @@
 .wrangler/cache/pages.json
 .wrangler/cache/wrangler-account.json
-node_modules
+node_modules/
 .dev.vars
 .env
 .env.local
@@ -8,3 +8,4 @@ analysis/report
 assets/scripts/archive/in-between/promo.html
 .jules
 test-results/
+backups/

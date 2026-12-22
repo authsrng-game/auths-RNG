@@ -41,7 +41,10 @@ window.RevisoryLang = (function () {
 				i = j + 1;
 				continue;
 			}
-			if (isDigit(c) || (c === '-' && isDigit(src[i + 1]))) {
+			// Generated code starts here on 2026-12-21T13:30:00Z:
+			// Always lex '-' as an operator so expressions like $x-1 parse as subtraction; unary '-' still handles negative literals.
+			if (isDigit(c)) {
+				// Generated code ends here on 2026-12-21T13:30:00Z:
 				let j = i + 1;
 				while (j < n && (isDigit(src[j]) || src[j] === '.')) j++;
 				tokens.push({ type: 'number', value: parseFloat(src.slice(i, j)) });

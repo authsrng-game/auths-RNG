@@ -521,6 +521,13 @@ window.Revisory = (function () {
 		const rec = await idbGet(STORE_QUARANTINE, id);
 		if (!rec) throw new Error('quarantine record not found: ' + id);
 		if (action === 'accept') {
+			// Generated code starts here on 2026-12-21T12:00:00Z:
+			// Preserve the current local state before overwriting it with the incoming save.
+			await createRevisionFromCurrentState('pre_quarantine_accept_safety_snapshot', {
+				quarantineId: id,
+				incomingClassification: rec.classification,
+			});
+			// Generated code ends here on 2026-12-21T12:00:00Z:
 			await applySnapshotToLocalStorage(rec.incomingSnapshot, {});
 			const rev = await createRevisionFromCurrentState('quarantine_accept', {
 				quarantineId: id,
@@ -538,6 +545,12 @@ window.Revisory = (function () {
 			return { action: 'rejected' };
 		}
 		if (action === 'merge_additive') {
+			// Generated code starts here on 2026-12-21T12:00:00Z:
+			await createRevisionFromCurrentState('pre_quarantine_merge_safety_snapshot', {
+				quarantineId: id,
+				incomingClassification: rec.classification,
+			});
+			// Generated code ends here on 2026-12-21T12:00:00Z:
 			await applySnapshotToLocalStorage(rec.incomingSnapshot, { additiveOnly: true });
 			const rev = await createRevisionFromCurrentState('quarantine_merge_additive', {
 				quarantineId: id,
@@ -663,6 +676,9 @@ window.Revisory = (function () {
 	function startAutoSnapshot(intervalMs) {
 		stopAutoSnapshot();
 		autoSnapshotTimer = setInterval(() => {
+			// Generated code starts here on 2026-12-21T23:10:00Z:
+			if (document.hidden) return;
+			// Generated code ends here on 2026-12-21T23:10:00Z:
 			createRevisionFromCurrentState('periodic').catch((e) =>
 				console.warn('[revisory] periodic snapshot failed:', e)
 			);

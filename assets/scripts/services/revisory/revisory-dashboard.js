@@ -217,9 +217,11 @@
 			const mergeBtn = el('button', { className: 'small', textContent: 'merge additive only' });
 			mergeBtn.addEventListener('click', async () => {
 				await window.Revisory.resolveQuarantine(q.id, 'merge_additive');
+				// Generated code starts here on 2026-12-21T12:00:00Z:
 				window.showAlert(
-					'merged additively (existing keys were not overwritten). reload to see changes.'
+					'merged additively (local keys missing from the incoming save were kept). reload to see changes.'
 				);
+				// Generated code ends here on 2026-12-21T12:00:00Z:
 				renderTab();
 			});
 

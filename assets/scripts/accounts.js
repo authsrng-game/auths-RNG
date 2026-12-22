@@ -130,6 +130,21 @@ console.log(performance.now());
 			.replace(/'/g, '&#39;');
 	}
 
+	// Generated code starts here on 2026-12-21T13:30:00Z:
+	// Only build account asset URLs that stay on the accounts host and cannot break out of CSS/HTML.
+	function accountAssetUrl(path) {
+		if (!path || typeof path !== 'string') return '';
+		if (!path.startsWith('/') || path.startsWith('//')) return '';
+		if (/[\s'"()\\<>]/.test(path)) return '';
+		try {
+			const base = 'https://accounts.authsrng.xyz';
+			const parsed = new URL(path, base);
+			if (parsed.origin === base) return parsed.href;
+		} catch (_) {}
+		return '';
+	}
+	// Generated code ends here on 2026-12-21T13:30:00Z:
+
 	function parseUA(ua) {
 		if (!ua) return 'unknown device';
 		if (/curl|wget/i.test(ua)) return 'script/cli';
@@ -271,9 +286,12 @@ console.log(performance.now());
 		}
 		const avatarUrl = localStorage.getItem('authAvatarUrl');
 		const username = getUsername();
-		const avatarHtml = avatarUrl
-			? `<img src="https://accounts.authsrng.xyz${escHtml(avatarUrl)}" class="account-btn-avatar"> `
+		// Generated code starts here on 2026-12-21T13:30:00Z:
+		const avatarSrc = accountAssetUrl(avatarUrl);
+		const avatarHtml = avatarSrc
+			? `<img src="${escHtml(avatarSrc)}" class="account-btn-avatar"> `
 			: '';
+		// Generated code ends here on 2026-12-21T13:30:00Z:
 		btn.innerHTML = `${avatarHtml}${escHtml(username)} <span class="beta-tag">beta</span>`;
 	}
 
@@ -289,7 +307,12 @@ console.log(performance.now());
 		keys.forEach((key, i) => {
 			const row = document.createElement('div');
 			row.className = 'backup-key-row';
-			row.innerHTML = `<span class="backup-key-value">key ${i + 1}: ${key}</span>`;
+			// Generated code starts here on 2026-12-21T12:00:00Z:
+			const value = document.createElement('span');
+			value.className = 'backup-key-value';
+			value.textContent = `key ${i + 1}: ${key}`;
+			row.appendChild(value);
+			// Generated code ends here on 2026-12-21T12:00:00Z:
 			body.appendChild(row);
 		});
 
@@ -367,17 +390,20 @@ console.log(performance.now());
 					},
 					data.theme || {}
 				),
+				// Generated code starts here on 2026-12-21T12:00:00Z:
 				widgetOrder: (() => {
 					const all = ['bio', 'stats', 'achievements'];
-					const order = data.widgets && data.widgets.length ? data.widgets.slice() : all.slice();
+					const savedWidgets = Array.isArray(data.widgets) ? data.widgets.slice() : null;
+					const order = savedWidgets || all.slice();
 					all.forEach((w) => {
 						if (order.indexOf(w) === -1) order.push(w);
 					});
 					return order;
 				})(),
 				widgetEnabled: new Set(
-					data.widgets && data.widgets.length ? data.widgets : ['bio', 'stats', 'achievements']
+					Array.isArray(data.widgets) ? data.widgets : ['bio', 'stats', 'achievements']
 				),
+				// Generated code ends here on 2026-12-21T12:00:00Z:
 				socialLinks: data.socialLinks || {},
 				freeformLink: data.freeformLink || {},
 			};
@@ -399,9 +425,12 @@ console.log(performance.now());
 	function renderDashboard() {
 		const root = el('accountInfoBody');
 		const data = dashState.data;
-		const avatarHtml = data.avatarUrl
-			? `<img src="https://accounts.authsrng.xyz${escHtml(data.avatarUrl)}" class="dash-avatar">`
+		// Generated code starts here on 2026-12-21T13:30:00Z:
+		const avatarSrc = accountAssetUrl(data.avatarUrl);
+		const avatarHtml = avatarSrc
+			? `<img src="${escHtml(avatarSrc)}" class="dash-avatar">`
 			: `<div class="dash-avatar dash-avatar-placeholder">${escHtml(data.username.charAt(0).toUpperCase())}</div>`;
+		// Generated code ends here on 2026-12-21T13:30:00Z:
 
 		let tabsHtml = '';
 		DASH_TABS.forEach((t) => {
@@ -460,10 +489,13 @@ console.log(performance.now());
 			? `<p style="font-size:0.85em;opacity:0.8;white-space:pre-wrap;">${escHtml(data.bio)}</p>`
 			: `<p style="font-size:0.8em;opacity:0.4;font-style:italic;">no bio set yet</p>`;
 
+		// Generated code starts here on 2026-12-21T23:40:00Z:
+		const backupKeysRemaining = escHtml(data.backupKeysRemaining);
+		const activeSessions = escHtml(data.activeSessions || 1);
 		pane.innerHTML = `
 			<div class="dash-stat-row">
-				<div class="dash-stat"><div class="dash-stat-num">${data.backupKeysRemaining}</div><div class="dash-stat-label">backup keys left</div></div>
-				<div class="dash-stat"><div class="dash-stat-num">${data.activeSessions || 1}</div><div class="dash-stat-label">active sessions</div></div>
+				<div class="dash-stat"><div class="dash-stat-num">${backupKeysRemaining}</div><div class="dash-stat-label">backup keys left</div></div>
+				<div class="dash-stat"><div class="dash-stat-num">${activeSessions}</div><div class="dash-stat-label">active sessions</div></div>
 			</div>
 			${bioHtml}
 			<div class="dash-quick-actions">
@@ -472,6 +504,7 @@ console.log(performance.now());
 			</div>
 			<button id="logoutBtn" class="small" style="width:100%;margin-top:14px;color:#f66;">log out</button>
 		`;
+		// Generated code ends here on 2026-12-21T23:40:00Z:
 		el('qaViewProfile').addEventListener('click', () => {
 			window.location.href = `/assets/frontend/profile.html?user=${encodeURIComponent(data.username)}`;
 		});
@@ -622,16 +655,22 @@ console.log(performance.now());
 		const data = dashState.data;
 		const s = dashState;
 
+		// Generated code starts here on 2026-12-21T13:30:00Z:
+		const avatarSrc = accountAssetUrl(data.avatarUrl);
+		const bannerSrc = accountAssetUrl(s.removeBanner ? null : data.bannerImageUrl);
+		// Generated code ends here on 2026-12-21T13:30:00Z:
 		const avatarPreview = s.removeAvatar
 			? `<div class="dash-avatar dash-avatar-placeholder" id="editAvatarPreview">${escHtml(data.username.charAt(0).toUpperCase())}</div>`
-			: data.avatarUrl && !s.avatarFile
-				? `<img src="https://accounts.authsrng.xyz${escHtml(data.avatarUrl)}" class="dash-avatar" id="editAvatarPreview">`
+			: avatarSrc && !s.avatarFile
+				? `<img src="${escHtml(avatarSrc)}" class="dash-avatar" id="editAvatarPreview">`
 				: `<div class="dash-avatar dash-avatar-placeholder" id="editAvatarPreview">${escHtml(data.username.charAt(0).toUpperCase())}</div>`;
 
 		const bannerShown = s.removeBanner ? null : data.bannerImageUrl;
-		const bannerPreviewStyle = bannerShown
-			? `background-image:url('https://accounts.authsrng.xyz${escHtml(bannerShown)}');background-size:cover;background-position:center;`
+		// Generated code starts here on 2026-12-21T13:30:00Z:
+		const bannerPreviewStyle = bannerSrc
+			? `background-image:url('${escHtml(bannerSrc)}');background-size:cover;background-position:center;`
 			: `background:var(--overlay-bg);`;
+		// Generated code ends here on 2026-12-21T13:30:00Z:
 
 		pane.innerHTML = `
 			<label class="dash-field-label">banner image</label>
@@ -878,11 +917,12 @@ console.log(performance.now());
 		const widgetLabels = { bio: 'bio', stats: 'stats', achievements: 'achievements' };
 
 		let rows = '';
+		// Generated code starts here on 2026-12-21T23:40:00Z:
 		s.widgetOrder.forEach((w, i) => {
 			const isOn = s.widgetEnabled.has(w);
 			rows += `<div class="dash-widget-row">
 				<label style="display:flex;align-items:center;gap:8px;${isOn ? '' : 'opacity:0.4;'}">
-					<input type="checkbox" class="widget-toggle" data-widget="${w}" ${isOn ? 'checked' : ''}>
+					<input type="checkbox" class="widget-toggle" data-widget="${escHtml(w)}" ${isOn ? 'checked' : ''}>
 					${escHtml(widgetLabels[w] || w)}
 				</label>
 				<div style="display:flex;gap:4px;">
@@ -891,6 +931,7 @@ console.log(performance.now());
 				</div>
 			</div>`;
 		});
+		// Generated code ends here on 2026-12-21T23:40:00Z:
 
 		pane.innerHTML = `
 			<p style="font-size:0.8em;opacity:0.6;margin-bottom:12px;">toggle sections on/off and reorder them with the arrows.</p>
@@ -1170,18 +1211,21 @@ console.log(performance.now());
 	function renderTabSecurity() {
 		const pane = el('dashPane');
 		const data = dashState.data;
+		// Generated code starts here on 2026-12-21T23:40:00Z:
+		const activeSessions = escHtml(data.activeSessions || 1);
+		const backupKeysRemaining = escHtml(data.backupKeysRemaining);
 		pane.innerHTML = `
 			<div class="dash-security-item">
 				<div>
 					<div class="dash-security-title">sessions</div>
-					<div class="dash-security-desc">${data.activeSessions || 1} device${(data.activeSessions || 1) === 1 ? '' : 's'} currently logged in</div>
+					<div class="dash-security-desc">${activeSessions} device${(data.activeSessions || 1) === 1 ? '' : 's'} currently logged in</div>
 				</div>
 				<button id="manageSessionsBtn" class="small">manage</button>
 			</div>
 			<div class="dash-security-item">
 				<div>
 					<div class="dash-security-title">backup keys</div>
-					<div class="dash-security-desc">${data.backupKeysRemaining} of 3 remaining</div>
+					<div class="dash-security-desc">${backupKeysRemaining} of 3 remaining</div>
 				</div>
 				<button id="refreshKeysBtn" class="small">refresh</button>
 			</div>
@@ -1201,6 +1245,7 @@ console.log(performance.now());
 			</div>
 			<div id="dashSecurityInline"></div>
 		`;
+		// Generated code ends here on 2026-12-21T23:40:00Z:
 		el('manageSessionsBtn').addEventListener('click', openSessionsInline);
 		el('refreshKeysBtn').addEventListener('click', refreshBackupKeys);
 		el('changePwBtn').addEventListener('click', renderChangePasswordInline);

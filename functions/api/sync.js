@@ -19,7 +19,11 @@ export async function onRequest(context) {
 	if (request.method === 'OPTIONS') {
 		return new Response(null, {
 			status: 204,
-			headers: { ...headers, 'Access-Control-Allow-Methods': 'POST, OPTIONS' },
+			headers: {
+				...headers,
+				'Access-Control-Allow-Methods': 'POST, OPTIONS',
+				'Access-Control-Allow-Headers': 'Content-Type',
+			},
 		});
 	}
 
@@ -30,42 +34,75 @@ export async function onRequest(context) {
 	let body;
 	try {
 		body = await request.json();
-	} catch (err) {
-		console.warn('[sync] rejected sync payload: invalid JSON body', {
-			error: err ? err.message || err : 'unknown error',
-		});
+	} catch {
+		console.warn('[sync] rejected sync payload: invalid JSON body');
 		return new Response(JSON.stringify({ error: 'invalid json' }), { status: 400, headers });
 	}
+
+	// Generated code starts here on 2026-12-21T23:40:00Z:
+	if (!body || typeof body !== 'object' || Array.isArray(body)) {
+		return new Response(JSON.stringify({ error: 'invalid payload' }), { status: 400, headers });
+	}
+
+	// Hard cap on playtime so the derived bounds cannot be inflated without limit.
+	const MAX_PLAYTIME_SECONDS = 10 * 365 * 24 * 60 * 60;
+
+	// Parses a progress value as a finite, non-negative number. Rejects arrays, objects,
+	// booleans, empty strings, and strings with trailing junk (for example "123abc").
+	function parseProgressNumber(value) {
+		if (typeof value === 'number') return Number.isFinite(value) ? value : NaN;
+		if (typeof value === 'string') {
+			const s = value.trim();
+			if (!/^\d+(?:\.\d+)?$/.test(s)) return NaN;
+			const n = Number(s);
+			return Number.isFinite(n) ? n : NaN;
+		}
+		return NaN;
+	}
+	// Generated code ends here on 2026-12-21T23:40:00Z:
 
 	const {
 		totalRolls,
 		totalPlaytime,
-		userId,
 		shopPoints,
 		points,
 		mutationTrust,
 		trust,
 		anomalies,
 		anomaliesUsed,
-	} = body || {};
-	const rolls = parseInt(totalRolls, 10);
-	const playtime = parseInt(totalPlaytime || '0', 10);
+	} = body;
+	// Generated code starts here on 2026-12-21T23:40:00Z:
+	const rollsValue = parseProgressNumber(totalRolls);
+	const playtimeValue = parseProgressNumber(
+		totalPlaytime === undefined || totalPlaytime === null ? 0 : totalPlaytime
+	);
+	const metricsValid =
+		Number.isFinite(rollsValue) &&
+		rollsValue >= 0 &&
+		Number.isFinite(playtimeValue) &&
+		playtimeValue >= 0 &&
+		playtimeValue <= MAX_PLAYTIME_SECONDS;
+	// Generated code ends here on 2026-12-21T23:40:00Z:
 
-	if (isNaN(rolls) || rolls < 0 || isNaN(playtime) || playtime < 0) {
-		console.warn('[sync] rejected sync payload: negative or non-numeric progress metrics', {
-			userId,
-		});
+	if (!metricsValid) {
+		console.warn(
+			'[sync] rejected sync payload: negative, non-numeric, or excessive progress metrics'
+		);
 		return new Response(JSON.stringify({ error: 'implausible progress' }), {
 			status: 400,
 			headers,
 		});
 	}
 
+	// Generated code starts here on 2026-12-21T23:40:00Z:
+	const rolls = Math.floor(rollsValue);
+	const playtime = Math.floor(playtimeValue);
+	// Generated code ends here on 2026-12-21T23:40:00Z:
+
 	// Max manual speed = 4 rolls/s (250ms cooldown cap); Max expedition burst = 4000 (MAX_SIM_ROLLS)
 	const maxPossibleRolls = playtime * 4 + 4000;
 	if (rolls > maxPossibleRolls) {
 		console.warn('[sync] rejected sync payload: totalRolls exceeds max physically possible gain', {
-			userId,
 			rolls,
 			playtime,
 		});
@@ -77,14 +114,15 @@ export async function onRequest(context) {
 
 	const pointsVal = shopPoints !== undefined ? shopPoints : points;
 	if (pointsVal !== undefined) {
-		const pts = parseInt(pointsVal, 10);
+		// Generated code starts here on 2026-12-21T23:40:00Z:
+		const pts = parseProgressNumber(pointsVal);
+		// Generated code ends here on 2026-12-21T23:40:00Z:
 		// Max rarity sell = 2e15 (SUMMER x2 dupe); Max printer rate = 1e9 pts/s; Starter buffer = 1e15
 		const maxPossiblePoints = rolls * 2e15 + playtime * 1000000000 + 1e15;
-		if (isNaN(pts) || pts < 0 || pts > maxPossiblePoints) {
+		if (!Number.isFinite(pts) || pts < 0 || pts > maxPossiblePoints) {
 			console.warn(
 				'[sync] rejected sync payload: shopPoints exceeds max physically possible gain',
 				{
-					userId,
 					pts,
 					rolls,
 					playtime,
@@ -100,14 +138,15 @@ export async function onRequest(context) {
 	// Generated code starts here on 2026-10-29T00:00:00Z:
 	const trustVal = mutationTrust !== undefined ? mutationTrust : trust;
 	if (trustVal !== undefined) {
-		const trst = parseInt(trustVal, 10);
+		// Generated code starts here on 2026-12-21T23:40:00Z:
+		const trst = parseProgressNumber(trustVal);
+		// Generated code ends here on 2026-12-21T23:40:00Z:
 		// Max trust gain rate = 16 trust / 15s cooldown (~1.07 trust/s); Starter buffer = 1000
 		const maxPossibleTrust = playtime * 2 + 1000;
-		if (isNaN(trst) || trst < 0 || trst > maxPossibleTrust) {
+		if (!Number.isFinite(trst) || trst < 0 || trst > maxPossibleTrust) {
 			console.warn(
 				'[sync] rejected sync payload: mutationTrust exceeds max physically possible gain',
 				{
-					userId,
 					trst,
 					rolls,
 					playtime,
@@ -124,14 +163,15 @@ export async function onRequest(context) {
 	// Generated code starts here on 2026-03-31T00:00:00Z:
 	const checkAnomalyVal = (val, fieldName) => {
 		if (val !== undefined) {
-			const num = Number(val);
+			// Generated code starts here on 2026-12-21T23:40:00Z:
+			const num = parseProgressNumber(val);
+			// Generated code ends here on 2026-12-21T23:40:00Z:
 			// Max passive gain = ~100 anomalies/s; Double clover buffer = 50M; Starter buffer = 100M
 			const maxPossibleAnomalies = playtime * 100 + 100000000;
-			if (isNaN(num) || num < 0 || num > maxPossibleAnomalies) {
+			if (!Number.isFinite(num) || num < 0 || num > maxPossibleAnomalies) {
 				console.warn(
 					`[sync] rejected sync payload: ${fieldName} exceeds max physically possible gain`,
 					{
-						userId,
 						val: num,
 						rolls,
 						playtime,

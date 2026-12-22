@@ -212,6 +212,11 @@
 		if (elapsedTicks > 0) {
 			const cappedTicks = Math.min(180, elapsedTicks);
 			window._lastAutoMutateTick = now - (elapsedMs % 20000);
+			// Generated code starts here on 2026-12-21T23:10:00Z:
+			// Batch trust/history writes and DOM renders instead of doing them every tick.
+			const trustDeltas = [];
+			const historyEntries = [];
+			let mutated = false;
 
 			for (let i = 0; i < cappedTicks; i++) {
 				const ms = window.MutationSystem;
@@ -229,13 +234,33 @@
 				const resultIdx = ms.getRarityIndex(result.name);
 				const wasGood = resultIdx < Math.min(idxA, idxB);
 				const trustDelta = ms.getTrustDelta(wasGood, resultIdx, idxA, idxB);
-				ms.addTrust(trustDelta);
-				ms.addToHistory(a.name, b.name, result, wasGood);
-				ms.renderHistory();
-				ms.renderTrustBalance();
+				if (typeof ms.applyTrustDeltas === 'function') trustDeltas.push(trustDelta);
+				else ms.addTrust(trustDelta);
+				if (typeof ms.addHistoryEntries === 'function') {
+					historyEntries.push({
+						a: a.name,
+						b: b.name,
+						result: result.name,
+						good: wasGood,
+						ts: Date.now(),
+					});
+				} else ms.addToHistory(a.name, b.name, result, wasGood);
 				if (typeof addToInventory === 'function') addToInventory(result);
-				if (typeof saveAllData === 'function') saveAllData();
+				mutated = true;
 			}
+			const ms = window.MutationSystem;
+			if (ms) {
+				if (trustDeltas.length && typeof ms.applyTrustDeltas === 'function')
+					ms.applyTrustDeltas(trustDeltas);
+				if (historyEntries.length && typeof ms.addHistoryEntries === 'function')
+					ms.addHistoryEntries(historyEntries);
+				if (mutated) {
+					ms.renderHistory();
+					ms.renderTrustBalance();
+				}
+			}
+			if (mutated && typeof saveAllData === 'function') saveAllData();
+			// Generated code ends here on 2026-12-21T23:10:00Z:
 		}
 	}
 
@@ -282,18 +307,26 @@
 			my = -999,
 			lx = -999,
 			ly = -999;
-		let rafId,
+		let rafId = 0,
 			frameN = 0;
 		const isMobile = window.matchMedia('(pointer: coarse)').matches;
 
+		// Generated code starts here on 2026-12-21T23:10:00Z:
+		// Run the trail animation only while particles exist and restart it on pointer input.
+		function schedule() {
+			if (!rafId) rafId = requestAnimationFrame(tick);
+		}
 		const onMouse = (e) => {
 			mx = e.clientX;
 			my = e.clientY;
+			schedule();
 		};
 		const onTouch = (e) => {
 			mx = e.touches[0].clientX;
 			my = e.touches[0].clientY;
+			schedule();
 		};
+		// Generated code ends here on 2026-12-21T23:10:00Z:
 		// Generated code starts here on 2026-12-19T02:25:00Z:
 		let canvasDirty = false;
 		const onResize = () => {
@@ -302,12 +335,27 @@
 			canvasDirty = false;
 		};
 		// Generated code ends here on 2026-12-19T02:25:00Z:
+		// Generated code starts here on 2026-12-21T23:10:00Z:
+		const onVisibility = () => {
+			if (document.hidden) {
+				if (rafId) {
+					cancelAnimationFrame(rafId);
+					rafId = 0;
+				}
+			} else if (particles.length > 0) {
+				schedule();
+			}
+		};
+		// Generated code ends here on 2026-12-21T23:10:00Z:
 
 		// Generated code starts here on 2026-12-19T02:25:00Z:
 		window.addEventListener('mousemove', onMouse, { passive: true });
 		window.addEventListener('touchmove', onTouch, { passive: true });
 		window.addEventListener('resize', onResize);
 		// Generated code ends here on 2026-12-19T02:25:00Z:
+		// Generated code starts here on 2026-12-21T23:10:00Z:
+		document.addEventListener('visibilitychange', onVisibility);
+		// Generated code ends here on 2026-12-21T23:10:00Z:
 
 		function spawn(x, y) {
 			if (id === 'trail_sparkle') {
@@ -345,14 +393,16 @@
 		}
 
 		function tick() {
-			rafId = requestAnimationFrame(tick);
+			rafId = 0;
 			// Generated code starts here on 2026-12-19T02:25:00Z:
 			// Skip full-screen canvas clears while no trail particles are alive.
 			if (document.hidden) return;
 			// Generated code ends here on 2026-12-19T02:25:00Z:
 			frameN++;
 
-			if (frameN % 2 === 0) {
+			// Generated code starts here on 2026-12-21T23:10:00Z:
+			// Spawn on the first pointer move even though continuous motion throttles to every other frame.
+			if (frameN % 2 === 0 || particles.length === 0) {
 				const dx = mx - lx,
 					dy = my - ly;
 				if (dx * dx + dy * dy > (isMobile ? 2 : 9)) {
@@ -361,6 +411,7 @@
 					ly = my;
 				}
 			}
+			// Generated code ends here on 2026-12-21T23:10:00Z:
 
 			// Generated code starts here on 2026-12-19T02:25:00Z:
 			if (particles.length === 0) {
@@ -418,14 +469,18 @@
 			// Generated code starts here on 2026-12-19T02:25:00Z:
 			canvasDirty = particles.length > 0;
 			// Generated code ends here on 2026-12-19T02:25:00Z:
+			// Generated code starts here on 2026-12-21T23:10:00Z:
+			if (particles.length > 0) schedule();
+			// Generated code ends here on 2026-12-21T23:10:00Z:
 		}
-		tick();
 
 		trailCleanup = () => {
-			cancelAnimationFrame(rafId);
+			if (rafId) cancelAnimationFrame(rafId);
+			rafId = 0;
 			window.removeEventListener('mousemove', onMouse);
 			window.removeEventListener('touchmove', onTouch);
 			window.removeEventListener('resize', onResize);
+			document.removeEventListener('visibilitychange', onVisibility);
 			canvas.remove();
 		};
 	}

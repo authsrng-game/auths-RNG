@@ -335,6 +335,9 @@
 	// Generated code starts here on 2026-10-26T12:00:00Z:
 	// Lazy element reference caching to avoid redundant DOM queries in periodic render loop
 	let _cachedMuteEl = null;
+	// Generated code starts here on 2026-12-21T23:10:00Z:
+	let _cachedMuteAllEl = null;
+	// Generated code ends here on 2026-12-21T23:10:00Z:
 	let _cachedSelectEl = null;
 	let _cachedFillEl = null;
 	let _cachedTimeEl = null;
@@ -347,6 +350,14 @@
 		}
 		return _cachedMuteEl;
 	}
+	// Generated code starts here on 2026-12-21T23:10:00Z:
+	function getMuteAllEl() {
+		if (!_cachedMuteAllEl || !_cachedMuteAllEl.isConnected) {
+			_cachedMuteAllEl = document.getElementById('muteAll');
+		}
+		return _cachedMuteAllEl;
+	}
+	// Generated code ends here on 2026-12-21T23:10:00Z:
 
 	function getMusicSelectEl() {
 		if (!_cachedSelectEl || !_cachedSelectEl.isConnected) {
@@ -396,7 +407,9 @@
 		if (n && n.checked) return true;
 		// Generated code starts here on 2026-12-19T03:30:00Z:
 		// 'mute everything' also pauses music, so show the muted state in the player.
-		const all = document.getElementById('muteAll');
+		// Generated code starts here on 2026-12-21T23:10:00Z:
+		const all = getMuteAllEl();
+		// Generated code ends here on 2026-12-21T23:10:00Z:
 		return !!(all && all.checked);
 		// Generated code ends here on 2026-12-19T03:30:00Z:
 	}

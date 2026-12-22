@@ -259,9 +259,14 @@
 	// -- Background pattern ------------------------------------------------
 	function applyBackgroundPattern(pattern) {
 		const body = document.body;
-		body.style.backgroundImage = '';
-		body.style.backgroundSize = '';
-		if (pattern === 'none') return;
+		// Generated code starts here on 2026-12-21T15:00:00Z:
+		// Avoid redundant background style writes when the pattern did not change.
+		if (pattern === 'none') {
+			if (body.style.backgroundImage !== '') body.style.backgroundImage = '';
+			if (body.style.backgroundSize !== '') body.style.backgroundSize = '';
+			return;
+		}
+		// Generated code ends here on 2026-12-21T15:00:00Z:
 		const isLight = body.getAttribute('data-theme') === 'white';
 		const c = isLight ? '0,0,0' : '220,220,220';
 		const p = {
@@ -279,15 +284,23 @@
 				'',
 			],
 		};
-		if (p[pattern]) {
-			body.style.backgroundImage = p[pattern][0];
-			if (p[pattern][1]) body.style.backgroundSize = p[pattern][1];
-		}
+		// Generated code starts here on 2026-12-21T15:00:00Z:
+		const nextImage = p[pattern] ? p[pattern][0] : '';
+		const nextSize = p[pattern] && p[pattern][1] ? p[pattern][1] : '';
+		if (body.style.backgroundImage !== nextImage) body.style.backgroundImage = nextImage;
+		if (body.style.backgroundSize !== nextSize) body.style.backgroundSize = nextSize;
+		// Generated code ends here on 2026-12-21T15:00:00Z:
 	}
 
 	// -- Seasonal particles ------------------------------------------------
-	// Generated code starts here on 2026-10-25T12:00:00Z:
-	function startSeasonalParticles(season, density) {
+	// Generated code starts here on 2026-12-21T12:00:00Z:
+	let seasonParticleState = null;
+	let seasonResizeListenerAdded = false;
+	// Generated code starts here on 2026-12-21T15:00:00Z:
+	let seasonNoneCleared = false;
+	// Generated code ends here on 2026-12-21T15:00:00Z:
+
+	function stopSeasonalParticles() {
 		if (particleInterval) {
 			clearInterval(particleInterval);
 			particleInterval = null;
@@ -296,13 +309,100 @@
 			cancelAnimationFrame(particleRaf);
 			particleRaf = null;
 		}
+	}
+
+	function addSeasonalParticle() {
+		const state = seasonParticleState;
+		if (!state || !state.active || document.hidden) return;
+		if (particles.length >= state.maxP) return;
+		particles.push({
+			x: Math.random() * state.w,
+			y: -20,
+			speed: 1 + Math.random() * 2,
+			drift: (Math.random() - 0.5) * 1.2,
+			size: 16,
+			img: state.iconImage,
+			alpha: 0.4 + Math.random() * 0.3,
+		});
+	}
+
+	function startSeasonalInterval() {
+		if (particleInterval) clearInterval(particleInterval);
+		particleInterval = setInterval(addSeasonalParticle, 120);
+	}
+
+	function seasonalParticleLoop() {
+		const state = seasonParticleState;
+		if (!state || !state.active || document.hidden) {
+			particleRaf = null;
+			return;
+		}
+		state.ctx.clearRect(0, 0, state.w, state.h);
+		particles.forEach((p) => {
+			p.y += p.speed;
+			p.x += p.drift;
+			state.ctx.globalAlpha = p.alpha;
+			if (p.img && p.img.complete) state.ctx.drawImage(p.img, p.x, p.y, p.size, p.size);
+		});
+		particles = particles.filter((p) => p.y < state.h + 30);
+		particleRaf = requestAnimationFrame(seasonalParticleLoop);
+	}
+
+	function bindSeasonalParticleListeners() {
+		if (!visibilitySeasonListenerAdded) {
+			document.addEventListener('visibilitychange', () => {
+				const state = seasonParticleState;
+				if (document.hidden) {
+					stopSeasonalParticles();
+				} else if (state && state.active) {
+					startSeasonalInterval();
+					if (!particleRaf) particleRaf = requestAnimationFrame(seasonalParticleLoop);
+				}
+			});
+			visibilitySeasonListenerAdded = true;
+		}
+		if (!seasonResizeListenerAdded) {
+			window.addEventListener('resize', () => {
+				const state = seasonParticleState;
+				if (!state || !state.active) return;
+				state.w = state.canvas.width = window.innerWidth;
+				state.h = state.canvas.height = window.innerHeight;
+			});
+			seasonResizeListenerAdded = true;
+		}
+	}
+
+	function startSeasonalParticles(season, density) {
+		// Generated code starts here on 2026-12-21T15:00:00Z:
+		// Skip the teardown/rebuild when the same season, density, and icon color are already active.
+		const activeSeason = ['winter', 'spring', 'summer', 'fall'].includes(season);
+		const nextMaxP = { low: 50, medium: 200, high: 400 }[density] || 200;
+		const existingState = seasonParticleState;
+		if (activeSeason && existingState && existingState.active) {
+			const currentIconColor = getComputedStyle(document.body).color || '#dcdcdc';
+			if (existingState.season === season && existingState.iconColor === currentIconColor) {
+				existingState.maxP = nextMaxP;
+				if (particles.length > nextMaxP) particles.length = nextMaxP;
+				return;
+			}
+		} else if (!activeSeason && !existingState && seasonNoneCleared) {
+			return;
+		}
+		// Generated code ends here on 2026-12-21T15:00:00Z:
+		stopSeasonalParticles();
 		particles = [];
+		seasonParticleState = null;
 		const canvas = el('seasonCanvas');
 		if (!canvas) return;
 		const ctx = canvas.getContext('2d');
 		ctx.clearRect(0, 0, canvas.width, canvas.height);
-		if (!['winter', 'spring', 'summer', 'fall'].includes(season)) return;
-		// Generated code starts here on 2026-12-09T12:00:00Z:
+		// Generated code starts here on 2026-12-21T15:00:00Z:
+		if (!activeSeason) {
+			seasonNoneCleared = true;
+			return;
+		}
+		seasonNoneCleared = false;
+		// Generated code ends here on 2026-12-21T15:00:00Z:
 		const iconKeys = {
 			winter: 'seasonWinter',
 			spring: 'seasonSpring',
@@ -318,71 +418,26 @@
 			if (window.iconDataUri) img.src = window.iconDataUri(resolved, iconColor);
 			iconImages[name] = img;
 		});
-		const iconImage = iconImages[season];
-		// Generated code ends here on 2026-12-09T12:00:00Z:
-		const w = (canvas.width = window.innerWidth);
-		const h = (canvas.height = window.innerHeight);
-		const maxP = { low: 50, medium: 200, high: 400 }[density] || 200;
-
-		function addParticle() {
-			if (particles.length >= maxP) return;
-			particles.push({
-				x: Math.random() * w,
-				y: -20,
-				speed: 1 + Math.random() * 2,
-				drift: (Math.random() - 0.5) * 1.2,
-				size: 16,
-				img: iconImage,
-				alpha: 0.4 + Math.random() * 0.3,
-			});
+		seasonParticleState = {
+			canvas,
+			ctx,
+			w: (canvas.width = window.innerWidth),
+			h: (canvas.height = window.innerHeight),
+			maxP: nextMaxP,
+			iconImage: iconImages[season],
+			active: true,
+			// Generated code starts here on 2026-12-21T15:00:00Z:
+			season,
+			iconColor,
+			// Generated code ends here on 2026-12-21T15:00:00Z:
+		};
+		bindSeasonalParticleListeners();
+		if (!document.hidden) {
+			startSeasonalInterval();
+			particleRaf = requestAnimationFrame(seasonalParticleLoop);
 		}
-		function startInterval() {
-			if (particleInterval) clearInterval(particleInterval);
-			particleInterval = setInterval(addParticle, 120);
-		}
-		startInterval();
-
-		if (!visibilitySeasonListenerAdded) {
-			document.addEventListener('visibilitychange', () => {
-				const sel = el('seasonSelect');
-				const currentSeason = sel?.value || savedSettings?.season || 'none';
-				if (document.hidden) {
-					if (particleInterval) {
-						clearInterval(particleInterval);
-						particleInterval = null;
-					}
-					if (particleRaf) {
-						cancelAnimationFrame(particleRaf);
-						particleRaf = null;
-					}
-				} else if (currentSeason !== 'none') {
-					startInterval();
-					if (!particleRaf) {
-						particleRaf = requestAnimationFrame(loop);
-					}
-				}
-			});
-			visibilitySeasonListenerAdded = true;
-		}
-
-		function loop() {
-			if (document.hidden) {
-				particleRaf = null;
-				return;
-			}
-			ctx.clearRect(0, 0, w, h);
-			particles.forEach((p) => {
-				p.y += p.speed;
-				p.x += p.drift;
-				ctx.globalAlpha = p.alpha;
-				if (p.img && p.img.complete) ctx.drawImage(p.img, p.x, p.y, p.size, p.size);
-			});
-			particles = particles.filter((p) => p.y < h + 30);
-			particleRaf = requestAnimationFrame(loop);
-		}
-		particleRaf = requestAnimationFrame(loop);
 	}
-	// Generated code ends here on 2026-10-25T12:00:00Z:
+	// Generated code ends here on 2026-12-21T12:00:00Z:
 
 	// -- Dev overlay -------------------------------------------------------
 	// Generated code starts here on 2026-11-01T12:00:00Z:
@@ -746,14 +801,32 @@
 			drawPerf();
 		}
 
+		// Generated code starts here on 2026-12-21T23:10:00Z:
+		let _perfCanvas = null;
+		let _perfCtx = null;
+		let _perfStatsEl = null;
+		// Generated code ends here on 2026-12-21T23:10:00Z:
+
 		function drawPerf() {
 			if (!perfTabActive) return;
-			const canvas = document.getElementById('dc-perf-canvas');
-			const statsEl = document.getElementById('dc-perf-stats');
+			// Generated code starts here on 2026-12-21T23:10:00Z:
+			let canvas = _perfCanvas;
+			if (!canvas || !canvas.isConnected) {
+				canvas = _perfCanvas = document.getElementById('dc-perf-canvas');
+				_perfCtx = canvas ? canvas.getContext('2d') : null;
+			}
+			let statsEl = _perfStatsEl;
+			if (!statsEl || !statsEl.isConnected) {
+				statsEl = _perfStatsEl = document.getElementById('dc-perf-stats');
+			}
+			// Generated code ends here on 2026-12-21T23:10:00Z:
 			if (!canvas) return;
 
-			canvas.width = canvas.offsetWidth;
-			const ctx = canvas.getContext('2d');
+			// Generated code starts here on 2026-12-21T23:10:00Z:
+			const targetW = canvas.offsetWidth;
+			if (canvas.width !== targetW) canvas.width = targetW;
+			const ctx = _perfCtx;
+			// Generated code ends here on 2026-12-21T23:10:00Z:
 			const w = canvas.width,
 				h = canvas.height;
 			ctx.fillStyle = '#0a0a0a';
@@ -1532,12 +1605,42 @@
 		applyMusic(savedSettings).catch(() => {});
 	};
 
+	// Generated code starts here on 2026-12-21T15:00:00Z:
+	let _lastGlowKey = null;
+	// Generated code ends here on 2026-12-21T15:00:00Z:
 	function applyGlowBlobs(settings) {
 		let container = el('glowBlobsContainer');
 		if (!settings.glowEnabled) {
 			if (container) container.remove();
+			// Generated code starts here on 2026-12-21T15:00:00Z:
+			_lastGlowKey = null;
+			// Generated code ends here on 2026-12-21T15:00:00Z:
 			return;
 		}
+		// Generated code starts here on 2026-12-21T15:00:00Z:
+		// Skip blob DOM work when the glow settings did not change.
+		const count = settings.glowCount ?? 3;
+		const glowSize = settings.glowSize ?? 300;
+		const glowColor = settings.glowColor || '#dcdcdc';
+		const glowOpacity = (settings.glowOpacity ?? 20) / 100;
+		const glowDuration = (settings.glowSpeed ?? 20) + 's';
+		const glowKey = [
+			count,
+			glowSize,
+			glowColor,
+			settings.glowOpacity ?? 20,
+			settings.glowSpeed ?? 20,
+		].join('|');
+		if (
+			container &&
+			container.isConnected &&
+			container.children.length === count &&
+			_lastGlowKey === glowKey
+		) {
+			return;
+		}
+		_lastGlowKey = glowKey;
+		// Generated code ends here on 2026-12-21T15:00:00Z:
 		if (!container) {
 			container = document.createElement('div');
 			container.id = 'glowBlobsContainer';
@@ -1545,7 +1648,6 @@
 				'position:fixed;inset:0;overflow:hidden;pointer-events:none;z-index:0;';
 			document.body.appendChild(container);
 		}
-		const count = settings.glowCount ?? 3;
 		const existing = container.children.length;
 		while (container.children.length > count) container.lastChild.remove();
 		for (let i = existing; i < count; i++) {
@@ -1556,14 +1658,16 @@
 			blob.style.animationDelay = (Math.random() * -20).toFixed(2) + 's';
 			container.appendChild(blob);
 		}
-		container.querySelectorAll('.glow-blob').forEach((blob) => {
-			const size = settings.glowSize ?? 300;
-			blob.style.width = size + 'px';
-			blob.style.height = size + 'px';
-			blob.style.background = settings.glowColor || '#dcdcdc';
-			blob.style.opacity = (settings.glowOpacity ?? 20) / 100;
-			blob.style.animationDuration = (settings.glowSpeed ?? 20) + 's';
-		});
+		// Generated code starts here on 2026-12-21T15:00:00Z:
+		for (let i = 0; i < container.children.length; i++) {
+			const blob = container.children[i];
+			blob.style.width = glowSize + 'px';
+			blob.style.height = glowSize + 'px';
+			blob.style.background = glowColor;
+			blob.style.opacity = glowOpacity;
+			blob.style.animationDuration = glowDuration;
+		}
+		// Generated code ends here on 2026-12-21T15:00:00Z:
 	}
 
 	// -- applyVisuals ------------------------------------------------------
@@ -2131,7 +2235,12 @@
 		if (envelope.t !== expectedTag) return { error: 'wrong type! expected ' + expectedTag };
 		if (simpleHash(envelope.p) !== envelope.h) return { error: 'tampered or corrupted! blocked' };
 		try {
-			return { bundle: JSON.parse(envelope.p) };
+			// Generated code starts here on 2026-12-22T01:45:00Z:
+			const bundle = JSON.parse(envelope.p);
+			if (!bundle || typeof bundle !== 'object' || Array.isArray(bundle))
+				return { error: 'invalid format' };
+			return { bundle };
+			// Generated code ends here on 2026-12-22T01:45:00Z:
 		} catch (_) {
 			return { error: 'payload not valid json' };
 		}
@@ -2263,7 +2372,18 @@
 						window.showAlert('that export has no save data');
 						return;
 					}
-					await window.Sync.importBundle(clean);
+					// Generated code starts here on 2026-12-22T01:45:00Z:
+					if (!window.Sync || typeof window.Sync.importBundle !== 'function') {
+						window.showAlert('cloud sync is unavailable right now');
+						return;
+					}
+					try {
+						await window.Sync.importBundle(clean);
+					} catch (e) {
+						window.showAlert('save import failed: ' + (e.message || 'unknown error'));
+						return;
+					}
+					// Generated code ends here on 2026-12-22T01:45:00Z:
 					window.showAlert('save imported! reloading...');
 					setTimeout(() => location.reload(), 500);
 				},
@@ -2297,17 +2417,38 @@
 						window.showAlert(result.error);
 						return;
 					}
-					if (result.bundle.userSettings)
-						localStorage.setItem('userSettings', result.bundle.userSettings);
+					// Generated code starts here on 2026-12-22T01:45:00Z:
+					const rawSettings = result.bundle.userSettings;
+					if (typeof rawSettings !== 'string') {
+						window.showAlert('that export has no settings data');
+						return;
+					}
+					let s;
+					try {
+						s = JSON.parse(rawSettings);
+					} catch (_) {
+						window.showAlert('settings data is not valid json');
+						return;
+					}
+					if (!s || typeof s !== 'object' || Array.isArray(s)) {
+						window.showAlert('settings data is not valid');
+						return;
+					}
+					try {
+						localStorage.setItem('userSettings', rawSettings);
+					} catch (e) {
+						window.showAlert('could not save settings: ' + (e.message || 'storage full'));
+						return;
+					}
 					if (typeof window.invalidateUserSettingsCache === 'function')
 						window.invalidateUserSettingsCache();
 					try {
-						const s = JSON.parse(result.bundle.userSettings);
 						applyVisuals(s);
 						applyMusic(s);
 						syncUIToSettings(s);
 						savedSettings = s;
 					} catch (_) {}
+					// Generated code ends here on 2026-12-22T01:45:00Z:
 					window.showAlert('settings imported! reloading...');
 					setTimeout(() => location.reload(), 500);
 				},

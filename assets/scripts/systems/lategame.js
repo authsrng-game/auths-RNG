@@ -36,31 +36,44 @@
 		},
 	];
 
-	let _raw = null;
+	// Generated code starts here on 2026-12-21T23:10:00Z:
 	let _data = null;
+	let _shopRowCache = null;
+	const UPGRADE_BY_ID = Object.fromEntries(UPGRADES.map((u) => [u.id, u]));
+	// Generated code ends here on 2026-12-21T23:10:00Z:
 
 	function load() {
+		// Generated code starts here on 2026-12-21T23:10:00Z:
+		// Keep state in memory; storage events and reloadLategameCache invalidate it.
+		if (_data) return _data;
 		let raw = null;
 		try {
 			raw = localStorage.getItem(KEY);
 		} catch (_) {}
-		if (_data && raw === _raw) return _data;
-		_raw = raw;
+		// Generated code ends here on 2026-12-21T23:10:00Z:
 		let parsed = {};
 		try {
 			parsed = JSON.parse(raw || '{}') || {};
 		} catch (_) {}
-		_data = Object.assign(
+		// Generated code starts here on 2026-12-21T12:00:00Z:
+		if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) parsed = {};
+		const data = Object.assign(
 			{ unlocked: false, counterweight: 0, luck2: 0, printer2: 0, sell2: 0 },
 			parsed
 		);
+		data.unlocked = !!data.unlocked;
+		['counterweight', 'luck2', 'printer2', 'sell2'].forEach((key) => {
+			const n = Math.floor(Number(data[key]));
+			data[key] = Number.isFinite(n) && n >= 0 ? n : 0;
+		});
+		_data = data;
+		// Generated code ends here on 2026-12-21T12:00:00Z:
 		return _data;
 	}
 
 	function save(d) {
 		_data = d;
-		_raw = JSON.stringify(d);
-		localStorage.setItem(KEY, _raw);
+		localStorage.setItem(KEY, JSON.stringify(d));
 		window.saveAllData?.();
 	}
 
@@ -86,6 +99,10 @@
 	}
 
 	function checkUnlock() {
+		// Generated code starts here on 2026-12-21T15:00:00Z:
+		// Once unlocked (or before the unlock threshold), skip re-reading localStorage.
+		if (_data && (_data.unlocked || (window.getPoints?.() || 0) < UNLOCK_POINTS)) return;
+		// Generated code ends here on 2026-12-21T15:00:00Z:
 		const d = load();
 		if (d.unlocked) return;
 		if ((window.getPoints?.() || 0) < UNLOCK_POINTS) return;
@@ -96,11 +113,16 @@
 		render();
 	}
 
-	function getWeight() {
-		if (!load().unlocked) return 1;
-		const n = load().counterweight;
-		return Math.max(1, rawWeight() / Math.pow(COUNTERWEIGHT_STEP, n));
+	// Generated code starts here on 2026-12-21T23:10:00Z:
+	function weightFromData(d) {
+		if (!d.unlocked) return 1;
+		return Math.max(1, rawWeight() / Math.pow(COUNTERWEIGHT_STEP, d.counterweight));
 	}
+
+	function getWeight() {
+		return weightFromData(load());
+	}
+	// Generated code ends here on 2026-12-21T23:10:00Z:
 
 	function fmt(n) {
 		return typeof window.formatNum === 'function' ? window.formatNum(n) : String(Math.round(n));
@@ -111,12 +133,18 @@
 	}
 
 	function upgradeMult(id) {
-		const u = UPGRADES.find((x) => x.id === id);
-		return u.effect(load()[id]);
+		// Generated code starts here on 2026-12-21T23:10:00Z:
+		const u = UPGRADE_BY_ID[id];
+		return u ? u.effect(load()[id]) : 1;
+		// Generated code ends here on 2026-12-21T23:10:00Z:
 	}
 
 	function applyLuck(m) {
-		return Math.max(1, (m * upgradeMult('luck2')) / getWeight());
+		// Generated code starts here on 2026-12-21T23:10:00Z:
+		const d = load();
+		const u = UPGRADE_BY_ID.luck2;
+		return Math.max(1, (m * u.effect(d.luck2)) / weightFromData(d));
+		// Generated code ends here on 2026-12-21T23:10:00Z:
 	}
 
 	function breakdown() {
@@ -196,6 +224,9 @@
 		const d = load();
 		const pts = window.getPoints?.() || 0;
 		root.innerHTML = '';
+		// Generated code starts here on 2026-12-21T15:00:00Z:
+		_shopRowCache = null;
+		// Generated code ends here on 2026-12-21T15:00:00Z:
 		if (!d.unlocked) return;
 
 		const div1 = document.createElement('div');
@@ -250,6 +281,9 @@
 
 	let lastWeight = null;
 	setInterval(() => {
+		// Generated code starts here on 2026-12-21T23:10:00Z:
+		if (document.hidden) return;
+		// Generated code ends here on 2026-12-21T23:10:00Z:
 		checkUnlock();
 		const w = getWeight();
 		if (lastWeight === null || Math.abs(w - lastWeight) > 1e-9) {
@@ -258,15 +292,46 @@
 		}
 	}, 5000);
 
+	// Generated code starts here on 2026-12-21T15:00:00Z:
+	// Cache shop rows and buttons and only update buttons when affordability flips.
+	function getShopRowCache() {
+		const root = document.getElementById('lategameShop');
+		if (!root || !root.firstChild) return [];
+		if (
+			!_shopRowCache ||
+			_shopRowCache.root !== root ||
+			!_shopRowCache.rows.length ||
+			!_shopRowCache.rows[0].el.isConnected
+		) {
+			_shopRowCache = {
+				root,
+				rows: Array.from(root.querySelectorAll('.shop-item[data-cost]')).map((row) => ({
+					el: row,
+					cost: Number(row.dataset.cost),
+					buttons: Array.from(row.querySelectorAll('button')),
+					affordable: null,
+				})),
+			};
+		}
+		return _shopRowCache.rows;
+	}
+
 	document.addEventListener('pointsChanged', () => {
 		checkUnlock();
 		if (busy || document.hidden) return;
 		const pts = window.getPoints?.() || 0;
-		document.querySelectorAll('#lategameShop .shop-item[data-cost]').forEach((el) => {
-			const ok = pts >= Number(el.dataset.cost);
-			el.querySelectorAll('button').forEach((b) => (b.disabled = !ok));
-		});
+		const rows = getShopRowCache();
+		for (let i = 0; i < rows.length; i++) {
+			const row = rows[i];
+			const ok = pts >= row.cost;
+			if (row.affordable === ok) continue;
+			row.affordable = ok;
+			for (let j = 0; j < row.buttons.length; j++) {
+				row.buttons[j].disabled = !ok;
+			}
+		}
 	});
+	// Generated code ends here on 2026-12-21T15:00:00Z:
 
 	window.Lategame = {
 		applyLuck,
@@ -278,10 +343,18 @@
 	};
 	window.reloadLategameCache = () => {
 		_data = null;
-		_raw = null;
 		recalc();
 		render();
 	};
+	// Generated code starts here on 2026-12-21T23:10:00Z:
+	window.addEventListener('storage', (e) => {
+		if (e.key === KEY || e.key === null) {
+			_data = null;
+			recalc();
+			render();
+		}
+	});
+	// Generated code ends here on 2026-12-21T23:10:00Z:
 
 	function tryInit(n) {
 		if (document.getElementById('potionsContainer')) {

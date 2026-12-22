@@ -87,13 +87,16 @@ const NOTIF_KEY = 'notifications';
 const NOTIF_MAX = 200; // cap stored; badge shows 100+ beyond 99
 
 // load immediately so addNotification() works before initNotifCenter() runs
+// Generated code starts here on 2026-12-21T12:00:00Z:
 let notifications = (() => {
 	try {
-		return JSON.parse(localStorage.getItem(NOTIF_KEY) || '[]');
+		const parsed = JSON.parse(localStorage.getItem(NOTIF_KEY) || '[]');
+		return Array.isArray(parsed) ? parsed.filter((n) => n && typeof n === 'object') : [];
 	} catch (_) {
 		return [];
 	}
 })();
+// Generated code ends here on 2026-12-21T12:00:00Z:
 let notifPanelOpen = false;
 
 // Generated code starts here on 2026-12-19T02:25:00Z:
@@ -104,6 +107,15 @@ let _deferredNotifSavePending = false;
 let _deferredAchievementsUIPending = false;
 let _deferredInventoryRenderPending = false;
 let _deferredItemUpdates = new Set();
+// Generated code starts here on 2026-12-21T15:00:00Z:
+let _deferredNotifBadgePending = false;
+let _deferredNotifListPending = false;
+let _deferredPopupText = null;
+Object.defineProperty(window, '_deferredBatchDepth', {
+	get: () => _deferredBatchDepth,
+	configurable: true,
+});
+// Generated code ends here on 2026-12-21T15:00:00Z:
 // Generated code ends here on 2026-12-19T02:25:00Z:
 
 const ACTIVE_POTIONS_KEY = 'activePotions';
@@ -231,13 +243,30 @@ window.setBuyQty = function (q) {
 function bulkUpgrade(key, costFn, max) {
 	const want = buyQty === 'max' ? Infinity : buyQty;
 	let n = 0;
-	while (n < want && (shopUpgrades[key] || 0) < max) {
-		const cost = costFn(shopUpgrades[key] || 0);
-		if (points < cost) break;
-		points -= cost;
-		shopUpgrades[key] = (shopUpgrades[key] || 0) + 1;
-		n++;
+	// Generated code starts here on 2026-12-21T23:10:00Z:
+	// Use the closed-form quadratic sum for printer levels so max-buy does not loop hundreds of thousands of times.
+	if (key === 'printer') {
+		const start = shopUpgrades[key] || 0;
+		const remaining = Number.isFinite(max) ? Math.max(0, max - start) : Infinity;
+		const effectiveWant = Number.isFinite(want) ? Math.min(want, remaining) : remaining;
+		const res = printerBulkAffordable(start, points, effectiveWant);
+		n = res.n;
+		if (n) {
+			points -= res.total;
+			shopUpgrades[key] = start + n;
+		}
+	} else {
+		// Generated code ends here on 2026-12-21T23:10:00Z:
+		while (n < want && (shopUpgrades[key] || 0) < max) {
+			const cost = costFn(shopUpgrades[key] || 0);
+			if (points < cost) break;
+			points -= cost;
+			shopUpgrades[key] = (shopUpgrades[key] || 0) + 1;
+			n++;
+		}
+		// Generated code starts here on 2026-12-21T23:10:00Z:
 	}
+	// Generated code ends here on 2026-12-21T23:10:00Z:
 	if (!n) return;
 	// Generated code starts here on 2026-12-07T12:00:00Z:
 	recalcShopDerivedStats();
@@ -257,12 +286,73 @@ const UPGRADE_DEFS = {
 	duplicate: { cost: (l) => 800 + l * l * 400, max: 10 },
 };
 
+// Generated code starts here on 2026-12-21T23:10:00Z:
+// Cache full max-buy costs and use an exact closed-form for the unbounded printer upgrade.
+const _fullMaxCostCache = new WeakMap();
+
+function sumSquaresUpTo(n) {
+	return n <= 0 ? 0 : (n * (n + 1) * (2 * n + 1)) / 6;
+}
+
+function printerCostSum(start, count) {
+	if (count <= 0) return 0;
+	const end = start + count - 1;
+	return count * 1000 + 500 * (sumSquaresUpTo(end) - sumSquaresUpTo(start - 1));
+}
+
+function printerBulkAffordable(start, budget, want) {
+	const limit = Number.isFinite(want) ? Math.max(0, Math.floor(want)) : Infinity;
+	if (limit === 0) return { n: 0, total: 0 };
+	if (Number.isFinite(limit)) {
+		const full = printerCostSum(start, limit);
+		if (full <= budget) return { n: limit, total: full };
+	}
+	const MAX_LEVELS = 1e7;
+	let hi = 1;
+	while (hi < limit && hi < MAX_LEVELS && printerCostSum(start, hi) <= budget) hi *= 2;
+	if (hi > limit) hi = limit;
+	if (hi > MAX_LEVELS) hi = MAX_LEVELS;
+	let lo = 0;
+	while (lo < hi) {
+		const mid = Math.ceil((lo + hi) / 2);
+		if (printerCostSum(start, mid) <= budget) lo = mid;
+		else hi = mid - 1;
+	}
+	return { n: lo, total: printerCostSum(start, lo) };
+}
+
+function fullCostToMax(def, lvl) {
+	if (lvl >= def.max) return 0;
+	let map = _fullMaxCostCache.get(def);
+	if (!map) {
+		map = new Map();
+		_fullMaxCostCache.set(def, map);
+	}
+	if (map.has(lvl)) return map.get(lvl);
+	let total = 0;
+	for (let l = lvl; l < def.max; l++) total += def.cost(l);
+	map.set(lvl, total);
+	return total;
+}
+// Generated code ends here on 2026-12-21T23:10:00Z:
+
 // total cost of what a click would actually buy right now
 function bulkPreview(key) {
 	const def = UPGRADE_DEFS[key];
 	const want = buyQty === 'max' ? Infinity : buyQty;
 	let lvl = shopUpgrades[key] || 0;
 	let budget = points;
+	// Generated code starts here on 2026-12-21T23:10:00Z:
+	if (key === 'printer') {
+		const res = printerBulkAffordable(lvl, budget, want);
+		if (res.n === 0) return { n: 0, total: lvl < def.max ? def.cost(lvl) : 0 };
+		return { n: res.n, total: res.total };
+	}
+	if (Number.isFinite(def.max) && (want === Infinity || def.max - lvl <= want)) {
+		const fullCost = fullCostToMax(def, lvl);
+		if (budget >= fullCost) return { n: Math.max(0, def.max - lvl), total: fullCost };
+	}
+	// Generated code ends here on 2026-12-21T23:10:00Z:
 	let total = 0;
 	let n = 0;
 	while (n < want && lvl < def.max) {
@@ -555,12 +645,27 @@ function updateShopUI() {
 document.addEventListener('pointsChanged', updateShopUI);
 // Generated code ends here on 2026-12-07T12:00:00Z:
 
+// Generated code starts here on 2026-12-21T23:10:00Z:
+// Cache potion count elements and skip redundant text writes.
+const _potionCountEls = new Map();
+const _potionCountLast = new Map();
+
 function updatePotionUI() {
 	for (const [key, count] of Object.entries(playerPotions)) {
-		const countEl = document.getElementById(`potion-${key}-count`);
-		if (countEl) countEl.textContent = count;
+		let countEl = _potionCountEls.get(key);
+		if (!countEl || !countEl.isConnected) {
+			countEl = document.getElementById(`potion-${key}-count`);
+			if (countEl) {
+				_potionCountEls.set(key, countEl);
+				_potionCountLast.delete(key);
+			} else continue;
+		}
+		if (_potionCountLast.get(key) === count) continue;
+		_potionCountLast.set(key, count);
+		countEl.textContent = count;
 	}
 }
+// Generated code ends here on 2026-12-21T23:10:00Z:
 
 function countSaved(n) {
 	const chance = ShopX.val('potionSaver');
@@ -702,7 +807,11 @@ function updateActivePotionsDisplay() {
 			const p = activePotions[i];
 			const data = potionData[p.type];
 			const icon = data?.icon || 'trophy';
-			const mult = p.multiplier ?? data?.mult ?? 1;
+			// Generated code starts here on 2026-12-21T23:40:00Z:
+			// Coerce the stored multiplier so it cannot inject markup into innerHTML.
+			const rawMult = Number(p.multiplier ?? data?.mult ?? 1);
+			const mult = Number.isFinite(rawMult) ? rawMult : 1;
+			// Generated code ends here on 2026-12-21T23:40:00Z:
 			const nameStr = `${potionIconMarkup(icon)} ${mult}x luck`;
 			const timerStr = potionTimerText(p);
 
@@ -733,7 +842,11 @@ function updateActivePotionsDisplay() {
 	activePotions.forEach((p) => {
 		const data = potionData[p.type];
 		const icon = data?.icon || 'trophy';
-		const mult = p.multiplier ?? data?.mult ?? 1;
+		// Generated code starts here on 2026-12-21T23:40:00Z:
+		// Coerce the stored multiplier so it cannot inject markup into innerHTML.
+		const rawMult = Number(p.multiplier ?? data?.mult ?? 1);
+		const mult = Number.isFinite(rawMult) ? rawMult : 1;
+		// Generated code ends here on 2026-12-21T23:40:00Z:
 
 		const div = document.createElement('div');
 		div.className = 'active-potion';
@@ -937,10 +1050,17 @@ function updateLuckDisplay() {
 	const starmapMult =
 		typeof window.getStarmapLuckBonus === 'function' ? window.getStarmapLuckBonus() : 1;
 	if (starmapMult > 1) {
-		const constCount =
-			typeof window.getStarmapConstellationsCount === 'function'
-				? window.getStarmapConstellationsCount()
-				: JSON.parse(localStorage.getItem('starmapData') || '{}').constellations?.length || 0;
+		// Generated code starts here on 2026-12-21T13:30:00Z:
+		let constCount = 0;
+		if (typeof window.getStarmapConstellationsCount === 'function') {
+			constCount = window.getStarmapConstellationsCount();
+		} else {
+			try {
+				const parsed = JSON.parse(localStorage.getItem('starmapData') || '{}');
+				constCount = parsed?.constellations?.length || 0;
+			} catch (_) {}
+		}
+		// Generated code ends here on 2026-12-21T13:30:00Z:
 		parts.push(`starmap: +${formatMult(starmapMult - 1)}x (${constCount} constellations)`);
 	}
 
@@ -1006,7 +1126,10 @@ Object.defineProperty(window, 'totalSeconds', {
 function flushPlaytime() {
 	storedSeconds = getCurrentTotalSeconds();
 	sessionStart = Date.now();
-	localStorage.setItem(playtimeKey, storedSeconds);
+	// Generated code starts here on 2026-12-21T23:10:00Z:
+	if (localStorage.getItem(playtimeKey) !== String(storedSeconds))
+		localStorage.setItem(playtimeKey, storedSeconds);
+	// Generated code ends here on 2026-12-21T23:10:00Z:
 }
 
 // Generated code starts here on 2026-11-08T00:00:00Z:
@@ -1496,15 +1619,33 @@ function _drainAchToasts() {
 function onAchievementUnlocked(ach) {
 	const reward = ACHIEVEMENT_REWARDS[ach.id];
 	grantAchievementReward(reward);
+	if (window.Lore && window.Lore.quiet()) return;
 	const rt = describeReward(reward);
 	addNotification(`achievement: ${ach.name}${rt ? ' (' + rt + ')' : ''}`);
 	if (!document.hidden) showAchievementToast(ach, reward);
 }
 
 // Generated code starts here on 2026-10-14T00:00:00Z:
+// Generated code starts here on 2026-12-21T15:00:00Z:
+let _lastAchievementsRenderKey = null;
+// Generated code ends here on 2026-12-21T15:00:00Z:
 // Batch achievement card DOM element insertions into a DocumentFragment to eliminate per-item layout reflows when rendering achievement lists.
 function updateAchievementsUI() {
 	updateLockedAchievements();
+	// Generated code starts here on 2026-12-21T15:00:00Z:
+	// Skip rebuilding identical achievement cards when the unlocked set did not change.
+	let unlockKey = '';
+	for (let i = 0; i < achievementsList.length; i++) {
+		unlockKey += achievementsUnlocked.has(achievementsList[i].id) ? '1' : '0';
+	}
+	if (
+		_lastAchievementsRenderKey === unlockKey &&
+		achievementsContainer.childElementCount === achievementsList.length
+	) {
+		return;
+	}
+	_lastAchievementsRenderKey = unlockKey;
+	// Generated code ends here on 2026-12-21T15:00:00Z:
 	achievementsContainer.innerHTML = '';
 	const fragment = document.createDocumentFragment();
 	achievementsList.forEach((ach) => {
@@ -1533,6 +1674,16 @@ function updateAchievementsUI() {
 }
 // Generated code ends here on 2026-10-14T00:00:00Z:
 
+// Generated code starts here on 2026-12-21T23:10:00Z:
+// Skip writing keys whose stored value already matches the serialized state.
+function setStorageIfChanged(key, raw) {
+	try {
+		const value = String(raw);
+		if (localStorage.getItem(key) !== value) localStorage.setItem(key, value);
+	} catch (_) {}
+}
+// Generated code ends here on 2026-12-21T23:10:00Z:
+
 function saveAllData() {
 	// Generated code starts here on 2026-12-19T02:25:00Z:
 	if (_deferredBatchDepth > 0) {
@@ -1547,17 +1698,19 @@ function saveAllData() {
 		denom: Plush.denomOfString(rarityObj),
 		count,
 	}));
-	localStorage.setItem(STORAGE_KEY, JSON.stringify(arr.concat(window._orphanInventory || [])));
-	localStorage.setItem(TOTAL_ROLLS_KEY, totalRolls);
-	localStorage.setItem(ACHIEVEMENTS_KEY, JSON.stringify(Array.from(achievementsUnlocked)));
-	localStorage.setItem(ANOMALIES_KEY, String(anomalies));
-	localStorage.setItem(ANOMALIES_USED_KEY, String(anomaliesUsed));
-	localStorage.setItem(POINTS_KEY, points);
-	localStorage.setItem(SHOP_UPGRADES_KEY, JSON.stringify(shopUpgrades));
-	localStorage.setItem(RARITY_TIMESTAMPS_KEY, JSON.stringify([...rarityTimestamps.entries()]));
-	localStorage.setItem(SOLD_OUT_KEY, JSON.stringify(Array.from(soldOutRarities.entries())));
-	localStorage.setItem(POTIONS_KEY, JSON.stringify(playerPotions));
-	localStorage.setItem(
+	// Generated code starts here on 2026-12-21T23:10:00Z:
+	const write = setStorageIfChanged;
+	write(STORAGE_KEY, JSON.stringify(arr.concat(window._orphanInventory || [])));
+	write(TOTAL_ROLLS_KEY, totalRolls);
+	write(ACHIEVEMENTS_KEY, JSON.stringify(Array.from(achievementsUnlocked)));
+	write(ANOMALIES_KEY, anomalies);
+	write(ANOMALIES_USED_KEY, anomaliesUsed);
+	write(POINTS_KEY, points);
+	write(SHOP_UPGRADES_KEY, JSON.stringify(shopUpgrades));
+	write(RARITY_TIMESTAMPS_KEY, JSON.stringify([...rarityTimestamps.entries()]));
+	write(SOLD_OUT_KEY, JSON.stringify(Array.from(soldOutRarities.entries())));
+	write(POTIONS_KEY, JSON.stringify(playerPotions));
+	write(
 		ACTIVE_POTIONS_KEY,
 		JSON.stringify({
 			active: activePotions,
@@ -1570,10 +1723,11 @@ function saveAllData() {
 	);
 	// Generated code starts here on 2026-12-09T00:00:00Z:
 	// Persist the last credited printer tick so closing the tab does not discard offline printing.
-	localStorage.setItem(PRINTER_LAST_TICK_KEY, String(window._lastPrinterTick || Date.now()));
+	write(PRINTER_LAST_TICK_KEY, window._lastPrinterTick || Date.now());
 	// Generated code ends here on 2026-12-09T00:00:00Z:
+	// Generated code ends here on 2026-12-21T23:10:00Z:
 	if (window.Cards && typeof window.Cards.save === 'function') window.Cards.save();
-	Plush.save();
+	Plush.save(true);
 }
 
 function loadAllData() {
@@ -1581,38 +1735,49 @@ function loadAllData() {
 
 	const sr = localStorage.getItem(TOTAL_ROLLS_KEY);
 	if (sr !== null) {
-		totalRolls = parseInt(sr, 10);
+		// Generated code starts here on 2026-12-21T12:00:00Z:
+		const parsedRolls = parseInt(sr, 10);
+		totalRolls = Number.isFinite(parsedRolls) ? Math.max(0, parsedRolls) : 0;
+		// Generated code ends here on 2026-12-21T12:00:00Z:
 		updateTotalRolls();
 	}
 
 	const sv = localStorage.getItem(STORAGE_KEY);
 	if (sv) {
 		try {
-			JSON.parse(sv).forEach((item) => {
-				const o = rarities.find((r) => r.name === item.name);
-				if (o) {
-					// Generated code starts here on 2026-12-09T00:00:00Z:
-					// Merge repeated entries instead of overwriting them. Saving an inventory plus orphaned
-					// entries can produce duplicate names, and overwriting silently lost copies.
-					const existing = inventoryData.get(o.name);
-					if (existing) {
-						existing.count = (Number(existing.count) || 0) + (Number(item.count) || 0);
-						updateItem(existing);
+			// Generated code starts here on 2026-12-21T12:00:00Z:
+			const parsedInventory = JSON.parse(sv);
+			if (Array.isArray(parsedInventory)) {
+				parsedInventory.forEach((item) => {
+					if (!item || typeof item !== 'object') return;
+					const o = rarities.find((r) => r.name === item.name);
+					if (o) {
+						const parsedCount = Math.floor(Number(item.count));
+						const count = Number.isFinite(parsedCount) ? Math.max(1, parsedCount) : 1;
+						// Generated code starts here on 2026-12-09T00:00:00Z:
+						// Merge repeated entries instead of overwriting them. Saving an inventory plus orphaned
+						// entries can produce duplicate names, and overwriting silently lost copies.
+						const existing = inventoryData.get(o.name);
+						if (existing) {
+							existing.count = (Number(existing.count) || 0) + count;
+							updateItem(existing);
+						} else {
+							const li = document.createElement('li');
+							inventoryData.set(o.name, {
+								rarityObj: o,
+								count,
+								liElement: li,
+							});
+							updateItem(inventoryData.get(o.name));
+							inventoryList.appendChild(li);
+						}
+						// Generated code ends here on 2026-12-09T00:00:00Z:
 					} else {
-						const li = document.createElement('li');
-						inventoryData.set(o.name, {
-							rarityObj: o,
-							count: item.count,
-							liElement: li,
-						});
-						updateItem(inventoryData.get(o.name));
-						inventoryList.appendChild(li);
+						(window._orphanInventory = window._orphanInventory || []).push(item);
 					}
-					// Generated code ends here on 2026-12-09T00:00:00Z:
-				} else {
-					(window._orphanInventory = window._orphanInventory || []).push(item);
-				}
-			});
+				});
+			}
+			// Generated code ends here on 2026-12-21T12:00:00Z:
 		} catch (e) {
 			console.error('[main] failed to parse inventory:', e);
 		}
@@ -1621,7 +1786,14 @@ function loadAllData() {
 	const sa = localStorage.getItem(ACHIEVEMENTS_KEY);
 	if (sa) {
 		try {
-			JSON.parse(sa).forEach((id) => achievementsUnlocked.add(id));
+			// Generated code starts here on 2026-12-21T12:00:00Z:
+			const parsedAchievements = JSON.parse(sa);
+			if (Array.isArray(parsedAchievements)) {
+				parsedAchievements.forEach((id) => {
+					if (typeof id === 'string') achievementsUnlocked.add(id);
+				});
+			}
+			// Generated code ends here on 2026-12-21T12:00:00Z:
 		} catch (e) {
 			console.error('[main] failed to parse achievements:', e);
 		}
@@ -1629,9 +1801,17 @@ function loadAllData() {
 	updateAchievementsUI();
 
 	const saAnom = localStorage.getItem(ANOMALIES_KEY);
-	if (saAnom !== null) anomalies = parseInt(saAnom, 10) || 0;
+	// Generated code starts here on 2026-12-22T01:53:57Z:
+	if (saAnom !== null) {
+		const n = parseInt(saAnom, 10);
+		anomalies = Number.isFinite(n) && n >= 0 ? n : 0;
+	}
 	const saAnomUsed = localStorage.getItem(ANOMALIES_USED_KEY);
-	if (saAnomUsed !== null) anomaliesUsed = parseInt(saAnomUsed, 10) || 0;
+	if (saAnomUsed !== null) {
+		const n = parseInt(saAnomUsed, 10);
+		anomaliesUsed = Number.isFinite(n) && n >= 0 ? n : 0;
+	}
+	// Generated code ends here on 2026-12-22T01:53:57Z:
 
 	// Generated code starts here on 2026-12-09T00:00:00Z:
 	// Restore the printer clock before the first interval tick. Invalid or future timestamps fall
@@ -1652,7 +1832,10 @@ function loadAllData() {
 }
 
 function updateTotalRolls() {
-	totalRollsEl.textContent = `total rolls: ${formatNum(totalRolls)}`;
+	// Generated code starts here on 2026-12-21T15:00:00Z:
+	const text = `total rolls: ${formatNum(totalRolls)}`;
+	if (totalRollsEl.textContent !== text) totalRollsEl.textContent = text;
+	// Generated code ends here on 2026-12-21T15:00:00Z:
 }
 
 function addCopies(o, extra) {
@@ -1663,6 +1846,7 @@ function addCopies(o, extra) {
 }
 
 function addToInventory(o, skipAutoSell = false) {
+	if (o.name === 'SUMMER' && window.Lore) window.Lore.summerPulled();
 	rarityTimestamps.set(o.name, Date.now());
 	if (typeof window.tryDropRune === 'function') window.tryDropRune(o);
 
@@ -1680,12 +1864,14 @@ function addToInventory(o, skipAutoSell = false) {
 	updateCollectedCounter();
 	checkAchievements(o);
 
-	const rareThresh = window.rareThreshold || 1000;
+	// Generated code starts here on 2026-12-21T13:30:00Z:
+	const rareThresh = window.rareThreshold ?? 1000;
 	const d = inventoryData.get(o.name);
 	if (d) {
 		const denom = Plush.denomOf(o);
-		d.liElement.classList.toggle('item-rare', denom >= rareThresh);
+		d.liElement.classList.toggle('item-rare', rareThresh > 0 && denom >= rareThresh);
 	}
+	// Generated code ends here on 2026-12-21T13:30:00Z:
 
 	if (shopUpgrades.duplicate > 0) {
 		const dupeChance = shopUpgrades.duplicate / 100;
@@ -1973,6 +2159,22 @@ function flushDeferredBatchWork() {
 			localStorage.setItem(NOTIF_KEY, JSON.stringify(notifications));
 		} catch (_) {}
 	}
+	// Generated code starts here on 2026-12-21T15:00:00Z:
+	if (_deferredNotifBadgePending) {
+		_deferredNotifBadgePending = false;
+		updateNotifBadge();
+	}
+	if (_deferredNotifListPending) {
+		_deferredNotifListPending = false;
+		if (notifPanelOpen) renderNotifList();
+	}
+	if (_deferredPopupText !== null) {
+		const popupText = _deferredPopupText;
+		_deferredPopupText = null;
+		displayAnomalyPopup(popupText);
+	}
+	if (typeof window.flushRunesPendingSave === 'function') window.flushRunesPendingSave();
+	// Generated code ends here on 2026-12-21T15:00:00Z:
 	if (_deferredSavePending) {
 		_deferredSavePending = false;
 		saveAllData();
@@ -2096,7 +2298,8 @@ function checkAchievements(currentRarity) {
 		}
 	}
 	if (newlyUnlocked) {
-		if (window.playThemeSound) window.playThemeSound('achievement');
+		if (window.playThemeSound && !(window.Lore && window.Lore.quiet()))
+			window.playThemeSound('achievement');
 		// Generated code starts here on 2026-12-19T02:25:00Z:
 		if (_deferredBatchDepth > 0) {
 			_deferredAchievementsUIPending = true;
@@ -2171,7 +2374,8 @@ let _anomalyPopupEl = null;
 let _anomalyPopupTimer = null;
 // Generated code ends here on 2026-12-19T23:38:09Z:
 
-function showAnomalyPopup(text) {
+// Generated code starts here on 2026-12-21T15:00:00Z:
+function displayAnomalyPopup(text) {
 	let p = _anomalyPopupEl;
 	if (!p || !p.isConnected) {
 		p = document.getElementById('anomalyPopup');
@@ -2192,6 +2396,19 @@ function showAnomalyPopup(text) {
 		p.classList.remove('show');
 	}, 1500);
 	// Generated code ends here on 2026-12-19T23:38:09Z:
+}
+// Generated code ends here on 2026-12-21T15:00:00Z:
+
+function showAnomalyPopup(text) {
+	// Generated code starts here on 2026-12-21T15:00:00Z:
+	// During a background batch only keep the last popup text and update the DOM once at the end.
+	if (_deferredBatchDepth > 0) {
+		addNotification(text);
+		_deferredPopupText = text;
+		return;
+	}
+	// Generated code ends here on 2026-12-21T15:00:00Z:
+	displayAnomalyPopup(text);
 
 	// feed into notification center
 	addNotification(text);
@@ -2212,14 +2429,22 @@ function addNotification(text) {
 	// Write notifications once at the end of a background batch instead of on every popup.
 	if (_deferredBatchDepth > 0) {
 		_deferredNotifSavePending = true;
+		// Generated code starts here on 2026-12-21T15:00:00Z:
+		_deferredNotifBadgePending = true;
+		if (notifPanelOpen) _deferredNotifListPending = true;
+		// Generated code ends here on 2026-12-21T15:00:00Z:
 	} else {
 		try {
 			localStorage.setItem(NOTIF_KEY, JSON.stringify(notifications));
 		} catch (_) {}
 	}
 	// Generated code ends here on 2026-12-19T02:25:00Z:
-	updateNotifBadge();
-	if (notifPanelOpen) renderNotifList();
+	// Generated code starts here on 2026-12-21T15:00:00Z:
+	if (_deferredBatchDepth === 0) {
+		updateNotifBadge();
+		if (notifPanelOpen) renderNotifList();
+	}
+	// Generated code ends here on 2026-12-21T15:00:00Z:
 }
 
 function formatNotifTime(ts) {
@@ -2420,6 +2645,7 @@ function consumeAnomaly() {
 	}
 	anomalies--;
 	anomaliesUsed++;
+	window.Lore?.fire('anomaly_consumed');
 	recalcLuckMultiplier();
 	updateAnomalyUI();
 	updateLuckDisplay();
@@ -2435,6 +2661,7 @@ function consumeAllAnomalies() {
 
 	const count = anomalies;
 	anomaliesUsed += count;
+	window.Lore?.fire('anomaly_consumed');
 	anomalies = 0;
 
 	recalcLuckMultiplier();
@@ -2507,19 +2734,48 @@ function renderSortedInventory(mode) {
 }
 
 const savedPoints = localStorage.getItem(POINTS_KEY);
-if (savedPoints !== null) points = Number(savedPoints) || 0;
+// Generated code starts here on 2026-12-22T01:53:57Z:
+if (savedPoints !== null) {
+	const p = Number(savedPoints);
+	points = Number.isFinite(p) && p >= 0 ? p : 0;
+}
+// Generated code ends here on 2026-12-22T01:53:57Z:
 
 const savedUpgrades = localStorage.getItem(SHOP_UPGRADES_KEY);
 if (savedUpgrades) {
 	try {
-		shopUpgrades = Object.assign(freshUpgrades(), JSON.parse(savedUpgrades));
+		// Generated code starts here on 2026-12-21T12:00:00Z:
+		const parsedUpgrades = JSON.parse(savedUpgrades);
+		if (parsedUpgrades && typeof parsedUpgrades === 'object' && !Array.isArray(parsedUpgrades)) {
+			const fresh = freshUpgrades();
+			Object.keys(parsedUpgrades).forEach((key) => {
+				const n = Number(parsedUpgrades[key]);
+				if (Number.isFinite(n) && n >= 0) fresh[key] = Math.floor(n);
+			});
+			shopUpgrades = fresh;
+		}
+		// Generated code ends here on 2026-12-21T12:00:00Z:
 	} catch {}
 }
 
 const savedSoldOut = localStorage.getItem(SOLD_OUT_KEY);
 if (savedSoldOut) {
 	try {
-		soldOutRarities = new Map(JSON.parse(savedSoldOut));
+		// Generated code starts here on 2026-12-21T12:00:00Z:
+		const parsedSoldOut = JSON.parse(savedSoldOut);
+		if (Array.isArray(parsedSoldOut)) {
+			soldOutRarities = new Map(
+				parsedSoldOut
+					.filter(
+						(e) => Array.isArray(e) && typeof e[0] === 'string' && e[1] && typeof e[1] === 'object'
+					)
+					.map((e) => {
+						const n = Math.floor(Number(e[1].count));
+						return [e[0], { count: Number.isFinite(n) && n > 0 ? n : 0 }];
+					})
+			);
+		}
+		// Generated code ends here on 2026-12-21T12:00:00Z:
 	} catch {}
 }
 
@@ -2532,10 +2788,15 @@ if (savedPotions) {
 	try {
 		const loaded = JSON.parse(savedPotions);
 		// merge into defaults so missing/NaN keys fall back to 0
-		for (const key of Object.keys(playerPotions)) {
-			const v = loaded[key];
-			playerPotions[key] = typeof v === 'number' && !isNaN(v) ? v : 0;
+		// Generated code starts here on 2026-12-22T01:53:57Z:
+		if (loaded && typeof loaded === 'object' && !Array.isArray(loaded)) {
+			for (const key of Object.keys(playerPotions)) {
+				const v = loaded[key];
+				playerPotions[key] =
+					typeof v === 'number' && Number.isFinite(v) && v >= 0 ? Math.floor(v) : 0;
+			}
 		}
+		// Generated code ends here on 2026-12-22T01:53:57Z:
 	} catch {}
 }
 
@@ -2543,17 +2804,38 @@ const savedActive = localStorage.getItem(ACTIVE_POTIONS_KEY);
 if (savedActive) {
 	try {
 		const data = JSON.parse(savedActive);
-		activePotions = data.active || [];
-		duplicateRollsLeft = data.duplicateLeft || 0;
+		// Generated code starts here on 2026-12-21T12:00:00Z:
+		if (data && typeof data === 'object' && !Array.isArray(data)) {
+			const parsedActive = Array.isArray(data.active) ? data.active : [];
+			activePotions = parsedActive
+				.filter(
+					(p) =>
+						p &&
+						typeof p === 'object' &&
+						typeof p.type === 'string' &&
+						Number.isFinite(Number(p.endTime)) &&
+						Number.isFinite(Number(p.multiplier)) &&
+						Number(p.multiplier) >= 0
+				)
+				.map((p) => ({
+					type: p.type,
+					endTime: Number(p.endTime),
+					multiplier: Number(p.multiplier),
+				}));
+			const parsedDuplicate = Number(data.duplicateLeft);
+			duplicateRollsLeft = Number.isFinite(parsedDuplicate)
+				? Math.max(0, Math.floor(parsedDuplicate))
+				: 0;
+		}
+		// Generated code ends here on 2026-12-21T12:00:00Z:
 		// Generated code starts here on 2026-12-09T00:00:00Z:
 		// Restore a paused buff state before recalculating potion luck. Otherwise a reload expiring
 		// potions by wall-clock time can silently end a pause or leave expired potions active.
-		if (data.buffsPaused) {
+		if (data && data.buffsPaused) {
 			buffsPaused = true;
+			const parsedPauseAt = Number(data.pauseStartedAt);
 			pauseStartedAt =
-				Number.isFinite(data.pauseStartedAt) && data.pauseStartedAt > 0
-					? data.pauseStartedAt
-					: Date.now();
+				Number.isFinite(parsedPauseAt) && parsedPauseAt > 0 ? parsedPauseAt : Date.now();
 			// Only potions that were still running when the pause started belong in the frozen list.
 			activePotions = activePotions.filter((p) => p.endTime > pauseStartedAt);
 		}
@@ -2566,7 +2848,22 @@ if (savedActive) {
 const savedTimestamps = localStorage.getItem(RARITY_TIMESTAMPS_KEY);
 if (savedTimestamps) {
 	try {
-		rarityTimestamps = new Map(JSON.parse(savedTimestamps));
+		// Generated code starts here on 2026-12-21T12:00:00Z:
+		const parsedTimestamps = JSON.parse(savedTimestamps);
+		if (Array.isArray(parsedTimestamps)) {
+			rarityTimestamps = new Map(
+				parsedTimestamps
+					.filter(
+						(e) =>
+							Array.isArray(e) &&
+							typeof e[0] === 'string' &&
+							Number.isFinite(Number(e[1])) &&
+							Number(e[1]) >= 0
+					)
+					.map((e) => [e[0], Number(e[1])])
+			);
+		}
+		// Generated code ends here on 2026-12-21T12:00:00Z:
 	} catch {}
 }
 window.rarityTimestamps = rarityTimestamps;
@@ -2716,6 +3013,7 @@ async function resetInventory() {
 	localStorage.removeItem('dealerData');
 	localStorage.removeItem('dealerUnlocked');
 	localStorage.removeItem('lategameData');
+	localStorage.removeItem('loreData');
 	// Generated code starts here on 2026-03-29T12:00:00Z:
 	localStorage.removeItem('catShrineUnlocked');
 	localStorage.removeItem('catShrineEquipped');
@@ -2729,6 +3027,7 @@ async function resetInventory() {
 	localStorage.removeItem('themeEditorPresets');
 	localStorage.removeItem('themeEditorActive');
 	localStorage.removeItem('startAnimConfig');
+	localStorage.removeItem('startAnimCustomApproval');
 	// Generated code ends here on 2026-10-30T00:00:00Z:
 	// Generated code starts here on 2026-12-07T12:00:00Z:
 	// Void-market and cosmetic unlock keys are dynamic, so remove them by prefix on a full reset.
@@ -2867,6 +3166,9 @@ function startLuckBoost(atTime) {
 }
 
 function updateLuckTimer() {
+	// Generated code starts here on 2026-12-21T23:10:00Z:
+	if (document.hidden) return;
+	// Generated code ends here on 2026-12-21T23:10:00Z:
 	if (isCutscenePlaying || buffsPaused) return;
 	_luckTimerEl = _luckTimerEl || document.getElementById('luckTimer');
 	_luckBoostBadgeEl = _luckBoostBadgeEl || document.getElementById('luckBoostBadge');
@@ -3001,9 +3303,13 @@ function spinAndReveal(res) {
 		}
 
 		const denom = Plush.denomOf(res);
-		const thresh = window.rareThreshold || 1000;
+		// Generated code starts here on 2026-12-21T13:30:00Z:
+		const thresh = window.rareThreshold ?? 1000;
+		const isRareSound =
+			!background && thresh > 0 && denom >= thresh && !(window.Lore && window.Lore.quiet());
+		// Generated code ends here on 2026-12-21T13:30:00Z:
 
-		if (!background && denom >= thresh) {
+		if (isRareSound) {
 			if (window.playThemeSound) window.playThemeSound('rare');
 		}
 	};
@@ -3085,7 +3391,8 @@ function maybeFireCutscene(res, firstTime) {
 		!hidden &&
 		wanted &&
 		!!cutsceneMap[res.name] &&
-		(cutsceneThresh === 0 || denom >= cutsceneThresh);
+		(cutsceneThresh === 0 || denom >= cutsceneThresh) &&
+		!(res.name === 'SUMMER' && window.Lore && window.Lore.quiet());
 
 	const afterReveal = () => {
 		const isMuted = checkMuteSettings();
@@ -3552,11 +3859,16 @@ dailyBtn.addEventListener('click', async () => {
 		const last = new Date(lastClaim);
 		const now = new Date(today);
 		const diffDays = Math.round((now - last) / (1000 * 60 * 60 * 24));
-		if (diffDays === 1) {
+		// Generated code starts here on 2026-12-22T01:45:00Z:
+		// A malformed stored date must not freeze or corrupt the streak.
+		if (!Number.isFinite(diffDays) || diffDays > 1) {
+			newStreak = 1;
+		} else if (diffDays === 1) {
 			newStreak += 1;
-		} else if (diffDays > 1) {
+		} else if (!Number.isFinite(newStreak) || newStreak < 1) {
 			newStreak = 1;
 		}
+		// Generated code ends here on 2026-12-22T01:45:00Z:
 	}
 
 	const reward = Math.floor((100 + 50 * Math.min(newStreak, 30)) * ShopX.val('dailyBonus'));
@@ -3942,14 +4254,22 @@ function loadWellData() {
 	if (saved) {
 		try {
 			const parsed = JSON.parse(saved);
-			// merge so any missing fields fall back to defaults above
-			wellData = {
-				lastThrow: parsed.lastThrow || 0,
-				totalThrown: parsed.totalThrown || 0,
-				totalReceived: parsed.totalReceived || 0,
-				timesThrown: parsed.timesThrown || 0,
-				successes: parsed.successes || 0, // guarded
-			};
+			// Generated code starts here on 2026-12-21T12:00:00Z:
+			if (parsed && typeof parsed === 'object' && !Array.isArray(parsed)) {
+				const num = (v) => {
+					const n = Number(v);
+					return Number.isFinite(n) && n > 0 ? n : 0;
+				};
+				// merge so any missing fields fall back to defaults above
+				wellData = {
+					lastThrow: num(parsed.lastThrow),
+					totalThrown: num(parsed.totalThrown),
+					totalReceived: num(parsed.totalReceived),
+					timesThrown: num(parsed.timesThrown),
+					successes: num(parsed.successes), // guarded
+				};
+			}
+			// Generated code ends here on 2026-12-21T12:00:00Z:
 		} catch (e) {
 			console.error('Failed to load well data:', e);
 		}
@@ -4027,10 +4347,13 @@ function updateWellUI() {
 	if (!status || !timer || !throwBtn) return;
 
 	const onCooldown = isWellOnCooldown();
-	if (_wellLast.disabled !== !onCooldown) {
-		_wellLast.disabled = !onCooldown;
-		throwBtn.disabled = !onCooldown;
+	// Generated code starts here on 2026-12-21T13:30:00Z:
+	// Disable the throw button while the well is on cooldown, enable it when ready.
+	if (_wellLast.disabled !== onCooldown) {
+		_wellLast.disabled = onCooldown;
+		throwBtn.disabled = onCooldown;
 	}
+	// Generated code ends here on 2026-12-21T13:30:00Z:
 	if (onCooldown) {
 		const remaining = getRemainingCooldown();
 		setWellText(status, 'status', 'the well is recovering its magic...');
@@ -4124,6 +4447,7 @@ function throwIntoWell() {
 	wellData.lastThrow = Date.now();
 	wellData.totalThrown += amount;
 	wellData.timesThrown++;
+	window.Lore?.fire('wishing_well_throw');
 
 	if (won) {
 		const reward = Math.floor(amount * ShopX.val('wellPayout'));

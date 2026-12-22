@@ -280,7 +280,13 @@
 		const container = document.getElementById('dealerContainer');
 		const d = store().load();
 		const away = !d.session && Date.now() < (d.cooldownUntil || 0);
-		const visible = !!container && container.offsetParent !== null;
+		// Generated code starts here on 2026-12-22T01:53:57Z:
+		// Pages live side-by-side in a translated strip, so offsetParent is non-null for hidden
+		// pages too. Check the active page dot so the gun only appears on the dealer page.
+		const dealerDot = document.querySelector('.page-dot[data-page="4"]');
+		const onDealerPage = !!dealerDot && dealerDot.classList.contains('active');
+		const visible = !!container && container.offsetParent !== null && onDealerPage;
+		// Generated code ends here on 2026-12-22T01:53:57Z:
 		const show = visible && !d.dead && (d.wins || 0) >= WINS_FOR_GUN && !away;
 		let spot = _dealerGunSpotEl;
 		if (!spot || !spot.isConnected) {
@@ -335,10 +341,17 @@
 
 	function refreshDrip() {
 		if (document.hidden) return;
-		if (!_dripStatusEl || !_dripStatusEl.isConnected)
+		// Generated code starts here on 2026-12-21T13:30:00Z:
+		// Reset cached text/disabled state when a new element replaces the old one.
+		if (!_dripStatusEl || !_dripStatusEl.isConnected) {
 			_dripStatusEl = document.getElementById('dealerDripText');
-		if (!_dripBtnEl || !_dripBtnEl.isConnected)
+			_lastDripText = null;
+		}
+		if (!_dripBtnEl || !_dripBtnEl.isConnected) {
 			_dripBtnEl = document.getElementById('dealerDripBtn');
+			_lastDripDisabled = null;
+		}
+		// Generated code ends here on 2026-12-21T13:30:00Z:
 		const status = _dripStatusEl;
 		const btn = _dripBtnEl;
 		if (!status || !btn || !store()) return;
