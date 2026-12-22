@@ -31,31 +31,7 @@ Any AI-generated code that enters the repository must be fully understood by the
 
 If you cannot explain what the code does during review, it does not belong in the codebase. AI is not a substitute for understanding!
 
-### 2. It Must Be Marked
-
-All AI-generated code must be wrapped with comments indicating where the generated section begins and ends, including the date and timestamp.
-
-```
-// Generated code starts here on [DATE-TIMESTAMP]:
-
-// Generated code ends here on [DATE-TIMESTAMP]:
-```
-
-Example:
-
-```js
-// Generated code starts here on 2026-06-08T14:32:00Z:
-function debounce(fn, delay) {
-  let timer;
-  return (...args) => {
-    clearTimeout(timer);
-    timer = setTimeout(() => fn(...args), delay);
-  };
-}
-// Generated code ends here on 2026-06-08T14:32:00Z:
-```
-
-### 3. It Must Fit the Codebase
+### 2. It Must Fit the Codebase
 
 AI-generated code must match the project's existing style, conventions, architecture, and patterns.
 
@@ -66,3 +42,5 @@ Do not commit AI output as-is if it does not fit. Review it, clean it up, and ma
 AI-assisted is fine. AI-driven is not.
 
 Use AI to help you build - not to avoid understanding what you are building.
+
+If you are making a PR, please declare that you DID use AI in the AI disclosure of the PR template. Thanks!

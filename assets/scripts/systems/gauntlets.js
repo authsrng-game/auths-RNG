@@ -379,17 +379,37 @@ console.log(performance.now());
 	}
 
 	// -- helpers ----------------------------------------------------------
+	// Generated code starts here on 2026-12-21T23:10:00Z:
+	// Cache parsed gauntlet state and reuse its raw JSON for the render state key.
+	const TIER_BY_ID = new Map(TIERS.map((t) => [t.id, t]));
+	let _gauntletRaw = null;
+	let _gauntletData = null;
+
 	function loadData() {
+		let raw = '{}';
 		try {
-			return JSON.parse(localStorage.getItem(GAUNTLET_KEY) || '{}');
+			raw = localStorage.getItem(GAUNTLET_KEY) || '{}';
+		} catch (_) {}
+		if (_gauntletData && raw === _gauntletRaw) return _gauntletData;
+		_gauntletRaw = raw;
+		try {
+			// Generated code starts here on 2026-12-21T12:00:00Z:
+			const parsed = JSON.parse(raw);
+			_gauntletData = parsed && typeof parsed === 'object' && !Array.isArray(parsed) ? parsed : {};
+			// Generated code ends here on 2026-12-21T12:00:00Z:
 		} catch (e) {
 			console.warn('[gauntlets] failed to parse gauntlet state:', e);
-			return {};
+			_gauntletData = {};
 		}
+		return _gauntletData;
 	}
 	function saveData(d) {
-		localStorage.setItem(GAUNTLET_KEY, JSON.stringify(d));
+		const raw = JSON.stringify(d);
+		_gauntletData = d;
+		_gauntletRaw = raw;
+		localStorage.setItem(GAUNTLET_KEY, raw);
 	}
+	// Generated code ends here on 2026-12-21T23:10:00Z:
 
 	function checkRotationChange() {
 		const d = loadData();
@@ -580,7 +600,9 @@ console.log(performance.now());
 
 	// -- claim (exposed globally for onclick) ----------------------------
 	window.claimGauntletReward = function (tierId, rewIdx) {
-		const tier = TIERS.find((t) => t.id === tierId);
+		// Generated code starts here on 2026-12-21T23:10:00Z:
+		const tier = TIER_BY_ID.get(tierId);
+		// Generated code ends here on 2026-12-21T23:10:00Z:
 		if (!tier) return;
 		const d = loadData();
 		if (!isComplete(tier, d) || !canClaim(tier, d)) return;
@@ -596,6 +618,7 @@ console.log(performance.now());
 
 		saveData(d);
 		applyReward(rew, tierId);
+		window.Lore?.fire('gauntlet_claim');
 		renderGauntlets();
 	};
 
@@ -623,7 +646,9 @@ console.log(performance.now());
 		const cdStatus = TIERS.map((t) =>
 			canClaim(t, d) ? 'ready' : getCdStr(t, d) ? 'cd' : 'no'
 		).join(',');
-		const stateKey = `${rolls}:${invSize}:${rotIdx()}:${cdStatus}:${JSON.stringify(d)}`;
+		// Generated code starts here on 2026-12-21T23:10:00Z:
+		const stateKey = `${rolls}:${invSize}:${rotIdx()}:${cdStatus}:${_gauntletRaw || JSON.stringify(d)}`;
+		// Generated code ends here on 2026-12-21T23:10:00Z:
 
 		if (stateKey === _lastRenderStateKey && container.children.length > 0) {
 			// Fast-path: update rotation and cooldown timer text nodes in-place without DOM teardown
@@ -636,7 +661,9 @@ console.log(performance.now());
 			const cdEls = container.querySelectorAll('.gauntlet-tier');
 			cdEls.forEach((tierEl) => {
 				const tierId = tierEl.dataset.tier;
-				const tier = TIERS.find((t) => t.id === tierId);
+				// Generated code starts here on 2026-12-21T23:10:00Z:
+				const tier = TIER_BY_ID.get(tierId);
+				// Generated code ends here on 2026-12-21T23:10:00Z:
 				if (!tier) return;
 				const cdStr = getCdStr(tier, d);
 				const cdNode = tierEl.querySelector('.gauntlet-cd-text');
@@ -793,7 +820,11 @@ console.log(performance.now());
 
 	// refresh every 4 s (timers + post-roll sync) as well as check the rotation change.
 	checkRotationChange(); // run once on load
-	setInterval(renderGauntlets, 4000);
+	// Generated code starts here on 2026-12-21T15:00:00Z:
+	setInterval(() => {
+		if (!document.hidden) renderGauntlets();
+	}, 4000);
+	// Generated code ends here on 2026-12-21T15:00:00Z:
 
 	// Generated code starts here on 2026-04-02T12:00:00Z:
 	document.addEventListener('visibilitychange', () => {

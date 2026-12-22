@@ -3,43 +3,55 @@
 (function () {
 	const API = 'https://leaderboard.authsrng.xyz/api/leaderboard';
 
+	// Generated code starts here on 2026-12-21T12:00:00Z:
 	function getInventoryArray() {
 		try {
-			return JSON.parse(localStorage.getItem('rarityInventory') || '[]');
+			const parsed = JSON.parse(localStorage.getItem('rarityInventory') || '[]');
+			return Array.isArray(parsed) ? parsed.filter((item) => item && typeof item === 'object') : [];
 		} catch (_) {
 			return [];
 		}
 	}
 
 	function denomOf(item) {
-		return item.denom || (item.chance ? Math.round(1 / item.chance) : 0);
+		return Number(item.denom) || (item.chance ? Math.round(1 / Number(item.chance)) : 0);
 	}
 
 	function getRarest(inv) {
 		let best = { name: null, denom: 0 };
+		if (!Array.isArray(inv)) return best;
 		for (const item of inv) {
+			if (!item || typeof item !== 'object') continue;
 			const denom = denomOf(item);
-			if (denom > best.denom) best = { name: item.name, denom };
+			if (denom > best.denom) best = { name: item.name || null, denom };
 		}
 		return best;
 	}
+	// Generated code ends here on 2026-12-21T12:00:00Z:
 
 	function buildPayload() {
 		const inv = getInventoryArray();
 		const rarest = getRarest(inv);
 		let achievements = [];
 		try {
-			achievements = JSON.parse(localStorage.getItem('achievementsUnlocked') || '[]');
+			const parsedAch = JSON.parse(localStorage.getItem('achievementsUnlocked') || '[]');
+			if (Array.isArray(parsedAch)) achievements = parsedAch;
 		} catch (_) {}
+		// Generated code starts here on 2026-12-21T12:00:00Z:
+		const readInt = (key) => {
+			const n = parseInt(localStorage.getItem(key) || '0', 10);
+			return Number.isFinite(n) && n >= 0 ? n : 0;
+		};
 		return {
-			rolls: parseInt(localStorage.getItem('totalRolls') || '0'),
+			rolls: readInt('totalRolls'),
 			rarities: inv.reduce((s, i) => s + (parseInt(i.count) || 0), 0),
 			rarestName: rarest.name || 'none',
 			rarestDenom: rarest.denom,
-			playtime: parseInt(localStorage.getItem('totalPlaytime') || '0'),
-			points: parseInt(localStorage.getItem('shopPoints') || '0'),
+			playtime: readInt('totalPlaytime'),
+			points: readInt('shopPoints'),
 			achievements,
 		};
+		// Generated code ends here on 2026-12-21T12:00:00Z:
 	}
 
 	function headers() {
@@ -84,12 +96,19 @@
 			return;
 		}
 		if (!me.optedIn && !me.eligible) {
+			// Generated code starts here on 2026-12-21T23:40:00Z:
+			// Coerce API counts to numbers so they cannot inject markup into innerHTML.
+			const minRollsRaw = Number(me.minRolls);
+			const minRolls = Number.isFinite(minRollsRaw) ? minRollsRaw : 0;
+			const rollsRaw = Number(me.rolls);
+			const rolls = Number.isFinite(rollsRaw) ? rollsRaw : 0;
 			section.innerHTML =
 				'<small class="helper" style="margin-top:6px;display:block;">reach ' +
-				me.minRolls.toLocaleString() +
+				minRolls.toLocaleString() +
 				' synced rolls to unlock the leaderboard. <span style="opacity:0.5;">(you have ' +
-				me.rolls.toLocaleString() +
+				rolls.toLocaleString() +
 				')</span></small>';
+			// Generated code ends here on 2026-12-21T23:40:00Z:
 			return;
 		}
 		if (!me.optedIn) {

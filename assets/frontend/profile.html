@@ -331,6 +331,22 @@
 				return '';
 			}
 
+			// Generated code starts here on 2026-12-21T13:30:00Z:
+			// Only allow asset paths that stay on the accounts host, so a crafted path cannot change the URL host.
+			function accountAssetUrl(path) {
+				if (!path || typeof path !== 'string') return '';
+				// Require a single-slash path and reject characters that can break out of CSS url('...').
+				if (!path.startsWith('/') || path.startsWith('//')) return '';
+				if (/[\s'"()\\<>]/.test(path)) return '';
+				try {
+					const base = 'https://accounts.authsrng.xyz';
+					const parsed = new URL(path, base);
+					if (parsed.origin === base) return parsed.href;
+				} catch (_) {}
+				return '';
+			}
+			// Generated code ends here on 2026-12-21T13:30:00Z:
+
 			function buildSocialLinksHtml(socialLinks, freeformLink) {
 				const items = [];
 
@@ -351,7 +367,8 @@
 					}
 				});
 
-				const validFreeformUrl = freeformLink && safeUrl(freeformLink.url);
+				const validFreeformUrl =
+					freeformLink && typeof freeformLink === 'object' && safeUrl(freeformLink.url);
 				if (validFreeformUrl) {
 					items.push(
 						`<a class="social-chip" href="${escHtml(validFreeformUrl)}" target="_blank" rel="noopener noreferrer"><span>${escHtml(freeformLink.label || validFreeformUrl)}</span></a>`
@@ -376,6 +393,12 @@
 					const r = await fetch(ACCOUNTS_API + '/profile/' + encodeURIComponent(username));
 					if (!r.ok) throw new Error((await r.json()).error || 'user not found');
 					profile = await r.json();
+					// Generated code starts here on 2026-12-22T01:45:00Z:
+					if (!profile || typeof profile !== 'object' || Array.isArray(profile))
+						throw new Error('invalid profile data');
+					if (typeof profile.username !== 'string' || !profile.username)
+						profile.username = username;
+					// Generated code ends here on 2026-12-22T01:45:00Z:
 				} catch (e) {
 					outer.innerHTML = `<div class="state-box">${escHtml(e.message)}<br><br><a href="/" target="_blank" rel="noopener noreferrer">back to game</a></div>`;
 					return;
@@ -384,15 +407,25 @@
 				try {
 					const r = await fetch(LB_API);
 					const data = await r.json();
-					lbEntry = (data.entries || []).find(
-						(e) => e.username.toLowerCase() === username.toLowerCase()
+					// Generated code starts here on 2026-12-22T01:45:00Z:
+					const entries = data && Array.isArray(data.entries) ? data.entries : [];
+					lbEntry = entries.find(
+						(e) =>
+							e &&
+							typeof e === 'object' &&
+							typeof e.username === 'string' &&
+							e.username.toLowerCase() === username.toLowerCase()
 					);
+					// Generated code ends here on 2026-12-22T01:45:00Z:
 				} catch (_) {}
 
 				// Generated code starts here on 2026-03-31T00:00:00Z:
-				const avatarHtml = profile.avatarUrl
-					? `<img class="avatar" src="https://accounts.authsrng.xyz${escHtml(profile.avatarUrl)}">`
+				// Generated code starts here on 2026-12-21T13:30:00Z:
+				const avatarSrc = accountAssetUrl(profile.avatarUrl);
+				const avatarHtml = avatarSrc
+					? `<img class="avatar" src="${escHtml(avatarSrc)}">`
 					: `<div class="avatar-placeholder">${escHtml(profile.username.charAt(0).toUpperCase())}</div>`;
+				// Generated code ends here on 2026-12-21T13:30:00Z:
 				// Generated code ends here on 2026-03-31T00:00:00Z:
 
 				const pronounsHtml = profile.pronouns
@@ -434,11 +467,19 @@
 					})(),
 				};
 
+				// Generated code starts here on 2026-12-21T13:30:00Z:
 				const widgetOrder =
-					profile.widgets && profile.widgets.length
+					Array.isArray(profile.widgets) && profile.widgets.length
 						? profile.widgets
 						: ['bio', 'stats', 'achievements'];
-				const sectionsHtml = widgetOrder.map((w) => widgetHtml[w] || '').join('');
+				const sectionsHtml = widgetOrder
+					.map((w) =>
+						typeof w === 'string' && Object.prototype.hasOwnProperty.call(widgetHtml, w)
+							? widgetHtml[w]
+							: ''
+					)
+					.join('');
+				// Generated code ends here on 2026-12-21T13:30:00Z:
 
 				const isSelf =
 					isLoggedIn() &&
@@ -458,9 +499,10 @@
 				let bannerStyle;
 				const c1 = HEX_COLOR_RE.test(theme.bannerColor1 || '') ? theme.bannerColor1 : null;
 				const c2 = HEX_COLOR_RE.test(theme.bannerColor2 || '') ? theme.bannerColor2 : null;
-				const validBannerUrl = profile.bannerImageUrl
-					? safeUrl('https://accounts.authsrng.xyz' + profile.bannerImageUrl)
-					: '';
+				// Generated code starts here on 2026-12-21T13:30:00Z:
+				const bannerAssetUrl = accountAssetUrl(profile.bannerImageUrl);
+				const validBannerUrl = bannerAssetUrl ? safeUrl(bannerAssetUrl) : '';
+				// Generated code ends here on 2026-12-21T13:30:00Z:
 				if (validBannerUrl) {
 					bannerStyle = `background-image:url('${escHtml(validBannerUrl)}');background-size:cover;background-position:center;`;
 				} else if (theme.bannerType === 'solid' && c1) {

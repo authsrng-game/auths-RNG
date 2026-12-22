@@ -109,7 +109,31 @@
 	let autoPrompted = false;
 	let dopamineTimer = null;
 	let lastDopamine = 0;
-	const passive = { wealth: 0, anomaly: 0 };
+	// Generated code starts here on 2026-12-21T23:10:00Z:
+	// Keep the legacy timing globals in sync with the internal timestamps.
+	Object.defineProperty(window, '_lastDopamineAttackTick', {
+		get: () => lastDopamine,
+		set: (v) => {
+			const n = Number(v);
+			lastDopamine = Number.isFinite(n) ? n : 0;
+		},
+		configurable: true,
+	});
+	const passive = {
+		get wealth() {
+			return Number(window._lastRuneWealthTick) || 0;
+		},
+		set wealth(v) {
+			window._lastRuneWealthTick = v;
+		},
+		get anomaly() {
+			return Number(window._lastRuneAnomalyMachineTick) || 0;
+		},
+		set anomaly(v) {
+			window._lastRuneAnomalyMachineTick = v;
+		},
+	};
+	// Generated code ends here on 2026-12-21T23:10:00Z:
 
 	function el(tag, cls, text) {
 		const e = document.createElement(tag);
@@ -159,9 +183,15 @@
 	function readJSON(key) {
 		try {
 			const v = JSON.parse(localStorage.getItem(key) || '{}');
-			return v && typeof v === 'object' ? v : {};
+			// Generated code starts here on 2026-12-22T01:45:00Z:
+			return v && typeof v === 'object' && !Array.isArray(v) ? v : {};
+			// Generated code ends here on 2026-12-22T01:45:00Z:
 		} catch (e) {
-			console.warn('[runes] failed to parse ' + key + ':', e);
+			// Generated code starts here on 2026-12-21T23:10:00Z:
+			const label =
+				key === KEYS.data ? 'runes state' : key === KEYS.upgrades ? 'upgrades state' : key;
+			console.warn('[runes] failed to parse ' + label + ':', e);
+			// Generated code ends here on 2026-12-21T23:10:00Z:
 			return {};
 		}
 	}
@@ -205,7 +235,11 @@
 		unlockedCache = localStorage.getItem(KEYS.unlocked) === '1';
 	}
 
-	function save() {
+	// Generated code starts here on 2026-12-21T15:00:00Z:
+	let _savePending = false;
+	let _saveFlushTimer = null;
+
+	function writeSave() {
 		try {
 			localStorage.setItem(KEYS.data, JSON.stringify(state.runes));
 			localStorage.setItem(KEYS.blocks, String(state.blocks));
@@ -214,6 +248,40 @@
 		} catch (e) {
 			console.warn('[runes] failed to save:', e);
 		}
+	}
+
+	function flushPendingSave() {
+		if (_saveFlushTimer) {
+			clearTimeout(_saveFlushTimer);
+			_saveFlushTimer = null;
+		}
+		_savePending = false;
+		writeSave();
+	}
+
+	window.flushRunesPendingSave = function () {
+		if (!_savePending) return;
+		if (window._deferredBatchDepth > 0) return;
+		flushPendingSave();
+	};
+	// Generated code ends here on 2026-12-21T15:00:00Z:
+
+	function save() {
+		// Generated code starts here on 2026-12-21T15:00:00Z:
+		// Coalesce rune writes during a background roll batch into one write at the end.
+		if (window._deferredBatchDepth > 0) {
+			_savePending = true;
+			if (!_saveFlushTimer) {
+				_saveFlushTimer = setTimeout(() => {
+					_saveFlushTimer = null;
+					if (window._deferredBatchDepth > 0) return;
+					window.flushRunesPendingSave();
+				}, 0);
+			}
+			return;
+		}
+		// Generated code ends here on 2026-12-21T15:00:00Z:
+		writeSave();
 	}
 
 	function tierOf(rarity) {
@@ -353,6 +421,10 @@
 	}
 
 	function tick() {
+		// Generated code starts here on 2026-12-21T15:00:00Z:
+		// Skip background ticks; the next visible tick catches up from the stored timestamps.
+		if (document.hidden) return;
+		// Generated code ends here on 2026-12-21T15:00:00Z:
 		if (state.gift === 'wealth') {
 			const n = advance('wealth', 1000);
 			if (n) grantPoints(WEALTH_PER_SEC * n);
@@ -534,6 +606,7 @@
 			save();
 			modal.remove();
 			applyGift();
+			window.Lore?.fire('rune_gift');
 			refresh();
 		});
 
@@ -552,8 +625,18 @@
 
 	function refreshExchange(x) {
 		const tier = TIER_BY_KEY[x.select.value];
+		if (!tier) return;
 		const n = amountOf(x);
 		const value = blockValue(tier);
+		// Generated code starts here on 2026-12-22T01:45:00Z:
+		// Keep the button clickable and rely on sellRunes/buyRunes validation, so programmatic
+		// value changes still submit correctly. aria-disabled keeps the visual state.
+		const setGo = (enabled) => {
+			x.go.disabled = false;
+			x.go.setAttribute('aria-disabled', enabled ? 'false' : 'true');
+			x.go.classList.toggle('rn-go-off', !enabled);
+		};
+		// Generated code ends here on 2026-12-22T01:45:00Z:
 
 		if (x.kind === 'sell') {
 			const have = state.runes.counts[tier.key];
@@ -561,13 +644,13 @@
 			if (n < 1) {
 				x.preview.textContent =
 					'you have ' + fmt(have) + ' ' + tier.label + ' (' + fmtDec(value) + ' blocks each)';
-				x.go.disabled = true;
+				setGo(false);
 			} else if (n > have) {
 				x.preview.textContent = 'you only have ' + fmt(have);
-				x.go.disabled = true;
+				setGo(false);
 			} else {
 				x.preview.textContent = 'gives ' + fmtDec(n * value) + ' blocks';
-				x.go.disabled = false;
+				setGo(true);
 			}
 			return;
 		}
@@ -577,11 +660,11 @@
 		if (n < 1) {
 			x.preview.textContent =
 				'each ' + tier.label + ' rune costs about ' + fmtDec(buyCost(tier, 1)) + ' blocks';
-			x.go.disabled = true;
+			setGo(false);
 		} else {
 			const cost = buyCost(tier, n);
 			x.preview.textContent = 'costs ' + fmtDec(cost) + ' blocks';
-			x.go.disabled = state.blocks < cost;
+			setGo(state.blocks >= cost);
 		}
 	}
 
@@ -600,12 +683,18 @@
 		select.value = 'common';
 
 		const input = el('input', 'rn-input');
+		// Generated code starts here on 2026-12-21T23:10:00Z:
+		input.id = kind === 'sell' ? 'runeToBlockInput' : 'blockToRuneInput';
+		// Generated code ends here on 2026-12-21T23:10:00Z:
 		input.type = 'number';
 		input.min = '1';
 		input.placeholder = kind === 'sell' ? 'runes' : 'runes out';
 
 		const max = el('button', 'small', 'max');
 		const go = el('button', 'small', 'exchange');
+		// Generated code starts here on 2026-12-21T23:10:00Z:
+		go.id = kind === 'sell' ? 'runeToBlockBtn' : 'blockToRuneBtn';
+		// Generated code ends here on 2026-12-21T23:10:00Z:
 		const row = el('div', 'rn-ex-row');
 		row.append(select, input, max, go);
 
@@ -781,6 +870,7 @@
 		style.textContent = `
 .rn-root { width: 100%; max-width: 540px; font-family: monospace; color: var(--text-color); }
 .rn-root [hidden], .rn-modal [hidden] { display: none !important; }
+.rn-root .rn-go-off { opacity: 0.45; }
 .rn-locked { text-align: center; opacity: 0.4; margin-top: 48px; font-size: 0.9em; display: flex; flex-direction: column; align-items: center; gap: 14px; }
 .rn-glyph { display: inline-flex; color: var(--rn-c, currentColor); }
 .rn-glyph svg { display: block; fill: currentColor; }

@@ -136,7 +136,8 @@
 		if (_cachedData && !force) return _cachedData;
 		try {
 			const parsed = JSON.parse(localStorage.getItem(STARMAP_KEY) || '{}');
-			_cachedData = Object.assign(
+			// Generated code starts here on 2026-12-21T12:00:00Z:
+			const data = Object.assign(
 				{
 					constellations: [],
 					voidShards: 0,
@@ -145,8 +146,59 @@
 					permanentLuckStacks: 0,
 					voidMarketLuck: 0,
 				},
-				parsed
+				parsed && typeof parsed === 'object' && !Array.isArray(parsed) ? parsed : {}
 			);
+			// Generated code starts here on 2026-12-21T23:25:00Z:
+			// Normalize every constellation field before rendering so old or malformed saves cannot
+			// crash on missing shardsPerHour/index/createdAt/totalRolls values.
+			const fallbackNow = Date.now();
+			data.constellations = Array.isArray(data.constellations)
+				? data.constellations
+						.filter((c) => c && typeof c === 'object' && Array.isArray(c.stars))
+						.map((c, i) => {
+							const stars = c.stars
+								.filter(
+									(s) =>
+										s &&
+										typeof s === 'object' &&
+										Number.isFinite(Number(s.chance)) &&
+										Number(s.chance) > 0
+								)
+								.map((s) => ({
+									...s,
+									name: typeof s.name === 'string' ? s.name : '',
+									chance: Number(s.chance),
+								}));
+							const idx = Number(c.index);
+							const createdAt = Number(c.createdAt);
+							const totalRolls = Number(c.totalRolls);
+							return Object.assign({}, c, {
+								stars,
+								index: Number.isFinite(idx) && idx > 0 ? Math.floor(idx) : i + 1,
+								createdAt: Number.isFinite(createdAt) && createdAt > 0 ? createdAt : fallbackNow,
+								totalRolls: Number.isFinite(totalRolls) && totalRolls >= 0 ? totalRolls : 0,
+								shardsPerHour: stars.reduce((sum, s) => sum + shardsPerHourForStar(s.chance), 0),
+							});
+						})
+				: [];
+			// Generated code ends here on 2026-12-21T23:25:00Z:
+			const num = (v, def) => {
+				const n = Number(v);
+				return Number.isFinite(n) && n >= 0 ? n : def;
+			};
+			data.voidShards = num(data.voidShards, 0);
+			data.lastShardCalc = num(data.lastShardCalc, Date.now());
+			data.permanentLuckStacks = num(data.permanentLuckStacks, 0);
+			data.voidMarketLuck = num(data.voidMarketLuck, 0);
+			data.compressionTiers = Math.floor(num(data.compressionTiers, 0));
+			data.shopPurchases =
+				data.shopPurchases &&
+				typeof data.shopPurchases === 'object' &&
+				!Array.isArray(data.shopPurchases)
+					? data.shopPurchases
+					: {};
+			_cachedData = data;
+			// Generated code ends here on 2026-12-21T12:00:00Z:
 		} catch (e) {
 			// Generated code starts here on 2026-03-31T23:30:00Z:
 			console.warn('[starmap] failed to parse starmap state:', e);
@@ -176,9 +228,15 @@
 	// Generated code ends here on 2026-09-22T00:00:00Z:
 
 	// -- shard generation -------------------------------------------------
+	// Generated code starts here on 2026-12-21T23:25:00Z:
 	function shardsPerHourForStar(chance) {
-		return Math.max(0.05, Math.log10(Math.round(1 / chance)));
+		const c = Number(chance);
+		if (!Number.isFinite(c) || c <= 0) return 0;
+		const denom = Math.round(1 / c);
+		if (!Number.isFinite(denom) || denom <= 0) return 0;
+		return Math.max(0.05, Math.log10(denom));
 	}
+	// Generated code ends here on 2026-12-21T23:25:00Z:
 
 	function totalShardsPerHour(constellations) {
 		let total = 0;
@@ -243,21 +301,44 @@
 		// connection lines
 		ctx.strokeStyle = 'rgba(150,150,255,0.12)';
 		ctx.lineWidth = 0.6;
-		positions.forEach((p, i) => {
-			const nearest = positions
-				.map((q, j) => ({ j, dist: Math.hypot(q.x - p.x, q.y - p.y) }))
-				.filter((e) => e.j !== i)
-				.sort((a, b) => a.dist - b.dist)
-				.slice(0, 2);
-			nearest.forEach(({ j, dist }) => {
-				if (dist < 100) {
-					ctx.beginPath();
-					ctx.moveTo(p.x, p.y);
-					ctx.lineTo(positions[j].x, positions[j].y);
-					ctx.stroke();
+		// Generated code starts here on 2026-12-21T15:00:00Z:
+		// Find the two nearest neighbours per star without allocating arrays for every star.
+		for (let i = 0; i < positions.length; i++) {
+			const p = positions[i];
+			let bestJ = -1;
+			let bestDist = Infinity;
+			let secondJ = -1;
+			let secondDist = Infinity;
+			for (let j = 0; j < positions.length; j++) {
+				if (j === i) continue;
+				const q = positions[j];
+				const dx = q.x - p.x;
+				const dy = q.y - p.y;
+				const dist = Math.sqrt(dx * dx + dy * dy);
+				if (dist < bestDist) {
+					secondDist = bestDist;
+					secondJ = bestJ;
+					bestDist = dist;
+					bestJ = j;
+				} else if (dist < secondDist) {
+					secondDist = dist;
+					secondJ = j;
 				}
-			});
-		});
+			}
+			if (bestJ !== -1 && bestDist < 100) {
+				ctx.beginPath();
+				ctx.moveTo(p.x, p.y);
+				ctx.lineTo(positions[bestJ].x, positions[bestJ].y);
+				ctx.stroke();
+			}
+			if (secondJ !== -1 && secondDist < 100) {
+				ctx.beginPath();
+				ctx.moveTo(p.x, p.y);
+				ctx.lineTo(positions[secondJ].x, positions[secondJ].y);
+				ctx.stroke();
+			}
+		}
+		// Generated code ends here on 2026-12-21T15:00:00Z:
 
 		// stars
 		positions.forEach(({ x, y, star }) => {
@@ -331,6 +412,7 @@
 		saveData(d);
 
 		window.applyStarmapLuck?.();
+		window.Lore?.fire('crystallize');
 		return c;
 	};
 
@@ -352,8 +434,12 @@
 		}
 
 		const d = getData();
+		// Generated code starts here on 2026-12-21T15:00:00Z:
+		// Only persist when the whole-shard balance changed instead of on every render.
+		const shardsBeforeAccrue = Math.floor(d.voidShards || 0);
 		accrueShards(d);
-		saveData(d);
+		if (Math.floor(d.voidShards || 0) !== shardsBeforeAccrue) saveData(d);
+		// Generated code ends here on 2026-12-21T15:00:00Z:
 
 		const shards = Math.floor(d.voidShards || 0);
 		const rate = totalShardsPerHour(d.constellations);
@@ -705,7 +791,9 @@
 			}, 30);
 			setTimeout(() => dot.remove(), 560);
 		}
-		document.addEventListener('mousemove', onStarTrailMouseMove);
+		// Generated code starts here on 2026-12-21T15:00:00Z:
+		document.addEventListener('mousemove', onStarTrailMouseMove, { passive: true });
+		// Generated code ends here on 2026-12-21T15:00:00Z:
 		// Generated code ends here on 2026-04-01T12:00:00Z:
 	}
 

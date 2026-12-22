@@ -502,35 +502,37 @@
 
 				function getPermissionDetails(entry) {
 					const perms = [];
-					if (entry.permissions.includes('theme')) {
+					// Generated code starts here on 2026-12-21T12:00:00Z:
+					const requested = Array.isArray(entry.permissions) ? entry.permissions : [];
+					if (requested.includes('theme')) {
 						perms.push({
 							icon: 'palette',
 							title: 'modify interface appearance',
 							desc: 'changes colors, fonts, and layout styling',
 						});
 					}
-					if (entry.permissions.includes('audio')) {
+					if (requested.includes('audio')) {
 						perms.push({
 							icon: 'speaker',
 							title: 'play custom audio',
 							desc: 'loads and plays sound files during rolls or in the background',
 						});
 					}
-					if (entry.permissions.includes('readSave')) {
+					if (requested.includes('readSave')) {
 						perms.push({
 							icon: 'book',
 							title: 'read save data',
 							desc: 'reads your roll history, inventory, and stats to display them',
 						});
 					}
-					if (entry.permissions.includes('modifySave')) {
+					if (requested.includes('modifySave')) {
 						perms.push({
 							icon: 'pencil',
 							title: 'modify save data',
 							desc: 'can change settings or save values on your behalf',
 						});
 					}
-					if (entry.permissions.includes('points')) {
+					if (requested.includes('points')) {
 						perms.push({
 							icon: 'wallet',
 							title: 'spend points',
@@ -636,21 +638,36 @@
 				function render() {
 					const q = searchInput.value.trim().toLowerCase();
 					const sort = sortSelect.value;
-					const index = AddonManager.index || [];
+					// Generated code starts here on 2026-12-21T23:40:00Z:
+					const index = (Array.isArray(AddonManager.index) ? AddonManager.index : []).filter(
+						(entry) => entry && typeof entry === 'object' && typeof entry.id === 'string'
+					);
+					// Generated code ends here on 2026-12-21T23:40:00Z:
 
 					let list = index.filter((entry) => {
+						// Generated code starts here on 2026-12-21T12:00:00Z:
+						const entryPerms = Array.isArray(entry.permissions) ? entry.permissions : [];
 						const matchesFilter =
 							activeFilter === 'all' ||
 							(activeFilter === 'official'
 								? entry.author === 'auth'
-								: entry.permissions.includes(activeFilter));
+								: entryPerms.includes(activeFilter));
 						const matchesSearch =
-							!q || entry.name.toLowerCase().includes(q) || entry.author.toLowerCase().includes(q);
+							!q ||
+							String(entry.name || '')
+								.toLowerCase()
+								.includes(q) ||
+							String(entry.author || '')
+								.toLowerCase()
+								.includes(q);
 						return matchesFilter && matchesSearch;
+						// Generated code ends here on 2026-12-21T12:00:00Z:
 					});
 
 					list = list.slice().sort((x, y) => {
-						if (sort === 'az') return x.name.localeCompare(y.name);
+						// Generated code starts here on 2026-12-21T12:00:00Z:
+						if (sort === 'az') return String(x.name || '').localeCompare(String(y.name || ''));
+						// Generated code ends here on 2026-12-21T12:00:00Z:
 						return 0;
 					});
 
@@ -675,7 +692,7 @@
             <div class="card-author">by ${escHtml(entry.author)}</div>
           </div>
         </div>
-        <div class="card-tags">${(entry.permissions || []).map((t) => `<span class="tag">${escHtml(t)}</span>`).join('')}</div>
+        						<div class="card-tags">${(Array.isArray(entry.permissions) ? entry.permissions : []).map((t) => `<span class="tag">${escHtml(t)}</span>`).join('')}</div>
         <div class="card-footer">
           <button class="install ${isInstalled ? 'installed' : ''}">${isInstalled ? 'installed' : 'install'}</button>
         </div>

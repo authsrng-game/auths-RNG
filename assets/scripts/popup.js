@@ -174,10 +174,13 @@ console.log(performance.now());
 			box.appendChild(msgEl);
 			box.setAttribute('aria-describedby', msgEl.id);
 
+			// Generated code starts here on 2026-12-21T13:30:00Z:
+			const cancelBtn = makeButton('cancel', BTN_CANCEL, () => finish(false));
 			function handler(e) {
-				if (e.key === 'Enter') finish(true);
+				if (e.key === 'Enter' && e.target !== cancelBtn) finish(true);
 				if (e.key === 'Escape') finish(false);
 			}
+			// Generated code ends here on 2026-12-21T13:30:00Z:
 
 			const finish = (result) => {
 				document.removeEventListener('keydown', handler);
@@ -189,12 +192,7 @@ console.log(performance.now());
 			_activeOverlayCleanup = () => finish(false);
 
 			const okBtn = makeButton('ok', BTN_PRIMARY, () => finish(true));
-			box.appendChild(
-				makeBtnRow(
-					makeButton('cancel', BTN_CANCEL, () => finish(false)),
-					okBtn
-				)
-			);
+			box.appendChild(makeBtnRow(cancelBtn, okBtn));
 
 			overlay.addEventListener('click', (e) => {
 				if (e.target === overlay) finish(false);

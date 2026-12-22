@@ -232,7 +232,16 @@
 			luckBoostActive,
 			rollNumber
 		) {
-			const idx = rarities.findIndex((r) => r.name === rarity.name);
+			// Generated code starts here on 2026-12-21T23:10:00Z:
+			// Cache rarity name -> index lookups instead of scanning the full list each call.
+			let cache = this._rarityIndexCache;
+			if (!cache || cache.src !== rarities || cache.len !== rarities.length) {
+				const map = new Map();
+				for (let i = 0; i < rarities.length; i++) map.set(rarities[i].name, i);
+				cache = this._rarityIndexCache = { src: rarities, len: rarities.length, map };
+			}
+			const idx = cache.map.has(rarity.name) ? cache.map.get(rarity.name) : -1;
+			// Generated code ends here on 2026-12-21T23:10:00Z:
 			if (idx === -1) return 0;
 			const { weights, totalWeight } = this._buildWeightTable(
 				rarities,
@@ -281,12 +290,21 @@
 		keys.forEach((k) => parsed[k] && roller[k].deserialize(parsed[k]));
 	}
 
-	function save() {
+	// Generated code starts here on 2026-12-21T15:00:00Z:
+	let _lastSavedJson = null;
+	// Generated code ends here on 2026-12-21T15:00:00Z:
+	function save(skipUnchanged) {
 		try {
 			if (typeof localStorage === 'undefined') return;
 			const snap = { rngState: rng.getState() };
 			TRACKERS.forEach((k) => (snap[k] = roller[k].serialize()));
-			localStorage.setItem(STORAGE_KEY, JSON.stringify(snap));
+			// Generated code starts here on 2026-12-21T15:00:00Z:
+			const json = JSON.stringify(snap);
+			if (skipUnchanged && json === _lastSavedJson && localStorage.getItem(STORAGE_KEY) === json)
+				return;
+			_lastSavedJson = json;
+			localStorage.setItem(STORAGE_KEY, json);
+			// Generated code ends here on 2026-12-21T15:00:00Z:
 		} catch (err) {
 			root.PlushLog.warn('save', 'failed to save', err);
 		}
@@ -326,7 +344,12 @@
 	}
 
 	load();
-	setInterval(save, AUTOSAVE_MS);
+	// Generated code starts here on 2026-12-21T15:00:00Z:
+	// Skip hidden autosaves and unchanged RNG snapshots; explicit saves still always write.
+	setInterval(() => {
+		if (!document.hidden) save(true);
+	}, AUTOSAVE_MS);
+	// Generated code ends here on 2026-12-21T15:00:00Z:
 
 	root.Plush = {
 		version: VERSION,

@@ -43,6 +43,10 @@
 	let loopTimer = null;
 	let pollTimer = null;
 	let retryTimer = null;
+	// Generated code starts here on 2026-12-22T01:45:00Z:
+	let leaseStartTimer = null;
+	let leaseTimer = null;
+	// Generated code ends here on 2026-12-22T01:45:00Z:
 	let retryDelay = 30000;
 	let bootOverlay = null;
 	let pill = null;
@@ -339,11 +343,21 @@
 		clearInterval(loopTimer);
 		clearInterval(pollTimer);
 		clearTimeout(retryTimer);
+		// Generated code starts here on 2026-12-22T01:45:00Z:
+		clearTimeout(leaseStartTimer);
+		clearInterval(leaseTimer);
+		leaseStartTimer = leaseTimer = null;
+		// Generated code ends here on 2026-12-22T01:45:00Z:
 		loopTimer = pollTimer = pushTimer = retryTimer = null;
 	}
 
 	function startTimers() {
-		if (!loopTimer) loopTimer = setInterval(() => maybePush('loop'), 30000);
+		// Generated code starts here on 2026-12-21T15:00:00Z:
+		if (!loopTimer)
+			loopTimer = setInterval(() => {
+				if (!document.hidden) maybePush('loop');
+			}, 30000);
+		// Generated code ends here on 2026-12-21T15:00:00Z:
 		if (!pollTimer)
 			pollTimer = setInterval(() => {
 				if (!document.hidden) checkRemote();
@@ -927,6 +941,11 @@
 					return;
 				}
 				console.warn('[sync] lock acquire error:', e);
+				// Generated code starts here on 2026-12-22T01:53:57Z:
+				// If the Web Locks API fails unexpectedly, fall back to the lease lock instead of
+				// leaving the boot overlay stuck forever.
+				acquireWithLease();
+				// Generated code ends here on 2026-12-22T01:53:57Z:
 			});
 	}
 
@@ -938,6 +957,7 @@
 				return null;
 			}
 		};
+		// Generated code starts here on 2026-12-22T01:45:00Z:
 		window.addEventListener('pagehide', () => {
 			const c = read();
 			if (c && c.id === tabId) origRemove.call(LS, LEASE_KEY);
@@ -945,16 +965,24 @@
 		const cur = read();
 		if (cur && cur.id !== tabId && Date.now() - cur.ts < 7000) return onLockLost(false);
 		origSet.call(LS, LEASE_KEY, JSON.stringify({ id: tabId, ts: Date.now() }));
-		setTimeout(() => {
+		clearTimeout(leaseStartTimer);
+		leaseStartTimer = setTimeout(() => {
+			leaseStartTimer = null;
 			const now = read();
 			if (!now || now.id !== tabId) return onLockLost(false);
 			onLockHeld();
-			setInterval(() => {
+			clearInterval(leaseTimer);
+			leaseTimer = setInterval(() => {
 				const c = read();
-				if (c && c.id !== tabId) return onLockLost(true);
+				if (c && c.id !== tabId) {
+					stopTimers();
+					onLockLost(true);
+					return;
+				}
 				origSet.call(LS, LEASE_KEY, JSON.stringify({ id: tabId, ts: Date.now() }));
 			}, 2500);
 		}, 200);
+		// Generated code ends here on 2026-12-22T01:45:00Z:
 	}
 
 	async function flush() {
@@ -1043,7 +1071,12 @@
 				status: r.status,
 			});
 		}
-		return r.status === 200 ? r.data.entries : null;
+		// Generated code starts here on 2026-12-22T01:53:57Z:
+		if (r.status !== 200) return null;
+		return Array.isArray(r.data.entries)
+			? r.data.entries.filter((e) => e && typeof e === 'object')
+			: null;
+		// Generated code ends here on 2026-12-22T01:53:57Z:
 	}
 
 	async function syncNow() {
