@@ -276,8 +276,7 @@
 						? Math.floor(participantCountRaw)
 						: 0;
 				const unreadRaw = Number(t.unread);
-				const unreadCount =
-					Number.isFinite(unreadRaw) && unreadRaw > 0 ? Math.floor(unreadRaw) : 0;
+				const unreadCount = Number.isFinite(unreadRaw) && unreadRaw > 0 ? Math.floor(unreadRaw) : 0;
 				const nameLabel = t.isGroup
 					? `${iconMarkup('users')} ${escHtml(t.withUsername)} <span style="opacity:0.5;font-size:0.85em;">(${participantCount})</span>`
 					: escHtml(t.withUsername);

@@ -200,7 +200,8 @@ OH MY GOD
 							const safeLink = (v) => {
 								try {
 									const parsed = new URL(String(v));
-									if (parsed.protocol === 'https:' || parsed.protocol === 'http:') return parsed.href;
+									if (parsed.protocol === 'https:' || parsed.protocol === 'http:')
+										return parsed.href;
 								} catch (_) {}
 								return '';
 							};

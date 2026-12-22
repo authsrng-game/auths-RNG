@@ -327,9 +327,7 @@
 
 		const mergeVars = p.vars && typeof p.vars === 'object' && !Array.isArray(p.vars) ? p.vars : {};
 		const mergeSettings =
-			p.settings && typeof p.settings === 'object' && !Array.isArray(p.settings)
-				? p.settings
-				: {};
+			p.settings && typeof p.settings === 'object' && !Array.isArray(p.settings) ? p.settings : {};
 		const merged = {
 			name: p.name,
 			__v: PRESET_SCHEMA_VERSION,

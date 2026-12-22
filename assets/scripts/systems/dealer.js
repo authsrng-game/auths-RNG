@@ -169,9 +169,7 @@
 								: typeof rawBest === 'string' && rawBest.trim() !== ''
 									? Number(rawBest)
 									: NaN;
-						a.dealerBest = Number.isFinite(best)
-							? best
-							: Math.max(...a.dealerHand.map(Number));
+						a.dealerBest = Number.isFinite(best) ? best : Math.max(...a.dealerHand.map(Number));
 						if (typeof a.tell !== 'string') a.tell = '';
 						// Generated code ends here on 2026-12-21T23:25:00Z:
 					}

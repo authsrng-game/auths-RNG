@@ -33,14 +33,9 @@ function isValidAddonEntry(entry) {
 		entry.version.includes('..')
 	)
 		return false;
-	if (typeof entry.entry !== 'string' || !entry.entry || entry.entry.length > 200)
-		return false;
+	if (typeof entry.entry !== 'string' || !entry.entry || entry.entry.length > 200) return false;
 	const segments = entry.entry.split('/');
-	if (
-		segments.some(
-			(seg) => !seg || seg === '.' || seg === '..' || !/^[A-Za-z0-9._-]+$/.test(seg)
-		)
-	)
+	if (segments.some((seg) => !seg || seg === '.' || seg === '..' || !/^[A-Za-z0-9._-]+$/.test(seg)))
 		return false;
 	if (!/\.js$/i.test(entry.entry)) return false;
 	return true;

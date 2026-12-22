@@ -27,7 +27,10 @@ console.log(performance.now());
 		try {
 			if (approved && typeof code === 'string' && code.trim()) {
 				localStorage.setItem(APPROVAL_KEY, customCodeHash(code));
-			} else if (typeof code === 'string' && localStorage.getItem(APPROVAL_KEY) === customCodeHash(code)) {
+			} else if (
+				typeof code === 'string' &&
+				localStorage.getItem(APPROVAL_KEY) === customCodeHash(code)
+			) {
 				localStorage.removeItem(APPROVAL_KEY);
 			}
 		} catch (_) {}

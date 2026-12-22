@@ -175,14 +175,9 @@
 							return Object.assign({}, c, {
 								stars,
 								index: Number.isFinite(idx) && idx > 0 ? Math.floor(idx) : i + 1,
-								createdAt:
-									Number.isFinite(createdAt) && createdAt > 0 ? createdAt : fallbackNow,
-								totalRolls:
-									Number.isFinite(totalRolls) && totalRolls >= 0 ? totalRolls : 0,
-								shardsPerHour: stars.reduce(
-									(sum, s) => sum + shardsPerHourForStar(s.chance),
-									0
-								),
+								createdAt: Number.isFinite(createdAt) && createdAt > 0 ? createdAt : fallbackNow,
+								totalRolls: Number.isFinite(totalRolls) && totalRolls >= 0 ? totalRolls : 0,
+								shardsPerHour: stars.reduce((sum, s) => sum + shardsPerHourForStar(s.chance), 0),
 							});
 						})
 				: [];
