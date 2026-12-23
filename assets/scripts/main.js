@@ -98,10 +98,7 @@ let notifications = (() => {
 			.map((n, i) => {
 				const ts = Number(n.ts);
 				return {
-					id:
-						typeof n.id === 'string' && n.id
-							? n.id
-							: now.toString(36) + i.toString(36),
+					id: typeof n.id === 'string' && n.id ? n.id : now.toString(36) + i.toString(36),
 					text: typeof n.text === 'string' ? n.text : String(n.text ?? ''),
 					ts: Number.isFinite(ts) && ts > 0 ? ts : now,
 					read: n.read === true || n.read === 'true' || n.read === 1,

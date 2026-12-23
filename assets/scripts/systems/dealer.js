@@ -186,8 +186,7 @@
 								: typeof rawIdx === 'string' && rawIdx.trim() !== ''
 									? Number(rawIdx)
 									: NaN;
-						a.chosenIdx =
-							Number.isInteger(idx) && idx >= 0 && idx < playerHand.length ? idx : null;
+						a.chosenIdx = Number.isInteger(idx) && idx >= 0 && idx < playerHand.length ? idx : null;
 						a.stake = [0.5, 1, 2].includes(Number(a.stake)) ? Number(a.stake) : 1;
 						const rawBest = a.dealerBest;
 						const best =
