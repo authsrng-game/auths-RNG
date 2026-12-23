@@ -389,11 +389,13 @@
 
 		function render() {
 			const q = input.value.trim().toLowerCase();
-			shown = items.filter(
-				(it) =>
-					!isLocked(it.page) &&
-					(!q || it.label.toLowerCase().indexOf(q) !== -1 || PAGES[it.page].name.indexOf(q) !== -1)
-			);
+			shown = items.filter((it) => {
+				if (it.hidden || isLocked(it.page)) return false;
+				if (!q) return true;
+				const label = String(it.label || '').toLowerCase();
+				const pageName = String((PAGES[it.page] && PAGES[it.page].name) || '').toLowerCase();
+				return label.indexOf(q) !== -1 || pageName.indexOf(q) !== -1;
+			});
 			sel = Math.min(sel, Math.max(0, shown.length - 1));
 			list.innerHTML = '';
 			shown.forEach((it, idx) => {
@@ -755,10 +757,17 @@ body.legacy-mode .nv-live{display:none}
 	function init() {
 		try {
 			if (new URLSearchParams(location.search).get('nav') === 'reset') {
-				const s = JSON.parse(localStorage.getItem('userSettings') || '{}');
+				let s = {};
+				try {
+					const parsed = JSON.parse(localStorage.getItem('userSettings') || '{}');
+					if (parsed && typeof parsed === 'object' && !Array.isArray(parsed)) s = parsed;
+				} catch (_) {}
 				delete s.navStyle;
 				delete s.navConfig;
 				localStorage.setItem('userSettings', JSON.stringify(s));
+				if (typeof window.invalidateUserSettingsCache === 'function') {
+					window.invalidateUserSettingsCache();
+				}
 			}
 		} catch (_) {}
 

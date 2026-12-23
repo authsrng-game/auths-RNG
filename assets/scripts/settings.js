@@ -29,6 +29,97 @@
 
 	let savedSettings = {};
 
+	const SETTINGS_DEFAULTS = {
+		theme: 'black',
+		customHex: '#0e0e0e',
+		customTextHex: '#dcdcdc',
+		textSize: 16,
+		rgb: false,
+		wacky: false,
+		chaos: false,
+		music: 'default',
+		font: 'default',
+		season: 'none',
+		dev: false,
+		muted: false,
+		particleDensity: 'medium',
+		bgPattern: 'none',
+		customRollText: '',
+		legacyMode: false,
+		inventoryStyle: 'compact',
+		spinnerStyle: 'slot',
+		rollBtnSize: 'normal',
+		accentColor: '#dcdcdc',
+		blurPanels: false,
+		hideCursor: false,
+		hideLuckBreakdown: false,
+		compactMode: false,
+		reduceMotion: false,
+		highContrast: false,
+		largeTargets: false,
+		rollSound: 'none',
+		rareThreshold: 1000,
+		confettiThreshold: 0,
+		autoSellThreshold: 0,
+		cutsceneThreshold: 0,
+		rawNumbers: false,
+		muteAll: false,
+		pauseBuffs: false,
+		luckCap: 0,
+	};
+
+	// Loaded/imported settings can come from old or hand-edited saves. Normalize known fields
+	// before merging so a wrong type cannot crash applyVisuals/applyMusic mid-init.
+	function sanitizeSettings(raw, defaults) {
+		const source = raw && typeof raw === 'object' && !Array.isArray(raw) ? raw : {};
+		const out = { ...source };
+		for (const key of Object.keys(defaults)) {
+			const def = defaults[key];
+			const val = source[key];
+			if (typeof def === 'boolean') {
+				out[key] =
+					typeof val === 'boolean'
+						? val
+						: val === 'true' || val === 1
+							? true
+							: val === 'false' || val === 0
+								? false
+								: def;
+			} else if (typeof def === 'number') {
+				const n =
+					typeof val === 'number'
+						? val
+						: typeof val === 'string' && val.trim() !== ''
+							? Number(val)
+							: NaN;
+				if (!Number.isFinite(n)) out[key] = def;
+				else if (key === 'textSize') out[key] = n > 0 ? n : def;
+				else out[key] = Math.max(0, n);
+			} else if (typeof def === 'string') {
+				out[key] = typeof val === 'string' ? val : def;
+			}
+		}
+		if ('glowEnabled' in source) {
+			out.glowEnabled =
+				typeof source.glowEnabled === 'boolean'
+					? source.glowEnabled
+					: source.glowEnabled === 'true' || source.glowEnabled === 1;
+		}
+		for (const key of ['glowCount', 'glowSize', 'glowOpacity', 'glowSpeed']) {
+			if (!(key in source)) continue;
+			const n = Number(source[key]);
+			if (Number.isFinite(n) && n >= 0) out[key] = n;
+			else delete out[key];
+		}
+		if ('navStyle' in source && typeof source.navStyle !== 'string') delete out.navStyle;
+		if (
+			'navConfig' in source &&
+			(!source.navConfig || typeof source.navConfig !== 'object' || Array.isArray(source.navConfig))
+		)
+			delete out.navConfig;
+		return out;
+	}
+
 	// Music guard::::: THE fix for the tidal wave bug. This was the reason why my ears genuinely ached after when I discovered the bug. Phenomenal. fuck
 	// We only ever start/change audio when the key actually changes.
 	let _activeMusicKey = null; // e.g. 'default', 'custom_1', or '__muted__'
@@ -2434,8 +2525,9 @@
 						window.showAlert('settings data is not valid');
 						return;
 					}
+					const clean = sanitizeSettings(s, SETTINGS_DEFAULTS);
 					try {
-						localStorage.setItem('userSettings', rawSettings);
+						localStorage.setItem('userSettings', JSON.stringify(clean));
 					} catch (e) {
 						window.showAlert('could not save settings: ' + (e.message || 'storage full'));
 						return;
@@ -2443,10 +2535,10 @@
 					if (typeof window.invalidateUserSettingsCache === 'function')
 						window.invalidateUserSettingsCache();
 					try {
-						applyVisuals(s);
-						applyMusic(s);
-						syncUIToSettings(s);
-						savedSettings = s;
+						savedSettings = clean;
+						applyVisuals(clean);
+						applyMusic(clean);
+						syncUIToSettings(clean);
 					} catch (_) {}
 					// Generated code ends here on 2026-12-22T01:45:00Z:
 					window.showAlert('settings imported! reloading...');
@@ -2542,46 +2634,7 @@
 			loaded = JSON.parse(localStorage.getItem('userSettings') || '{}');
 		} catch (_) {}
 
-		const defaults = {
-			theme: 'black',
-			customHex: '#0e0e0e',
-			customTextHex: '#dcdcdc',
-			textSize: 16,
-			rgb: false,
-			wacky: false,
-			chaos: false,
-			music: 'default',
-			font: 'default',
-			season: 'none',
-			dev: false,
-			muted: false,
-			particleDensity: 'medium',
-			bgPattern: 'none',
-			customRollText: '',
-			legacyMode: false,
-			inventoryStyle: 'compact',
-			spinnerStyle: 'slot',
-			rollBtnSize: 'normal',
-			accentColor: '#dcdcdc',
-			blurPanels: false,
-			hideCursor: false,
-			hideLuckBreakdown: false,
-			compactMode: false,
-			reduceMotion: false,
-			highContrast: false,
-			largeTargets: false,
-			rollSound: 'none',
-			rareThreshold: 1000,
-			confettiThreshold: 0,
-			autoSellThreshold: 0,
-			cutsceneThreshold: 0,
-			rawNumbers: false,
-			muteAll: false,
-			pauseBuffs: false,
-			luckCap: 0,
-		};
-
-		savedSettings = { ...defaults, ...loaded };
+		savedSettings = sanitizeSettings(loaded, SETTINGS_DEFAULTS);
 		applyVisuals(savedSettings);
 		await applyMusic(savedSettings);
 		syncUIToSettings(savedSettings); // sync UI first
@@ -2607,7 +2660,9 @@
 	// Expose globals
 	window.applySettings = async function (settings) {
 		await settingsReadyPromise;
-		savedSettings = { ...savedSettings, ...settings };
+		const patch =
+			settings && typeof settings === 'object' && !Array.isArray(settings) ? settings : {};
+		savedSettings = sanitizeSettings({ ...savedSettings, ...patch }, SETTINGS_DEFAULTS);
 		try {
 			localStorage.setItem('userSettings', JSON.stringify(savedSettings));
 		} catch (_) {}

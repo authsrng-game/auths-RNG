@@ -119,11 +119,12 @@
 			} catch (_) {}
 		}
 		const val = parseInt(raw || '0', 10);
-		return Number.isNaN(val) ? 0 : val;
+		return Number.isNaN(val) ? 0 : Math.max(0, val);
 	}
 	// Generated code ends here on 2026-03-31T22:00:00Z:
 	function setTrust(v) {
-		localStorage.setItem(TRUST_KEY, String(Math.max(0, v)));
+		const n = Number(v);
+		localStorage.setItem(TRUST_KEY, String(Number.isFinite(n) ? Math.max(0, Math.floor(n)) : 0));
 	}
 	// Generated code starts here on 2026-12-07T13:25:00Z:
 	// Corrupt or legacy save values must not break the whole mutation page.
@@ -540,9 +541,7 @@
 	);
 
 	function renderShop(container) {
-		const fresh = container.cloneNode(false);
-		container.parentNode.replaceChild(fresh, container);
-		container = fresh;
+		if (!container) return;
 		const owned = getOwned();
 		const active = getActive();
 		const trust = getTrust();
@@ -600,6 +599,9 @@
 		html += `</div>`;
 		container.innerHTML = html;
 
+		// Render in place and bind once so re-rendering a detached/stale mount cannot throw.
+		if (container._trustShopBound) return;
+		container._trustShopBound = true;
 		container.addEventListener('click', (e) => {
 			const btn = e.target.closest('[data-action]');
 			if (!btn) return;

@@ -91,7 +91,23 @@ const NOTIF_MAX = 200; // cap stored; badge shows 100+ beyond 99
 let notifications = (() => {
 	try {
 		const parsed = JSON.parse(localStorage.getItem(NOTIF_KEY) || '[]');
-		return Array.isArray(parsed) ? parsed.filter((n) => n && typeof n === 'object') : [];
+		if (!Array.isArray(parsed)) return [];
+		const now = Date.now();
+		return parsed
+			.filter((n) => n && typeof n === 'object' && !Array.isArray(n))
+			.map((n, i) => {
+				const ts = Number(n.ts);
+				return {
+					id:
+						typeof n.id === 'string' && n.id
+							? n.id
+							: now.toString(36) + i.toString(36),
+					text: typeof n.text === 'string' ? n.text : String(n.text ?? ''),
+					ts: Number.isFinite(ts) && ts > 0 ? ts : now,
+					read: n.read === true || n.read === 'true' || n.read === 1,
+				};
+			})
+			.slice(-NOTIF_MAX);
 	} catch (_) {
 		return [];
 	}
@@ -1942,7 +1958,10 @@ function showRollChoice(res, onDone) {
 	document.getElementById('rollChoiceSellAmt').textContent = `sell value: ${formatNum(pts)} pts`;
 	modal.style.display = 'flex';
 
+	let finished = false;
 	const cleanup = (fn) => {
+		if (finished) return;
+		finished = true;
 		modal.style.display = 'none';
 		fn();
 		onDone();
@@ -2448,7 +2467,10 @@ function addNotification(text) {
 }
 
 function formatNotifTime(ts) {
-	const d = new Date(ts);
+	const tsNum = Number(ts);
+	if (!Number.isFinite(tsNum)) return '';
+	const d = new Date(tsNum);
+	if (Number.isNaN(d.getTime())) return '';
 	const now = new Date();
 	const isToday = d.toDateString() === now.toDateString();
 	const h = d.getHours(),
@@ -3219,8 +3241,11 @@ function getUserSettings() {
 	try {
 		const settingsStr = localStorage.getItem('userSettings');
 		if (settingsStr) {
-			_cachedUserSettings = JSON.parse(settingsStr);
-			return _cachedUserSettings;
+			const parsed = JSON.parse(settingsStr);
+			if (parsed && typeof parsed === 'object' && !Array.isArray(parsed)) {
+				_cachedUserSettings = parsed;
+				return _cachedUserSettings;
+			}
 		}
 	} catch (e) {}
 	_cachedUserSettings = {};
@@ -3240,7 +3265,8 @@ window.addEventListener('storage', (e) => {
 function checkMuteSettings() {
 	try {
 		const settings = getUserSettings();
-		if (settings && (settings.muted || settings.muteAll)) {
+		const isTrue = (v) => v === true || v === 1 || v === 'true';
+		if (settings && (isTrue(settings.muted) || isTrue(settings.muteAll))) {
 			backgroundMusic.pause();
 			backgroundMusic.volume = 0;
 			return true;
@@ -3644,9 +3670,13 @@ const ls = localStorage.getItem(LUCK_KEY);
 if (ls) {
 	try {
 		const obj = JSON.parse(ls);
-		if (obj.active && obj.endTime > Date.now()) {
+		const endTime = obj && typeof obj === 'object' ? Number(obj.endTime) : NaN;
+		// While buffs are paused the boost clock is frozen at pauseStartedAt, so compare against
+		// that timestamp instead of wall time or a reload would silently drop the active boost.
+		const restoreNow = buffsPaused && pauseStartedAt > 0 ? pauseStartedAt : Date.now();
+		if (obj && obj.active && Number.isFinite(endTime) && endTime > restoreNow) {
 			luckBoostActive = true;
-			luckBoostEndTime = obj.endTime;
+			luckBoostEndTime = endTime;
 			// Generated code starts here on 2026-12-07T00:00:00Z:
 			// Restored boosts must be folded into the luck multiplier immediately.
 			recalcLuckMultiplier();
@@ -3658,7 +3688,9 @@ if (ls) {
 		} else {
 			localStorage.removeItem(LUCK_KEY);
 		}
-	} catch {}
+	} catch {
+		localStorage.removeItem(LUCK_KEY);
+	}
 }
 
 // Generated code starts here on 2026-11-04T00:00:00Z:
@@ -3743,9 +3775,15 @@ const weeklyBtn = document.getElementById('weeklyBtn');
 const weeklyStatus = document.getElementById('weeklyStatus');
 
 function loadWeeklyData() {
+	const rawLast = localStorage.getItem('weekly_lastClaim');
+	const parsedLast = Number(rawLast);
+	const rawStreak = Number(localStorage.getItem('weekly_streak') || 0);
 	return {
-		lastClaim: localStorage.getItem('weekly_lastClaim'),
-		streak: Number(localStorage.getItem('weekly_streak') || 0),
+		lastClaim:
+			rawLast !== null && rawLast !== '' && Number.isFinite(parsedLast) && parsedLast > 0
+				? rawLast
+				: null,
+		streak: Number.isFinite(rawStreak) && rawStreak > 0 ? Math.floor(rawStreak) : 0,
 	};
 }
 
@@ -3817,9 +3855,10 @@ function getToday() {
 }
 
 function loadDailyData() {
+	const rawStreak = Number(localStorage.getItem('daily_streak') || 0);
 	return {
 		lastClaim: localStorage.getItem('daily_lastClaim'),
-		streak: Number(localStorage.getItem('daily_streak') || 0),
+		streak: Number.isFinite(rawStreak) && rawStreak > 0 ? Math.floor(rawStreak) : 0,
 	};
 }
 

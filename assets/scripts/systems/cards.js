@@ -617,8 +617,8 @@
 		// Generated code starts here on 2026-12-22T01:45:00Z:
 		// Guard against non-finite or absurd counts so granting cannot hang the game.
 		const parsedCount = Number(count);
-		if (!Number.isFinite(parsedCount)) return null;
-		const amount = Math.min(100000, Math.max(1, Math.floor(parsedCount || 1)));
+		if (!Number.isFinite(parsedCount) || parsedCount <= 0) return null;
+		const amount = Math.min(100000, Math.max(1, Math.floor(parsedCount)));
 		// Generated code ends here on 2026-12-22T01:45:00Z:
 		for (let i = 0; i < amount; i++) last = grantExclusiveRarity(rarity);
 		updateExclusiveCollectedCounter();

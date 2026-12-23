@@ -135,11 +135,14 @@ console.log(performance.now());
 			box.appendChild(msgEl);
 			box.setAttribute('aria-describedby', msgEl.id);
 
+			let settled = false;
 			function handler(e) {
 				if (e.key === 'Enter' || e.key === 'Escape') close();
 			}
 
 			const close = () => {
+				if (settled) return;
+				settled = true;
 				document.removeEventListener('keydown', handler);
 				_activeOverlayCleanup = null;
 				overlay.remove();
@@ -157,7 +160,9 @@ console.log(performance.now());
 			document.addEventListener('keydown', handler);
 
 			mount(overlay, box);
-			setTimeout(() => okBtn.focus(), 50);
+			setTimeout(() => {
+				if (document.body.contains(okBtn)) okBtn.focus();
+			}, 50);
 		});
 	};
 
@@ -185,7 +190,10 @@ console.log(performance.now());
 			}
 			// Generated code ends here on 2026-12-21T13:30:00Z:
 
+			let settled = false;
 			const finish = (result) => {
+				if (settled) return;
+				settled = true;
 				document.removeEventListener('keydown', handler);
 				_activeOverlayCleanup = null;
 				overlay.remove();
@@ -203,7 +211,9 @@ console.log(performance.now());
 			document.addEventListener('keydown', handler);
 
 			mount(overlay, box);
-			setTimeout(() => okBtn.focus(), 50);
+			setTimeout(() => {
+				if (document.body.contains(okBtn)) okBtn.focus();
+			}, 50);
 		});
 	};
 
@@ -236,7 +246,10 @@ console.log(performance.now());
 				}
 			}
 
+			let settled = false;
 			const finish = (value) => {
+				if (settled) return;
+				settled = true;
 				document.removeEventListener('keydown', handler);
 				_activeOverlayCleanup = null;
 				overlay.remove();
@@ -254,7 +267,9 @@ console.log(performance.now());
 			});
 
 			mount(overlay, box);
-			setTimeout(() => input.focus(), 50);
+			setTimeout(() => {
+				if (document.body.contains(input)) input.focus();
+			}, 50);
 		});
 	};
 	// Generated code ends here on 2026-10-26T12:00:00Z:

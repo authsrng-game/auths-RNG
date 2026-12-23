@@ -84,6 +84,22 @@
 	function rnd() {
 		return typeof Plush !== 'undefined' ? Plush.float() : Math.random();
 	}
+	function escHtml(s) {
+		return String(s)
+			.replace(/&/g, '&amp;')
+			.replace(/</g, '&lt;')
+			.replace(/>/g, '&gt;')
+			.replace(/"/g, '&quot;')
+			.replace(/'/g, '&#39;');
+	}
+	function isValidRank(v) {
+		return Number.isInteger(v) && v >= 2 && v <= 14;
+	}
+	function sanitizeRanks(list) {
+		return Array.isArray(list)
+			? list.map((v) => (typeof v === 'number' ? v : Number(v))).filter(isValidRank)
+			: [];
+	}
 
 	function isUnlocked() {
 		return localStorage.getItem('dealerUnlocked') === '1';
@@ -123,7 +139,13 @@
 			const wins = Number(data.wins);
 			data.wins = Number.isFinite(wins) && wins > 0 ? Math.floor(wins) : 0;
 			data.log = Array.isArray(data.log) ? data.log : [];
-			data.dead = !!data.dead;
+			data.dead = data.dead === true || data.dead === 1 || data.dead === 'true';
+			data.metWelcome =
+				data.metWelcome === true || data.metWelcome === 1 || data.metWelcome === 'true';
+			const killedAt = Number(data.killedAt);
+			data.killedAt = Number.isFinite(killedAt) && killedAt > 0 ? killedAt : 0;
+			const nextDripAt = Number(data.nextDripAt);
+			data.nextDripAt = Number.isFinite(nextDripAt) && nextDripAt > 0 ? nextDripAt : 0;
 			if (data.session && (typeof data.session !== 'object' || Array.isArray(data.session))) {
 				data.session = null;
 			}
@@ -137,19 +159,24 @@
 				s.tier = Math.min(3, Math.max(0, Math.floor(num(s.tier, 0))));
 				s.handsPlayed = Math.max(0, Math.floor(num(s.handsPlayed, 0)));
 				s.correctReads = Math.max(0, Math.floor(num(s.correctReads, 0)));
-				if (!Array.isArray(s.deck)) s.deck = [...RANKS];
-				if (!Array.isArray(s.discard)) s.discard = [];
+				s.deck = sanitizeRanks(s.deck);
+				s.discard = sanitizeRanks(s.discard);
+				if (!s.deck.length) {
+					s.deck = [...RANKS];
+					s.discard = [];
+				}
 				if (s.active) {
 					const a = s.active;
-					const validHands =
-						typeof a === 'object' &&
-						Array.isArray(a.playerHand) &&
-						a.playerHand.length > 0 &&
-						Array.isArray(a.dealerHand) &&
-						a.dealerHand.length > 0;
+					const playerHand =
+						a && typeof a === 'object' && !Array.isArray(a) ? sanitizeRanks(a.playerHand) : [];
+					const dealerHand =
+						a && typeof a === 'object' && !Array.isArray(a) ? sanitizeRanks(a.dealerHand) : [];
+					const validHands = playerHand.length > 0 && dealerHand.length > 0;
 					if (!validHands) {
 						s.active = null;
 					} else {
+						a.playerHand = playerHand;
+						a.dealerHand = dealerHand;
 						// Generated code starts here on 2026-12-21T23:25:00Z:
 						// Do not treat null/empty chosenIdx as 0; that selected the first card on reload.
 						const rawIdx = a.chosenIdx;
@@ -160,7 +187,7 @@
 									? Number(rawIdx)
 									: NaN;
 						a.chosenIdx =
-							Number.isInteger(idx) && idx >= 0 && idx < a.playerHand.length ? idx : null;
+							Number.isInteger(idx) && idx >= 0 && idx < playerHand.length ? idx : null;
 						a.stake = [0.5, 1, 2].includes(Number(a.stake)) ? Number(a.stake) : 1;
 						const rawBest = a.dealerBest;
 						const best =
@@ -169,7 +196,7 @@
 								: typeof rawBest === 'string' && rawBest.trim() !== ''
 									? Number(rawBest)
 									: NaN;
-						a.dealerBest = Number.isFinite(best) ? best : Math.max(...a.dealerHand.map(Number));
+						a.dealerBest = dealerHand.includes(best) ? best : Math.max(...dealerHand);
 						if (typeof a.tell !== 'string') a.tell = '';
 						// Generated code ends here on 2026-12-21T23:25:00Z:
 					}
@@ -211,8 +238,12 @@
 	function drawCards(session, n) {
 		// Generated code starts here on 2026-12-07T13:25:00Z:
 		// A malformed saved session could otherwise return undefined cards and poison every hand.
-		if (!Array.isArray(session.deck)) session.deck = [...RANKS];
-		if (!Array.isArray(session.discard)) session.discard = [];
+		session.deck = sanitizeRanks(session.deck);
+		session.discard = sanitizeRanks(session.discard);
+		if (!session.deck.length && session.discard.length) {
+			session.deck = session.discard;
+			session.discard = [];
+		}
 		if (session.deck.length < n) {
 			session.deck = session.deck.concat(session.discard);
 			session.discard = [];
@@ -277,7 +308,16 @@
 		// Generated code starts here on 2026-12-07T12:00:00Z:
 		if (!data.session || !data.session.active) return;
 		// Generated code ends here on 2026-12-07T12:00:00Z:
-		data.session.active.chosenIdx = idx;
+		const hand = data.session.active;
+		const i = Number(idx);
+		if (
+			!Number.isInteger(i) ||
+			!Array.isArray(hand.playerHand) ||
+			i < 0 ||
+			i >= hand.playerHand.length
+		)
+			return;
+		hand.chosenIdx = i;
 		saveData(data);
 		renderDealer();
 	}
@@ -286,7 +326,9 @@
 		// Generated code starts here on 2026-12-07T12:00:00Z:
 		if (!data.session || !data.session.active) return;
 		// Generated code ends here on 2026-12-07T12:00:00Z:
-		data.session.active.stake = stake;
+		const st = Number(stake);
+		if (![0.5, 1, 2].includes(st)) return;
+		data.session.active.stake = st;
 		saveData(data);
 		renderDealer();
 	}
@@ -441,12 +483,12 @@
 			outcome === 'win' ? 'you win.' : outcome === 'lose' ? 'you lose.' : 'you folded.';
 		modal.innerHTML = `
       <div class="modal-content dealer-modal" style="max-width:340px;">
-        <pre class="dealer-ascii-small">${cardBox(playerCard)}   ${cardBox(dealerCard)}</pre>
+        <pre class="dealer-ascii-small">${escHtml(cardBox(playerCard))}   ${escHtml(cardBox(dealerCard))}</pre>
         <div style="font-size:0.75em;opacity:0.5;margin:-6px 0 10px;">you &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp; him</div>
-        <h3 style="margin:0 0 6px;">${outcomeLabel}</h3>
-        <p style="font-style:italic;opacity:0.75;">${text}</p>
-        ${reward ? `<p style="opacity:0.7;">${reward}</p>` : ''}
-        ${tierChanged ? `<p style="color:#f88;font-size:0.85em;">${pick(TIER_UP_LINES)}</p>` : ''}
+        <h3 style="margin:0 0 6px;">${escHtml(outcomeLabel)}</h3>
+        <p style="font-style:italic;opacity:0.75;">${escHtml(text)}</p>
+        ${reward ? `<p style="opacity:0.7;">${escHtml(reward)}</p>` : ''}
+        ${tierChanged ? `<p style="color:#f88;font-size:0.85em;">${escHtml(pick(TIER_UP_LINES))}</p>` : ''}
         <button class="small" id="dealerResultClose">continue</button>
       </div>`;
 		document.body.appendChild(modal);

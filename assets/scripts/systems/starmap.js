@@ -191,12 +191,18 @@
 			data.permanentLuckStacks = num(data.permanentLuckStacks, 0);
 			data.voidMarketLuck = num(data.voidMarketLuck, 0);
 			data.compressionTiers = Math.floor(num(data.compressionTiers, 0));
-			data.shopPurchases =
+			const purchases = {};
+			if (
 				data.shopPurchases &&
 				typeof data.shopPurchases === 'object' &&
 				!Array.isArray(data.shopPurchases)
-					? data.shopPurchases
-					: {};
+			) {
+				Object.keys(data.shopPurchases).forEach((key) => {
+					const n = Number(data.shopPurchases[key]);
+					if (Number.isFinite(n) && n >= 0) purchases[key] = Math.floor(n);
+				});
+			}
+			data.shopPurchases = purchases;
 			_cachedData = data;
 			// Generated code ends here on 2026-12-21T12:00:00Z:
 		} catch (e) {
@@ -615,7 +621,10 @@
 			day: 'numeric',
 			year: 'numeric',
 		});
-		const rarest = c.stars[0];
+		const rarest = c.stars.reduce(
+			(min, star) => (!min || star.chance < min.chance ? star : min),
+			null
+		);
 		const rarestDenom = rarest ? Math.round(1 / rarest.chance) : 0;
 
 		card.innerHTML = `

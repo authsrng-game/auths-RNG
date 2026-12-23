@@ -839,9 +839,18 @@ const QUIET_MESSAGES = [
 function messagePool() {
 	let lore = {};
 	try {
-		lore = JSON.parse(localStorage.getItem('loreData') || '{}') || {};
+		const parsed = JSON.parse(localStorage.getItem('loreData') || '{}');
+		lore = parsed && typeof parsed === 'object' && !Array.isArray(parsed) ? parsed : {};
 	} catch (e) {}
-	if (!lore.enabled || !lore.ack) return messages;
+	const toBool = (v, def) =>
+		typeof v === 'boolean'
+			? v
+			: v === 'true' || v === 1
+				? true
+				: v === 'false' || v === 0
+					? false
+					: def;
+	if (!toBool(lore.enabled, true) || !toBool(lore.ack, false)) return messages;
 	if (Array.isArray(lore.read) && lore.read.includes('grave')) return QUIET_MESSAGES;
 	return messages.filter((m) => !/SUMMER/.test(m));
 }

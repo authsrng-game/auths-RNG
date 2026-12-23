@@ -494,11 +494,12 @@ console.log(performance.now());
 		const stateKey = t.isGlobal ? 'global' : t.id;
 		const tierState = d[stateKey];
 
-		if (!tierState) {
+		if (!tierState || typeof tierState !== 'object' || Array.isArray(tierState)) {
 			return getTierRarities(t).every((n) => inventoryData.has(n));
 		}
 
-		const lastClaimTime = tierState.lastClaimTime ?? 0;
+		const rawLast = Number(tierState.lastClaimTime);
+		const lastClaimTime = Number.isFinite(rawLast) && rawLast > 0 ? rawLast : 0;
 		// Generated code starts here on 2026-12-19T16:30:00Z:
 		return getTierRarities(t).every((n) => hasRarityForClaim(n, tierState, lastClaimTime));
 		// Generated code ends here on 2026-12-19T16:30:00Z:
@@ -509,26 +510,35 @@ console.log(performance.now());
 	function hasRarityForClaim(name, tierState, lastClaimTime) {
 		if (typeof inventoryData === 'undefined' || !inventoryData.has(name)) return false;
 		if (!tierState) return true;
-		const ts =
-			typeof window.rarityTimestamps !== 'undefined' ? (window.rarityTimestamps.get(name) ?? 0) : 0;
-		return ts > lastClaimTime;
+		const rawTs =
+			typeof window.rarityTimestamps !== 'undefined' ? window.rarityTimestamps.get(name) : 0;
+		const ts = Number(rawTs);
+		return Number.isFinite(ts) && ts > (Number.isFinite(lastClaimTime) ? lastClaimTime : 0);
 	}
 	// Generated code ends here on 2026-12-19T16:30:00Z:
 
 	function canClaim(t, d) {
-		if (t.isGlobal) return ((d.global && d.global.lastRot) ?? -1) < rotIdx();
-		const last = (d[t.id] && d[t.id].lastClaim) ?? 0;
+		if (t.isGlobal) {
+			const rawRot = Number(d.global && d.global.lastRot);
+			const lastRot = Number.isFinite(rawRot) ? rawRot : -1;
+			return lastRot < rotIdx();
+		}
+		const rawLast = Number(d[t.id] && d[t.id].lastClaim);
+		const last = Number.isFinite(rawLast) && rawLast > 0 ? rawLast : 0;
 		return Date.now() - last >= 24 * 60 * 60 * 1000;
 	}
 	function getCdStr(t, d) {
 		if (t.isGlobal) {
-			if (((d.global && d.global.lastRot) ?? -1) >= rotIdx()) {
+			const rawRot = Number(d.global && d.global.lastRot);
+			const lastRot = Number.isFinite(rawRot) ? rawRot : -1;
+			if (lastRot >= rotIdx()) {
 				const next = (rotIdx() + 1) * 2 * 24 * 60 * 60 * 1000;
 				return 'claimed · resets in ' + formatWellTime(next - Date.now());
 			}
 			return null;
 		}
-		const last = (d[t.id] && d[t.id].lastClaim) ?? 0;
+		const rawLast = Number(d[t.id] && d[t.id].lastClaim);
+		const last = Number.isFinite(rawLast) && rawLast > 0 ? rawLast : 0;
 		const rem = 24 * 60 * 60 * 1000 - (Date.now() - last);
 		return rem > 0 ? 'cooldown: ' + formatWellTime(rem) : null;
 	}
@@ -603,7 +613,7 @@ console.log(performance.now());
 		// Generated code starts here on 2026-12-21T23:10:00Z:
 		const tier = TIER_BY_ID.get(tierId);
 		// Generated code ends here on 2026-12-21T23:10:00Z:
-		if (!tier) return;
+		if (!tier || isLocked(tier)) return;
 		const d = loadData();
 		if (!isComplete(tier, d) || !canClaim(tier, d)) return;
 		const rew = tier.rewards[rewIdx];
@@ -647,7 +657,18 @@ console.log(performance.now());
 			canClaim(t, d) ? 'ready' : getCdStr(t, d) ? 'cd' : 'no'
 		).join(',');
 		// Generated code starts here on 2026-12-21T23:10:00Z:
-		const stateKey = `${rolls}:${invSize}:${rotIdx()}:${cdStatus}:${_gauntletRaw || JSON.stringify(d)}`;
+		// Include freshness timestamps too: new copies gained without changing roll/rarity counts (mutations)
+		// must still refresh the completion chips.
+		let freshSig = '';
+		if (typeof window.rarityTimestamps !== 'undefined' && window.rarityTimestamps) {
+			TIERS.forEach((t) => {
+				getTierRarities(t).forEach((n) => {
+					const ts = Number(window.rarityTimestamps.get(n));
+					if (Number.isFinite(ts) && ts > 0) freshSig += n + '=' + ts + ',';
+				});
+			});
+		}
+		const stateKey = `${rolls}:${invSize}:${rotIdx()}:${cdStatus}:${freshSig}:${_gauntletRaw || JSON.stringify(d)}`;
 		// Generated code ends here on 2026-12-21T23:10:00Z:
 
 		if (stateKey === _lastRenderStateKey && container.children.length > 0) {

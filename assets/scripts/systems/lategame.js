@@ -61,7 +61,7 @@
 			{ unlocked: false, counterweight: 0, luck2: 0, printer2: 0, sell2: 0 },
 			parsed
 		);
-		data.unlocked = !!data.unlocked;
+		data.unlocked = data.unlocked === true || data.unlocked === 1 || data.unlocked === 'true';
 		['counterweight', 'luck2', 'printer2', 'sell2'].forEach((key) => {
 			const n = Math.floor(Number(data[key]));
 			data[key] = Number.isFinite(n) && n >= 0 ? n : 0;
@@ -79,7 +79,11 @@
 
 	function costOf(id, level) {
 		const c = COSTS[id];
-		return Math.ceil(c.base * Math.pow(c.growth, level));
+		if (!c) return Infinity;
+		const lv = Number(level);
+		const safe = Number.isFinite(lv) && lv > 0 ? Math.floor(lv) : 0;
+		const cost = Math.ceil(c.base * Math.pow(c.growth, safe));
+		return Number.isFinite(cost) ? cost : Infinity;
 	}
 
 	function milestones() {
@@ -163,26 +167,34 @@
 	let busy = false;
 
 	function buy(id, bulk) {
+		if (!Object.prototype.hasOwnProperty.call(COSTS, id)) return;
 		busy = true;
-		const d = load();
-		const key = id;
-		let n = 0;
-		const want = bulk ? MAX_BULK : 1;
-		while (n < want) {
-			const cost = costOf(id, d[key]);
-			if (!Number.isFinite(cost) || (window.getPoints?.() || 0) < cost) break;
-			if (!window.spendPoints?.(cost)) break;
-			d[key]++;
-			n++;
+		try {
+			const d = load();
+			if (typeof d[id] !== 'number' || !Number.isFinite(d[id]) || d[id] < 0) d[id] = 0;
+			const want = bulk ? MAX_BULK : 1;
+			const available = window.getPoints?.() || 0;
+			let n = 0;
+			let totalCost = 0;
+			while (n < want) {
+				const cost = costOf(id, d[id] + n);
+				const nextTotal = totalCost + cost;
+				if (!Number.isFinite(cost) || !Number.isFinite(nextTotal) || available < nextTotal) break;
+				totalCost = nextTotal;
+				n++;
+			}
+			if (!n) {
+				window.showAlert?.('not enough points!');
+				return;
+			}
+			if (typeof window.spendPoints !== 'function' || !window.spendPoints(totalCost)) return;
+			d[id] += n;
+			save(d);
+			recalc();
+			render();
+		} finally {
+			busy = false;
 		}
-		busy = false;
-		if (!n) {
-			window.showAlert?.('not enough points!');
-			return;
-		}
-		save(d);
-		recalc();
-		render();
 	}
 
 	function row(name, desc, level, cost, onBuy, onMax, canAfford) {

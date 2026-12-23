@@ -119,6 +119,7 @@
 	}
 
 	function onKey(e) {
+		if (typeof e.key !== 'string') return;
 		const k = e.key.toLowerCase();
 		const nav = ['arrowleft', 'arrowright', 'a', 'd', 'w', ' ', '+'].includes(k);
 		const palette = k === 'k' && (e.ctrlKey || e.metaKey);
@@ -262,7 +263,7 @@
 	}
 
 	function pickUp() {
-		if (held || store().load().dead) return;
+		if (held || !store() || store().load().dead) return;
 		held = true;
 		window.__dealerGunHeld = true;
 		document.addEventListener('keydown', onKey, true);
@@ -320,7 +321,9 @@
 	// Generated code ends here on 2026-12-19T02:25:00Z:
 
 	function dripLeft(d) {
-		return Math.max(0, (d.nextDripAt || 0) - Date.now());
+		const at = Number(d && d.nextDripAt);
+		if (!Number.isFinite(at) || at <= 0) return 0;
+		return Math.max(0, at - Date.now());
 	}
 
 	function claim() {

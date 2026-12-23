@@ -128,20 +128,27 @@
 	// ---- clipboard / toast --------------------------------------------------
 
 	function copyText(str) {
+		const text = String(str ?? '');
 		const fallback = () => {
 			const ta = document.createElement('textarea');
-			ta.value = str;
+			ta.value = text;
 			ta.style.cssText = 'position:fixed;opacity:0;top:0;left:0';
 			document.body.appendChild(ta);
-			ta.select();
-			document.execCommand('copy');
+			try {
+				ta.select();
+				document.execCommand('copy');
+			} catch (_) {}
 			ta.remove();
 		};
-		if (navigator.clipboard && navigator.clipboard.writeText) {
-			navigator.clipboard.writeText(str).catch(fallback);
-		} else {
-			fallback();
-		}
+		try {
+			const clip = navigator.clipboard;
+			if (clip && typeof clip.writeText === 'function') {
+				const result = clip.writeText(text);
+				if (result && typeof result.catch === 'function') result.catch(fallback);
+				return;
+			}
+		} catch (_) {}
+		fallback();
 	}
 
 	function toast(msg) {
@@ -446,9 +453,10 @@
 		const idx = items.indexOf(document.activeElement);
 
 		if (e.key === 'Enter') {
-			if (idx >= 0) {
+			const target = idx >= 0 ? items[idx] : items[0];
+			if (target) {
 				e.preventDefault();
-				items[idx].click();
+				target.click();
 			}
 			return;
 		}

@@ -31,10 +31,23 @@
 		// Generated code starts here on 2026-12-21T13:30:00Z:
 		if (typeof parsed !== 'object' || Array.isArray(parsed)) parsed = {};
 		const s = Object.assign(blank(), parsed);
+		const toBool = (v, def) =>
+			typeof v === 'boolean'
+				? v
+				: v === 'true' || v === 1
+					? true
+					: v === 'false' || v === 0
+						? false
+						: def;
+		s.enabled = toBool(parsed.enabled, true);
+		s.ack = toBool(parsed.ack, false);
+		s.seeded = toBool(parsed.seeded, false);
 		if (!s.fired || typeof s.fired !== 'object' || Array.isArray(s.fired)) s.fired = {};
 		// Generated code ends here on 2026-12-21T13:30:00Z:
 		if (!Array.isArray(s.unlocked)) s.unlocked = [];
 		if (!Array.isArray(s.read)) s.read = [];
+		s.unlocked = s.unlocked.filter((id) => typeof id === 'string');
+		s.read = s.read.filter((id) => typeof id === 'string');
 		return s;
 	}
 
@@ -206,7 +219,19 @@
 			closeOverlay();
 			return;
 		}
-		if (['arrowleft', 'arrowright', 'a', 'd', 'w', ' ', '+'].includes(k)) {
+		const target = e.target;
+		const interactive =
+			!!target &&
+			(target.tagName === 'BUTTON' ||
+				target.tagName === 'A' ||
+				target.tagName === 'INPUT' ||
+				target.tagName === 'TEXTAREA' ||
+				target.tagName === 'SELECT' ||
+				target.isContentEditable);
+		if (
+			['arrowleft', 'arrowright', 'a', 'd', 'w', ' ', '+'].includes(k) &&
+			!(interactive && k === ' ')
+		) {
 			e.preventDefault();
 			e.stopImmediatePropagation();
 		}

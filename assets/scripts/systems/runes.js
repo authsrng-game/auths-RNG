@@ -576,6 +576,18 @@
 		modal.appendChild(panel);
 		document.body.appendChild(modal);
 
+		const onKey = (e) => {
+			if (e.key === 'Escape') {
+				e.stopPropagation();
+				closeModal();
+			}
+		};
+		const closeModal = () => {
+			document.removeEventListener('keydown', onKey);
+			modal.remove();
+		};
+		document.addEventListener('keydown', onKey);
+
 		const clearSelection = () => {
 			selected = null;
 			confirmArea.hidden = true;
@@ -601,17 +613,17 @@
 		});
 
 		confirmBtn.addEventListener('click', () => {
-			if (!selected) return;
+			if (!selected || input.value !== confirmStr) return;
 			state.gift = selected;
 			save();
-			modal.remove();
+			closeModal();
 			applyGift();
 			window.Lore?.fire('rune_gift');
 			refresh();
 		});
 
 		cancelBtn.addEventListener('click', clearSelection);
-		laterBtn.addEventListener('click', () => modal.remove());
+		laterBtn.addEventListener('click', closeModal);
 	}
 
 	function amountOf(x) {
@@ -619,7 +631,8 @@
 	}
 
 	function maxAmount(x) {
-		const tier = TIER_BY_KEY[x.select.value];
+		const tier = x && x.select ? TIER_BY_KEY[x.select.value] : null;
+		if (!tier) return 0;
 		return x.kind === 'sell' ? state.runes.counts[tier.key] : maxBuy(tier);
 	}
 

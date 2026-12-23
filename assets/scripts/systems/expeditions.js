@@ -65,9 +65,8 @@
 				active.startTime = Number.isFinite(startTime) && startTime > 0 ? startTime : Date.now();
 				active.duration =
 					Number.isFinite(duration) && duration > 0 ? duration : len ? len.durationMs : 0;
-				active.lockedLuck = Number.isFinite(Number(active.lockedLuck))
-					? Number(active.lockedLuck)
-					: 1;
+				const lockedLuck = Number(active.lockedLuck);
+				active.lockedLuck = Number.isFinite(lockedLuck) && lockedLuck > 0 ? lockedLuck : 1;
 				if (!len && !(active.duration > 0)) data.active = null;
 			}
 			_cachedExpedData = data;
@@ -108,12 +107,17 @@
 		if (d.active) return;
 		if (Date.now() < d.cooldownUntil) return;
 
+		const risk = riskMode === true || riskMode === 1 || riskMode === '1' || riskMode === 'true';
+		const luck =
+			typeof globalLuckMultiplier !== 'undefined' && Number.isFinite(globalLuckMultiplier)
+				? globalLuckMultiplier
+				: 1;
 		d.active = {
 			lengthId,
 			startTime: Date.now(),
 			duration: len.durationMs,
-			riskMode: !!riskMode,
-			lockedLuck: typeof globalLuckMultiplier !== 'undefined' ? globalLuckMultiplier : 1,
+			riskMode: risk,
+			lockedLuck: luck > 0 ? luck : 1,
 		};
 		saveData(d);
 		showAnomalyPopup?.(`${len.name} expedition launched!`);
@@ -155,10 +159,13 @@
 		numRolls = Math.max(1, Math.min(numRolls, MAX_SIM_ROLLS));
 
 		// Generated code starts here on 2026-12-19T03:50:00Z:
-		const effLuck = (Number(exp.lockedLuck) || 1) * (exp.riskMode ? 2 : 1);
+		const rawLockedLuck = Number(exp.lockedLuck);
+		const baseLuck = Number.isFinite(rawLockedLuck) && rawLockedLuck > 0 ? rawLockedLuck : 1;
+		const effLuck = baseLuck * (exp.riskMode ? 2 : 1);
 		// Generated code ends here on 2026-12-19T03:50:00Z:
 		let best = null;
 		let anomalyGain = 0;
+		let duplicateUsed = false;
 		const seen = new Set();
 		// Generated code starts here on 2026-12-19T23:38:09Z:
 		const touchedEntries = new Set();
@@ -188,6 +195,26 @@
 			touchedEntries.add(entry);
 			// Generated code ends here on 2026-12-19T23:38:09Z:
 			window.rarityTimestamps.set(rarity.name, Date.now());
+			if (typeof window.tryDropRune === 'function') window.tryDropRune(rarity);
+			if (typeof shopUpgrades !== 'undefined' && shopUpgrades.duplicate > 0) {
+				if (Plush.float() < shopUpgrades.duplicate / 100) entry.count++;
+			}
+			if (typeof ShopX !== 'undefined') {
+				const echo = ShopX.val('dupeEcho');
+				if (echo > 0 && Plush.float() < echo) entry.count++;
+				const jackpot = ShopX.val('dupeJackpot');
+				if (jackpot > 0 && Plush.float() < jackpot) entry.count += 9;
+			}
+			if (
+				typeof duplicateRollsLeft !== 'undefined' &&
+				duplicateRollsLeft > 0 &&
+				typeof buffsPaused !== 'undefined' &&
+				!buffsPaused
+			) {
+				entry.count++;
+				duplicateRollsLeft--;
+				duplicateUsed = true;
+			}
 			if (rarity.name === 'SUMMER' && window.Lore) window.Lore.summerPulled();
 			seen.add(rarity);
 			if (Plush.denomOf(rarity) > 10000) {
@@ -201,10 +228,38 @@
 			if (!best || rarity.chance < best.chance) best = rarity;
 		}
 
+		const autoSellThresh = Number(window.autoSellThreshold) || 0;
+		if (
+			autoSellThresh > 0 &&
+			typeof soldOutRarities !== 'undefined' &&
+			typeof calculateRarityPoints === 'function'
+		) {
+			let autoSellEarned = 0;
+			touchedEntries.forEach((entry) => {
+				const rarity = entry.rarityObj;
+				if (Plush.denomOf(rarity) >= autoSellThresh) return;
+				const soldInfo = soldOutRarities.get(rarity.name);
+				const alreadySold = soldInfo ? soldInfo.count : 0;
+				const sellable = entry.count - alreadySold;
+				if (sellable <= 0) return;
+				autoSellEarned += calculateRarityPoints(rarity) * sellable;
+				soldOutRarities.set(rarity.name, { count: entry.count });
+			});
+			if (autoSellEarned > 0) {
+				points += autoSellEarned;
+				updatePointsDisplay();
+				updateShopUI();
+			}
+		}
+
 		totalRolls += numRolls;
 		anomalies += anomalyGain;
 		updateTotalRolls();
 		updateAnomalyUI();
+		if (duplicateUsed) {
+			if (typeof updateActivePotionsDisplay === 'function') updateActivePotionsDisplay();
+			if (typeof updateLuckDisplay === 'function') updateLuckDisplay();
+		}
 
 		// Generated code starts here on 2026-12-19T23:38:09Z:
 		// Fill in item text/styles before the list is rebuilt, so new and updated rarities are not blank.

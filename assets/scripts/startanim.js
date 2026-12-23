@@ -85,8 +85,8 @@ console.log(performance.now());
 	const bg = config.bgColor === 'theme' ? _bg : config.customBg;
 	const fg = config.fgColor === 'theme' ? _fg : config.customFg;
 
-	if (!config.enabled) return;
-	if (config.skipOnReturn && document.referrer.includes(location.hostname)) return;
+	if (config.enabled === false || config.enabled === 'false' || config.enabled === 0) return;
+	if (config.skipOnReturn === true && document.referrer.includes(location.hostname)) return;
 
 	runAnimation(config.preset, bg, fg, config.wakeText, config.speed);
 
@@ -129,6 +129,19 @@ console.log(performance.now());
 		container.className = 'sa-container';
 		document.body.appendChild(container);
 		return container;
+	}
+
+	function bindWake(container, startSequence) {
+		let fired = false;
+		const handler = () => {
+			if (fired) return;
+			fired = true;
+			container.removeEventListener('click', handler);
+			container.removeEventListener('touchstart', handler);
+			startSequence();
+		};
+		container.addEventListener('click', handler);
+		container.addEventListener('touchstart', handler, { passive: true });
 	}
 
 	function dismiss(container) {
@@ -202,8 +215,7 @@ console.log(performance.now());
 			);
 		}
 
-		container.addEventListener('click', startSequence, { once: true });
-		container.addEventListener('touchstart', startSequence, { once: true, passive: true });
+		bindWake(container, startSequence);
 	}
 
 	function animFade(bg, fg, wakeText) {
@@ -217,8 +229,7 @@ console.log(performance.now());
 			dismiss(container);
 		}
 
-		container.addEventListener('click', startSequence, { once: true });
-		container.addEventListener('touchstart', startSequence, { once: true, passive: true });
+		bindWake(container, startSequence);
 	}
 
 	function animGlitch(bg, fg, wakeText) {
@@ -271,8 +282,7 @@ console.log(performance.now());
 			setTimeout(() => dismiss(container), speedMs(400, 200, 700));
 		}
 
-		container.addEventListener('click', startSequence, { once: true });
-		container.addEventListener('touchstart', startSequence, { once: true, passive: true });
+		bindWake(container, startSequence);
 	}
 
 	function animScan(bg, fg, wakeText) {
@@ -318,8 +328,7 @@ console.log(performance.now());
 			dismiss(container);
 		}
 
-		container.addEventListener('click', startSequence, { once: true });
-		container.addEventListener('touchstart', startSequence, { once: true, passive: true });
+		bindWake(container, startSequence);
 	}
 
 	function animTypewriter(bg, fg, wakeText) {
@@ -363,8 +372,7 @@ console.log(performance.now());
 			setTimeout(() => dismiss(container), speedMs(400, 200, 700));
 		}
 
-		container.addEventListener('click', startSequence, { once: true });
-		container.addEventListener('touchstart', startSequence, { once: true, passive: true });
+		bindWake(container, startSequence);
 	}
 
 	function animCurtain(bg, fg, wakeText) {
@@ -401,8 +409,7 @@ console.log(performance.now());
 			setTimeout(() => dismiss(container), speedMs(900, 450, 1500));
 		}
 
-		container.addEventListener('click', startSequence, { once: true });
-		container.addEventListener('touchstart', startSequence, { once: true, passive: true });
+		bindWake(container, startSequence);
 	}
 
 	function animPixelate(bg, fg, wakeText) {
@@ -455,8 +462,7 @@ console.log(performance.now());
 			setTimeout(() => dismiss(container), speedMs(800, 400, 1400));
 		}
 
-		container.addEventListener('click', startSequence, { once: true });
-		container.addEventListener('touchstart', startSequence, { once: true, passive: true });
+		bindWake(container, startSequence);
 	}
 
 	function animRipple(bg, fg, wakeText) {
@@ -507,8 +513,7 @@ console.log(performance.now());
 			setTimeout(() => dismiss(container), speedMs(600, 300, 1000));
 		}
 
-		container.addEventListener('click', startSequence, { once: true });
-		container.addEventListener('touchstart', startSequence, { once: true, passive: true });
+		bindWake(container, startSequence);
 	}
 
 	function animCustom(bg, fg, wakeText) {
