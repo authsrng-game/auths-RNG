@@ -5,7 +5,10 @@
 
 	let readIds = new Set();
 	try {
-		readIds = new Set(JSON.parse(localStorage.getItem(READ_KEY) || '[]'));
+		const parsed = JSON.parse(localStorage.getItem(READ_KEY) || '[]');
+		if (Array.isArray(parsed)) {
+			readIds = new Set(parsed.filter((id) => typeof id === 'string'));
+		}
 	} catch (_) {}
 
 	function markRead(id) {

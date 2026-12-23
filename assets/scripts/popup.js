@@ -6,6 +6,7 @@ console.log(performance.now());
 (function () {
 	function patchSelectProperty(prop) {
 		const desc = Object.getOwnPropertyDescriptor(HTMLSelectElement.prototype, prop);
+		if (!desc || typeof desc.get !== 'function' || typeof desc.set !== 'function') return;
 
 		Object.defineProperty(HTMLSelectElement.prototype, prop, {
 			get: desc.get,
@@ -17,6 +18,8 @@ console.log(performance.now());
 					this.dispatchEvent(new Event('change', { bubbles: true }));
 				}
 			},
+			enumerable: desc.enumerable,
+			configurable: desc.configurable,
 		});
 	}
 
@@ -220,7 +223,21 @@ console.log(performance.now());
 			input.style.cssText = INPUT_CSS;
 			box.appendChild(input);
 
+			const cancelBtn = makeButton('cancel', BTN_CANCEL, () => finish(null));
+			const okBtn = makeButton('ok', BTN_PRIMARY, () => finish(input.value));
+
+			function handler(e) {
+				if (e.key === 'Escape') {
+					e.preventDefault();
+					finish(null);
+				} else if (e.key === 'Enter') {
+					e.preventDefault();
+					finish(e.target === cancelBtn ? null : input.value);
+				}
+			}
+
 			const finish = (value) => {
+				document.removeEventListener('keydown', handler);
 				_activeOverlayCleanup = null;
 				overlay.remove();
 				resolve(value);
@@ -228,17 +245,9 @@ console.log(performance.now());
 
 			_activeOverlayCleanup = () => finish(null);
 
-			box.appendChild(
-				makeBtnRow(
-					makeButton('cancel', BTN_CANCEL, () => finish(null)),
-					makeButton('ok', BTN_PRIMARY, () => finish(input.value))
-				)
-			);
+			box.appendChild(makeBtnRow(cancelBtn, okBtn));
 
-			input.addEventListener('keydown', (e) => {
-				if (e.key === 'Enter') finish(input.value);
-				if (e.key === 'Escape') finish(null);
-			});
+			document.addEventListener('keydown', handler);
 
 			overlay.addEventListener('click', (e) => {
 				if (e.target === overlay) finish(null);

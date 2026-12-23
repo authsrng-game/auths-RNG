@@ -35,10 +35,12 @@
 	}
 	// Generated code ends here on 2026-12-09T12:00:00Z:
 	function showOverlay(id) {
-		el(id).classList.add('show');
+		const node = el(id);
+		if (node) node.classList.add('show');
 	}
 	function hideOverlay(id) {
-		el(id).classList.remove('show');
+		const node = el(id);
+		if (node) node.classList.remove('show');
 	}
 	// Generated code starts here on 2026-09-16T00:00:00Z:
 	function escHtml(s) {
@@ -53,11 +55,26 @@
 	const escAttr = escHtml;
 	// Generated code ends here on 2026-09-16T00:00:00Z:
 
+	function asObject(value) {
+		return value && typeof value === 'object' && !Array.isArray(value) ? value : {};
+	}
+
+	function asObjectArray(value) {
+		return Array.isArray(value)
+			? value.filter((item) => item && typeof item === 'object' && !Array.isArray(item))
+			: [];
+	}
+
 	function fmtLastSeenShort(ts) {
 		const s = Math.floor((Date.now() - ts) / 1000);
 		if (s < 3600) return Math.floor(s / 60) + 'm ago';
 		if (s < 86400) return Math.floor(s / 3600) + 'h ago';
 		return Math.floor(s / 86400) + 'd ago';
+	}
+
+	function fmtTimestamp(ts) {
+		const date = new Date(ts);
+		return Number.isNaN(date.getTime()) ? '' : date.toLocaleString();
 	}
 
 	function updateSocialButtonsVisibility() {
@@ -85,6 +102,7 @@
 		} catch (_) {
 			data = {};
 		}
+		if (!data || typeof data !== 'object' || Array.isArray(data)) data = {};
 		if (!res.ok) throw new Error(data.error || 'request failed');
 		return data;
 	}
@@ -125,6 +143,10 @@
 
 	function renderFriends(data) {
 		const body = el('friendsBody');
+		data = asObject(data);
+		const incoming = asObjectArray(data.incoming);
+		const outgoing = asObjectArray(data.outgoing);
+		const friends = asObjectArray(data.friends);
 		let html = `
       <h3 style="margin-top:0">friends</h3>
       <div style="display:flex;gap:6px;margin-bottom:14px;">
@@ -134,46 +156,49 @@
       <div id="friendsStatus" class="auth-status"></div>
     `;
 
-		if (data.incoming.length) {
+		if (incoming.length) {
 			html += `<div style="font-size:0.75em;opacity:0.5;margin:14px 0 6px;">incoming requests</div>`;
-			data.incoming.forEach((r) => {
+			incoming.forEach((r) => {
 				html += `<div style="display:flex;align-items:center;justify-content:space-between;padding:8px 0;border-bottom:1px solid var(--border-color);">
-          <span>${escHtml(r.username)}</span>
+          <span>${escHtml(r.username ?? '')}</span>
           <div style="display:flex;gap:4px;">
-            <button class="small accept-req" data-id="${escAttr(r.id)}">accept</button>
-            <button class="small decline-req" data-id="${escAttr(r.id)}" style="opacity:0.6;">decline</button>
+            <button class="small accept-req" data-id="${escAttr(r.id ?? '')}">accept</button>
+            <button class="small decline-req" data-id="${escAttr(r.id ?? '')}" style="opacity:0.6;">decline</button>
           </div></div>`;
 			});
 		}
 
-		if (data.outgoing.length) {
+		if (outgoing.length) {
 			html += `<div style="font-size:0.75em;opacity:0.5;margin:14px 0 6px;">pending sent</div>`;
-			data.outgoing.forEach((r) => {
+			outgoing.forEach((r) => {
 				html += `<div style="display:flex;align-items:center;justify-content:space-between;padding:8px 0;border-bottom:1px solid var(--border-color);">
-          <span style="opacity:0.7;">${escHtml(r.username)}</span>
-          <button class="small decline-req" data-id="${escAttr(r.id)}" style="opacity:0.5;">cancel</button></div>`;
+          <span style="opacity:0.7;">${escHtml(r.username ?? '')}</span>
+          <button class="small decline-req" data-id="${escAttr(r.id ?? '')}" style="opacity:0.5;">cancel</button></div>`;
 			});
 		}
 
-		html += `<div style="font-size:0.75em;opacity:0.5;margin:14px 0 6px;">friends (${data.friends.length})</div>`;
-		if (!data.friends.length) {
+		html += `<div style="font-size:0.75em;opacity:0.5;margin:14px 0 6px;">friends (${friends.length})</div>`;
+		if (!friends.length) {
 			html += `<p style="font-size:0.82em;opacity:0.4;font-style:italic;">no friends yet</p>`;
 		} else {
-			data.friends.forEach((f) => {
-				const seenLabel = f.lastSeenAt
-					? Date.now() - f.lastSeenAt < 120000
-						? '<span style="color:#8d8;">● online</span>'
-						: '<span style="opacity:0.4;">' + fmtLastSeenShort(f.lastSeenAt) + '</span>'
-					: '';
+			friends.forEach((f) => {
+				const lastSeen = Number(f.lastSeenAt);
+				const seenLabel =
+					Number.isFinite(lastSeen) && lastSeen > 0
+						? Date.now() - lastSeen < 120000
+							? '<span style="color:#8d8;">● online</span>'
+							: '<span style="opacity:0.4;">' + fmtLastSeenShort(lastSeen) + '</span>'
+						: '';
+				const username = typeof f.username === 'string' ? f.username : '';
 				html += `<div style="display:flex;align-items:center;justify-content:space-between;padding:8px 0;border-bottom:1px solid var(--border-color);">
           <div style="display:flex;align-items:center;gap:8px;">
-            ${avatarHtml(f.username, f.avatarUrl, 26)}
-            <a href="/assets/frontend/profile.html?user=${encodeURIComponent(f.username)}" style="color:var(--text-color);" target="_blank" rel="noopener noreferrer">${escHtml(f.username)}</a>
+            ${avatarHtml(username, f.avatarUrl, 26)}
+            <a href="/assets/frontend/profile.html?user=${encodeURIComponent(username)}" style="color:var(--text-color);" target="_blank" rel="noopener noreferrer">${escHtml(username)}</a>
           </div>
           <div style="display:flex;align-items:center;gap:8px;font-size:0.75em;">
             ${seenLabel}
-            <button class="small report-friend" data-username="${escAttr(f.username)}" style="opacity:0.5;">report</button>
-            <button class="small remove-friend" data-username="${escAttr(f.username)}" style="opacity:0.5;">remove</button>
+            <button class="small report-friend" data-username="${escAttr(username)}" style="opacity:0.5;">report</button>
+            <button class="small remove-friend" data-username="${escAttr(username)}" style="opacity:0.5;">remove</button>
           </div></div>`;
 			});
 		}
@@ -251,7 +276,7 @@
 		body.innerHTML = '<p>loading...</p>';
 		showOverlay('messagesOverlay');
 		try {
-			const data = await apiCall('/messages/threads');
+			const data = asObject(await apiCall('/messages/threads'));
 			renderThreadList(data.threads);
 		} catch (e) {
 			body.innerHTML = `<p style="color:#f66;">${escHtml(e.message)}</p>`;
@@ -260,6 +285,7 @@
 
 	function renderThreadList(threads) {
 		const body = el('messagesBody');
+		threads = asObjectArray(threads);
 		let html = `<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;">
       <h3 style="margin:0;">messages</h3>
       <button id="composeBtn" class="small">new message</button></div>`;
@@ -277,17 +303,18 @@
 						: 0;
 				const unreadRaw = Number(t.unread);
 				const unreadCount = Number.isFinite(unreadRaw) && unreadRaw > 0 ? Math.floor(unreadRaw) : 0;
+				const withUsername = typeof t.withUsername === 'string' ? t.withUsername : '';
 				const nameLabel = t.isGroup
-					? `${iconMarkup('users')} ${escHtml(t.withUsername)} <span style="opacity:0.5;font-size:0.85em;">(${participantCount})</span>`
-					: escHtml(t.withUsername);
-				html += `<div class="thread-row" data-thread="${escAttr(t.threadId)}" style="display:flex;align-items:center;gap:10px;padding:10px 0;border-bottom:1px solid var(--border-color);cursor:pointer;${unreadCount ? 'font-weight:bold;' : 'opacity:0.75;'}">
-          ${t.isGroup ? avatarHtml(null, null, 30) : avatarHtml(t.withUsername, t.withAvatarUrl, 30)}
+					? `${iconMarkup('users')} ${escHtml(withUsername)} <span style="opacity:0.5;font-size:0.85em;">(${participantCount})</span>`
+					: escHtml(withUsername);
+				html += `<div class="thread-row" data-thread="${escAttr(t.threadId ?? '')}" style="display:flex;align-items:center;gap:10px;padding:10px 0;border-bottom:1px solid var(--border-color);cursor:pointer;${unreadCount ? 'font-weight:bold;' : 'opacity:0.75;'}">
+          ${t.isGroup ? avatarHtml(null, null, 30) : avatarHtml(withUsername, t.withAvatarUrl, 30)}
           <div style="flex:1;min-width:0;">
             <div style="display:flex;justify-content:space-between;">
               <span style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">${nameLabel}</span>
               ${unreadCount ? `<span style="color:var(--accent-color);font-size:0.75em;flex-shrink:0;">${unreadCount} new</span>` : ''}
             </div>
-            <div style="font-size:0.8em;opacity:0.6;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">${escHtml(t.subject)}</div>
+            <div style="font-size:0.8em;opacity:0.6;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">${escHtml(t.subject ?? '')}</div>
           </div></div>`;
 			});
 			// Generated code ends here on 2026-12-21T23:40:00Z:
@@ -368,44 +395,50 @@
 		body.innerHTML = '<p>loading...</p>';
 		try {
 			// Generated code starts here on 2026-12-21T12:00:00Z:
-			const data = await apiCall('/messages/thread/' + encodeURIComponent(threadId));
+			const data = asObject(await apiCall('/messages/thread/' + encodeURIComponent(threadId)));
 			// Generated code ends here on 2026-12-21T12:00:00Z:
-			const isGroup = data.participants.length > 2;
+			const participants = asObjectArray(data.participants);
+			const messages = asObjectArray(data.messages);
+			const isGroup = participants.length > 2;
 			const reactions = REACTIONS;
 
 			let html = `<button id="backToThreadsBtn2" class="small" style="margin-bottom:10px;">← back</button>
-        <h3 style="margin:0 0 4px;">${escHtml(data.subject)}</h3>`;
+        <h3 style="margin:0 0 4px;">${escHtml(data.subject ?? '')}</h3>`;
 
+			const groupName = typeof data.name === 'string' ? data.name : '';
 			if (isGroup) {
-				html += `<div style="font-size:0.78em;opacity:0.5;margin-bottom:12px;">${escHtml(data.name || '')}${data.name ? ' · ' : ''}${data.participants.map((p) => escHtml(p.username)).join(', ')}</div>`;
+				html += `<div style="font-size:0.78em;opacity:0.5;margin-bottom:12px;">${escHtml(groupName)}${groupName ? ' · ' : ''}${participants.map((p) => escHtml(p.username ?? '')).join(', ')}</div>`;
 			} else {
 				html += `<div style="margin-bottom:12px;"></div>`;
 			}
 
 			html += `<div style="max-height:320px;overflow-y:auto;margin-bottom:12px;">`;
 
-			data.messages.forEach((m) => {
-				const reactionCounts = {};
-				(m.reactions || []).forEach((r) => {
-					reactionCounts[r.emoji] = (reactionCounts[r.emoji] || 0) + 1;
+			messages.forEach((m) => {
+				const msgReactions = asObjectArray(m.reactions);
+				const reactionCounts = Object.create(null);
+				msgReactions.forEach((r) => {
+					const emoji = typeof r.emoji === 'string' ? r.emoji : '';
+					if (!emoji) return;
+					reactionCounts[emoji] = (reactionCounts[emoji] || 0) + 1;
 				});
-				const myReaction = (m.reactions || []).find((r) => r.uid === myUid())?.emoji || null;
+				const myReaction = msgReactions.find((r) => r.uid === myUid())?.emoji || null;
 
 				const reactionPills = Object.keys(reactionCounts)
 					.map(
 						(e) =>
-							`<span class="msg-reaction-pill${e === myReaction ? ' mine' : ''}" data-msgid="${escAttr(m.id)}" data-emoji="${escAttr(e)}" style="cursor:pointer;font-size:0.85em;border:1px solid var(--border-color);border-radius:20px;padding:1px 7px;margin-right:4px;${e === myReaction ? 'border-color:var(--accent-color);' : ''}">${reactionMarkup(e)} ${reactionCounts[e]}</span>`
+							`<span class="msg-reaction-pill${e === myReaction ? ' mine' : ''}" data-msgid="${escAttr(m.id ?? '')}" data-emoji="${escAttr(e)}" style="cursor:pointer;font-size:0.85em;border:1px solid var(--border-color);border-radius:20px;padding:1px 7px;margin-right:4px;${e === myReaction ? 'border-color:var(--accent-color);' : ''}">${reactionMarkup(e)} ${escHtml(reactionCounts[e])}</span>`
 					)
 					.join('');
 
 				html += `<div style="margin-bottom:12px;padding:10px;background:var(--overlay-bg);border:1px solid var(--border-color);border-radius:3px;">
           <div style="display:flex;justify-content:space-between;font-size:0.78em;opacity:0.5;margin-bottom:6px;">
-            <span>${escHtml(m.fromUsername)}</span><span>${new Date(m.ts).toLocaleString()}</span>
+            <span>${escHtml(m.fromUsername ?? '')}</span><span>${fmtTimestamp(m.ts)}</span>
           </div>
-          <div style="font-size:0.9em;white-space:pre-wrap;margin-bottom:6px;">${escHtml(m.body)}</div>
+          <div style="font-size:0.9em;white-space:pre-wrap;margin-bottom:6px;">${escHtml(m.body ?? '')}</div>
           <div style="display:flex;align-items:center;gap:2px;flex-wrap:wrap;">
             ${reactionPills}
-            <span class="msg-react-add" data-msgid="${escAttr(m.id)}" style="cursor:pointer;font-size:0.8em;opacity:0.4;padding:1px 6px;">+</span>
+            <span class="msg-react-add" data-msgid="${escAttr(m.id ?? '')}" style="cursor:pointer;font-size:0.8em;opacity:0.4;padding:1px 6px;">+</span>
           </div></div>`;
 			});
 
@@ -511,8 +544,8 @@
 				apiCall('/friends'),
 				apiCall('/messages/unread-count'),
 			]);
-			toggleBadge('friendsBadge', friendsData.incoming.length);
-			toggleBadge('messagesBadge', msgData.count);
+			toggleBadge('friendsBadge', asObjectArray(asObject(friendsData).incoming).length);
+			toggleBadge('messagesBadge', asObject(msgData).count);
 		} catch (e) {
 			// Generated code starts here on 2026-10-26T12:00:00Z:
 			console.warn('[social] failed to refresh badges:', e);
@@ -523,8 +556,10 @@
 	function toggleBadge(id, count) {
 		const badge = el(id);
 		if (!badge) return;
-		if (count > 0) {
-			badge.textContent = count > 99 ? '99+' : String(count);
+		const n = Number(count);
+		if (Number.isFinite(n) && n > 0) {
+			const shown = Math.floor(n);
+			badge.textContent = shown > 99 ? '99+' : String(shown);
 			badge.classList.add('visible');
 		} else {
 			badge.classList.remove('visible');
