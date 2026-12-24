@@ -161,29 +161,54 @@
 	// Generated code starts here on 2026-12-21T15:00:00Z:
 	let _lastAppliedIconKey = null;
 	// Generated code ends here on 2026-12-21T15:00:00Z:
+	// Generated code starts here on 2026-12-23T00:00:00Z:
+	// Icon markup is pure and rebuilt very often (potions, lists, popups), so cache it.
+	const _svgCache = new Map();
+	const _dataUriCache = new Map();
+
+	function cacheSet(cache, key, value) {
+		if (cache.size >= 500) cache.clear();
+		cache.set(key, value);
+		return value;
+	}
+
 	function iconSVG(name, weight) {
 		const key = ICON_PATHS[name] ? name : 'circle';
 		const w = weight || PACK_WEIGHTS.default || 1.7;
-		return (
+		const cacheKey = key + '|' + w;
+		const cached = _svgCache.get(cacheKey);
+		if (cached !== undefined) return cached;
+		return cacheSet(
+			_svgCache,
+			cacheKey,
 			'<svg class="icon" data-icon-name="' +
-			key +
-			'" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="' +
-			w +
-			'" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">' +
-			ICON_PATHS[key] +
-			'</svg>'
+				key +
+				'" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="' +
+				w +
+				'" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">' +
+				ICON_PATHS[key] +
+				'</svg>'
 		);
 	}
 	function iconDataUri(name, color) {
 		const key = ICON_PATHS[name] ? name : 'circle';
+		const stroke = color || '#dcdcdc';
+		const cacheKey = key + '|' + stroke;
+		const cached = _dataUriCache.get(cacheKey);
+		if (cached !== undefined) return cached;
 		const svg =
 			'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="' +
-			(color || '#dcdcdc') +
+			stroke +
 			'" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">' +
 			ICON_PATHS[key] +
 			'</svg>';
-		return 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg);
+		return cacheSet(
+			_dataUriCache,
+			cacheKey,
+			'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg)
+		);
 	}
+	// Generated code ends here on 2026-12-23T00:00:00Z:
 	function resolveIcon(key) {
 		const overrides = activeSettings.iconOverrides || {};
 		const override = overrides[key];

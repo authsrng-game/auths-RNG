@@ -159,9 +159,18 @@ let potionLuckMultiplier = 1;
 let duplicateRollsLeft = 0;
 
 // Generated code starts here on 2026-12-09T12:00:00Z:
+// Generated code starts here on 2026-12-23T00:00:00Z:
+const _potionIconMarkupCache = new Map();
 function potionIconMarkup(name) {
-	return typeof window.iconSVG === 'function' ? window.iconSVG(name) : '';
+	let markup = _potionIconMarkupCache.get(name);
+	if (markup === undefined) {
+		if (typeof window.iconSVG !== 'function') return '';
+		markup = window.iconSVG(name);
+		_potionIconMarkupCache.set(name, markup);
+	}
+	return markup;
 }
+// Generated code ends here on 2026-12-23T00:00:00Z:
 // Generated code ends here on 2026-12-09T12:00:00Z:
 
 const potionData = {
@@ -265,6 +274,7 @@ function bulkUpgrade(key, costFn, max) {
 		const res = printerBulkAffordable(start, points, effectiveWant);
 		n = res.n;
 		if (n) {
+			if (start <= 0) window._lastPrinterTick = Date.now();
 			points -= res.total;
 			shopUpgrades[key] = start + n;
 		}
@@ -478,6 +488,9 @@ function calculateRarityPoints(rarity) {
 // Cache the points readout element and avoid writing identical text on repeated updates.
 let _pointsValueEl = null;
 let _lastPointsText = null;
+// Generated code starts here on 2026-12-23T00:00:00Z:
+let _lastDispatchedPoints;
+// Generated code ends here on 2026-12-23T00:00:00Z:
 
 function updatePointsDisplay() {
 	if (!_pointsValueEl) _pointsValueEl = document.getElementById('pointsValue');
@@ -486,7 +499,14 @@ function updatePointsDisplay() {
 		_lastPointsText = text;
 		_pointsValueEl.textContent = text;
 	}
-	document.dispatchEvent(new CustomEvent('pointsChanged', { detail: { points } }));
+	// Generated code starts here on 2026-12-23T00:00:00Z:
+	// Do not notify listeners when the value did not change; this avoids running
+	// shop and lategame UI work for redundant update calls.
+	if (_lastDispatchedPoints !== points) {
+		_lastDispatchedPoints = points;
+		document.dispatchEvent(new CustomEvent('pointsChanged', { detail: { points } }));
+	}
+	// Generated code ends here on 2026-12-23T00:00:00Z:
 }
 // Generated code ends here on 2026-12-19T02:25:00Z:
 
@@ -737,6 +757,10 @@ function recalcPotionLuck(now = Date.now()) {
 	const at = Number.isFinite(now) ? now : Date.now();
 	// Generated code ends here on 2026-12-07T13:10:00Z:
 	if (activePotions.length === 0 && potionLuckMultiplier === 1) return;
+	// Generated code starts here on 2026-12-23T00:00:00Z:
+	const previousMultiplier = potionLuckMultiplier;
+	const hadPotions = activePotions.length > 0;
+	// Generated code ends here on 2026-12-23T00:00:00Z:
 	potionLuckMultiplier = 1;
 	if (!buffsPaused) {
 		if (!isCutscenePlaying) activePotions = activePotions.filter((p) => p.endTime > at);
@@ -744,7 +768,13 @@ function recalcPotionLuck(now = Date.now()) {
 			potionLuckMultiplier += p.multiplier - 1;
 		});
 	}
-	recalcLuckMultiplier();
+	// Generated code starts here on 2026-12-23T00:00:00Z:
+	// The 1s tick calls this constantly; only recompute full luck when a potion
+	// expired or the potion multiplier changed.
+	if (potionLuckMultiplier !== previousMultiplier || (hadPotions && activePotions.length === 0)) {
+		recalcLuckMultiplier();
+	}
+	// Generated code ends here on 2026-12-23T00:00:00Z:
 	updateActivePotionsDisplay();
 }
 // Generated code ends here on 2026-10-21T03:15:00Z:
@@ -832,7 +862,13 @@ function updateActivePotionsDisplay() {
 			const nameEl = div.children[0];
 			const timerEl = div.children[1];
 
-			if (nameEl && nameEl.innerHTML !== nameStr) nameEl.innerHTML = nameStr;
+			// Generated code starts here on 2026-12-23T00:00:00Z:
+			// Cache the last markup string instead of serializing innerHTML every tick.
+			if (nameEl && nameEl._htmlCache !== nameStr) {
+				nameEl._htmlCache = nameStr;
+				nameEl.innerHTML = nameStr;
+			}
+			// Generated code ends here on 2026-12-23T00:00:00Z:
 			if (timerEl && timerEl.textContent !== timerStr) timerEl.textContent = timerStr;
 		}
 
@@ -843,7 +879,12 @@ function updateActivePotionsDisplay() {
 			const nameStr = `${potionIconMarkup('mask')} duplicate`;
 			const timerStr = `${duplicateRollsLeft} rolls left`;
 
-			if (nameEl && nameEl.innerHTML !== nameStr) nameEl.innerHTML = nameStr;
+			// Generated code starts here on 2026-12-23T00:00:00Z:
+			if (nameEl && nameEl._htmlCache !== nameStr) {
+				nameEl._htmlCache = nameStr;
+				nameEl.innerHTML = nameStr;
+			}
+			// Generated code ends here on 2026-12-23T00:00:00Z:
 			if (timerEl && timerEl.textContent !== timerStr) timerEl.textContent = timerStr;
 		}
 		return;
@@ -866,7 +907,10 @@ function updateActivePotionsDisplay() {
 
 		const nameDiv = document.createElement('div');
 		nameDiv.className = 'active-potion-name';
-		nameDiv.innerHTML = `${potionIconMarkup(icon)} ${mult}x luck`;
+		// Generated code starts here on 2026-12-23T00:00:00Z:
+		nameDiv._htmlCache = `${potionIconMarkup(icon)} ${mult}x luck`;
+		nameDiv.innerHTML = nameDiv._htmlCache;
+		// Generated code ends here on 2026-12-23T00:00:00Z:
 
 		const timerDiv = document.createElement('div');
 		timerDiv.className = 'active-potion-timer';
@@ -883,7 +927,10 @@ function updateActivePotionsDisplay() {
 
 		const nameDiv = document.createElement('div');
 		nameDiv.className = 'active-potion-name';
-		nameDiv.innerHTML = `${potionIconMarkup('mask')} duplicate`;
+		// Generated code starts here on 2026-12-23T00:00:00Z:
+		nameDiv._htmlCache = `${potionIconMarkup('mask')} duplicate`;
+		nameDiv.innerHTML = nameDiv._htmlCache;
+		// Generated code ends here on 2026-12-23T00:00:00Z:
 
 		const timerDiv = document.createElement('div');
 		timerDiv.className = 'active-potion-timer';
@@ -896,6 +943,11 @@ function updateActivePotionsDisplay() {
 
 	_activePotionsListEl.appendChild(fragment);
 }
+
+// Icons load after main.js, so refresh saved active potion rows once they are ready.
+document.addEventListener('authsrng:iconsUpdated', () => {
+	updateActivePotionsDisplay();
+});
 // Update potion timers
 // Deferred past script evaluation: the 1s interval can otherwise tick while
 // the script is still loading and hit `let` declarations below in their
@@ -906,7 +958,10 @@ setTimeout(() => {
 		if (document.hidden) return;
 		// Generated code ends here on 2026-12-19T02:25:00Z:
 		recalcPotionLuck(); // handles filter + multiplier reset internally
-		updateActivePotionsDisplay();
+		// Generated code starts here on 2026-12-23T00:00:00Z:
+		// recalcPotionLuck already refreshes the display while potions are active.
+		if (activePotions.length === 0) updateActivePotionsDisplay();
+		// Generated code ends here on 2026-12-23T00:00:00Z:
 	}, 1000);
 }, 0);
 
@@ -1761,9 +1816,13 @@ function loadAllData() {
 			// Generated code starts here on 2026-12-21T12:00:00Z:
 			const parsedInventory = JSON.parse(sv);
 			if (Array.isArray(parsedInventory)) {
+				// Generated code starts here on 2026-12-23T00:00:00Z:
+				// Avoid a linear rarity scan for every saved inventory entry.
+				const rarityByName = new Map(rarities.map((r) => [r.name, r]));
+				// Generated code ends here on 2026-12-23T00:00:00Z:
 				parsedInventory.forEach((item) => {
 					if (!item || typeof item !== 'object') return;
-					const o = rarities.find((r) => r.name === item.name);
+					const o = rarityByName.get(item.name);
 					if (o) {
 						const parsedCount = Math.floor(Number(item.count));
 						const count = Number.isFinite(parsedCount) ? Math.max(1, parsedCount) : 1;
@@ -1830,8 +1889,14 @@ function loadAllData() {
 	// Restore the printer clock before the first interval tick. Invalid or future timestamps fall
 	// back to now so clock changes cannot produce negative or runaway offline income.
 	const savedPrinterTick = Number(localStorage.getItem(PRINTER_LAST_TICK_KEY));
-	if (Number.isFinite(savedPrinterTick) && savedPrinterTick > 0) {
+	if (
+		(shopUpgrades.printer || 0) > 0 &&
+		Number.isFinite(savedPrinterTick) &&
+		savedPrinterTick > 0
+	) {
 		window._lastPrinterTick = Math.min(savedPrinterTick, Date.now());
+	} else {
+		window._lastPrinterTick = Date.now();
 	}
 	// Generated code ends here on 2026-12-09T00:00:00Z:
 
@@ -3375,13 +3440,18 @@ function spinAndReveal(res) {
 	items.push(res);
 
 	let _resultSpinDiv = null;
+	// Generated code starts here on 2026-12-23T00:00:00Z:
+	// Build all spin rows in a fragment so the live spinner gets one DOM insertion.
+	const spinFragment = document.createDocumentFragment();
 	items.forEach((o, idx) => {
 		const d = document.createElement('div');
 		d.className = 'spin-item';
 		d.textContent = o.name;
-		spinner.appendChild(d);
+		spinFragment.appendChild(d);
 		if (idx === items.length - 1) _resultSpinDiv = d;
 	});
+	spinner.appendChild(spinFragment);
+	// Generated code ends here on 2026-12-23T00:00:00Z:
 
 	const h = _resultSpinDiv.offsetHeight,
 		total = items.length,

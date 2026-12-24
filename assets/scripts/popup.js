@@ -425,26 +425,6 @@ console.log(performance.now());
 		initAllDropdowns();
 	}
 
-	// Generated code starts here on 2026-12-19T02:25:00Z:
-	// Scan only newly added subtrees instead of querying the whole document on every mutation.
-	function forEachAddedMatch(mutations, selector, fn) {
-		for (let i = 0; i < mutations.length; i++) {
-			const added = mutations[i].addedNodes;
-			for (let j = 0; j < added.length; j++) {
-				const node = added[j];
-				if (node.nodeType !== 1) continue;
-				if (node.matches(selector)) fn(node);
-				if (!node.querySelectorAll) continue;
-				node.querySelectorAll(selector).forEach(fn);
-			}
-		}
-	}
-
-	const ddObserver = new MutationObserver((mutations) => {
-		forEachAddedMatch(mutations, 'select:not([_ddInit])', initDropdown);
-	});
-	// Generated code ends here on 2026-12-19T02:25:00Z:
-	ddObserver.observe(document.body, { childList: true, subtree: true });
 
 	// file input styliung
 
@@ -494,12 +474,6 @@ console.log(performance.now());
 		initAllFileInputs();
 	}
 
-	// Generated code starts here on 2026-12-19T02:25:00Z:
-	const fileObserver = new MutationObserver((mutations) => {
-		forEachAddedMatch(mutations, 'input[type="file"]:not([_fileInit])', initFileInput);
-	});
-	// Generated code ends here on 2026-12-19T02:25:00Z:
-	fileObserver.observe(document.body, { childList: true, subtree: true });
 
 	const TEXT_WRAP_CSS = 'position:relative;display:inline-block;width:100%;font-family:monospace;';
 	const TEXT_INPUT_CSS =
@@ -545,14 +519,35 @@ console.log(performance.now());
 		initAllTextInputs();
 	}
 
-	// Generated code starts here on 2026-12-19T02:25:00Z:
-	const textObserver = new MutationObserver((mutations) => {
-		forEachAddedMatch(
-			mutations,
-			'input[type="text"]:not([_txtInit]), input[type="number"]:not([_txtInit])',
-			initTextInput
-		);
+	// Generated code starts here on 2026-12-23T00:00:00Z:
+	// One observer handles selects, file inputs, and text inputs. Three separate
+	// document-wide observers tripled the scan work on every DOM mutation.
+	const POPUP_INPUT_SELECTOR =
+		'select, input[type="file"], input[type="text"], input[type="number"]';
+
+	function initAddedPopupInput(node) {
+		if (node.tagName === 'SELECT') initDropdown(node);
+		else if (node.tagName === 'INPUT') {
+			if (node.type === 'file') initFileInput(node);
+			else if (node.type === 'text' || node.type === 'number') initTextInput(node);
+		}
+	}
+
+	function initAddedPopupSubtree(node) {
+		initAddedPopupInput(node);
+		if (!node.querySelectorAll || !node.firstElementChild) return;
+		node.querySelectorAll(POPUP_INPUT_SELECTOR).forEach(initAddedPopupInput);
+	}
+
+	const popupObserver = new MutationObserver((mutations) => {
+		for (let i = 0; i < mutations.length; i++) {
+			const added = mutations[i].addedNodes;
+			for (let j = 0; j < added.length; j++) {
+				const node = added[j];
+				if (node.nodeType === 1) initAddedPopupSubtree(node);
+			}
+		}
 	});
-	// Generated code ends here on 2026-12-19T02:25:00Z:
-	textObserver.observe(document.body, { childList: true, subtree: true });
+	popupObserver.observe(document.body, { childList: true, subtree: true });
+	// Generated code ends here on 2026-12-23T00:00:00Z:
 })();

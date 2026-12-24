@@ -282,7 +282,7 @@
 
 		// Generated code starts here on 2026-03-31T20:30:00Z:
 		if (!isUnlocked) {
-			const unlockInterval = setInterval(() => {
+			unlockInterval = setInterval(() => {
 				// Generated code starts here on 2026-12-19T02:25:00Z:
 				if (document.hidden) return;
 				// Generated code ends here on 2026-12-19T02:25:00Z:

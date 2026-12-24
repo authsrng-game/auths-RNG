@@ -580,6 +580,11 @@
 			);
 		}
 
+		// Generated code starts here on 2026-12-23T00:00:00Z:
+		// The track name, progress, and volume controls are only visible while the
+		// panel is open. openPanel refreshes them when it opens.
+		if (!panel.classList.contains('jb-open')) return;
+		// Generated code ends here on 2026-12-23T00:00:00Z:
 		const name = trackName();
 		if (name !== _lastTrackName) {
 			_lastTrackName = name;
@@ -633,6 +638,9 @@
 		clearTimeout(closeTimer);
 		panel.classList.add('jb-open');
 		disc.setAttribute('aria-expanded', 'true');
+		// Generated code starts here on 2026-12-23T00:00:00Z:
+		render();
+		// Generated code ends here on 2026-12-23T00:00:00Z:
 	};
 	const closePanel = () => {
 		closeTimer = setTimeout(() => {

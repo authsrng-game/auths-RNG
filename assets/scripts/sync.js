@@ -601,7 +601,7 @@
 		if (!meta) return { ok: false, blocked: true };
 		pushing = true;
 		try {
-			const { fields } = snapshot();
+			const fields = opts.fields || snapshot().fields;
 			const reason = reasonOverride || meta.pendingReason || 'auto';
 			if (!Object.keys(fields).length && reason !== 'reset' && reason !== 'import')
 				return { ok: false, empty: true };
@@ -611,8 +611,11 @@
 			const r = await api('PUT', '', json, { keepalive: !!opts.keepalive && json.length < 60000 });
 			if (r.status === 200 && r.data.ok) {
 				meta.baseRev = r.data.rev;
-				meta.baseHash = hashFields(fields, true);
-				meta.pushedAll = hashFields(fields, false);
+				// Generated code starts here on 2026-12-23T00:00:00Z:
+				meta.baseHash =
+					opts.meaningfulHash !== undefined ? opts.meaningfulHash : hashFields(fields, true);
+				meta.pushedAll = opts.allHash !== undefined ? opts.allHash : hashFields(fields, false);
+				// Generated code ends here on 2026-12-23T00:00:00Z:
 				meta.lastPushAt = Date.now();
 				meta.pendingReason = '';
 				saveMeta();
@@ -671,10 +674,15 @@
 		if (!canPush()) return;
 		opts = opts || {};
 		const { fields } = snapshot();
-		if (hashFields(fields, false) === meta.pushedAll && !meta.pendingReason) return;
-		const meaningful = hashFields(fields, true) !== meta.baseHash || !!meta.pendingReason;
+		// Generated code starts here on 2026-12-23T00:00:00Z:
+		// Hash the snapshot once and reuse it in doPush instead of collecting and hashing twice.
+		const allHash = hashFields(fields, false);
+		if (allHash === meta.pushedAll && !meta.pendingReason) return;
+		const meaningfulHash = hashFields(fields, true);
+		const meaningful = meaningfulHash !== meta.baseHash || !!meta.pendingReason;
 		if (!meaningful && !opts.immediate && Date.now() - meta.lastPushAt < VOLATILE_PUSH_MS) return;
-		await doPush(null, opts);
+		await doPush(null, Object.assign({}, opts, { fields, allHash, meaningfulHash }));
+		// Generated code ends here on 2026-12-23T00:00:00Z:
 	}
 
 	function schedulePush(forceWait) {

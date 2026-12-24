@@ -429,13 +429,20 @@
 			return;
 		}
 		state.ctx.clearRect(0, 0, state.w, state.h);
-		particles.forEach((p) => {
+		const ctx = state.ctx;
+		const limit = state.h + 30;
+		let kept = 0;
+		for (let i = 0; i < particles.length; i++) {
+			const p = particles[i];
 			p.y += p.speed;
 			p.x += p.drift;
-			state.ctx.globalAlpha = p.alpha;
-			if (p.img && p.img.complete) state.ctx.drawImage(p.img, p.x, p.y, p.size, p.size);
-		});
-		particles = particles.filter((p) => p.y < state.h + 30);
+			ctx.globalAlpha = p.alpha;
+			if (p.img && p.img.complete) ctx.drawImage(p.img, p.x, p.y, p.size, p.size);
+			// Generated code starts here on 2026-12-23T00:00:00Z:
+			// Compact in place instead of allocating a new array every animation frame.
+			if (p.y < limit) particles[kept++] = p;
+		}
+		particles.length = kept;
 		particleRaf = requestAnimationFrame(seasonalParticleLoop);
 	}
 
@@ -468,10 +475,28 @@
 		// Skip the teardown/rebuild when the same season, density, and icon color are already active.
 		const activeSeason = ['winter', 'spring', 'summer', 'fall'].includes(season);
 		const nextMaxP = { low: 50, medium: 200, high: 400 }[density] || 200;
+		const iconKeys = {
+			winter: 'seasonWinter',
+			spring: 'seasonSpring',
+			summer: 'seasonSummer',
+			fall: 'seasonFall',
+		};
+		const resolvedIcons = {};
+		Object.keys(iconKeys).forEach((name) => {
+			const key = iconKeys[name];
+			resolvedIcons[name] = window.iconName ? window.iconName(key) : 'snowflake';
+		});
+		const iconSig = Object.keys(iconKeys)
+			.map((name) => resolvedIcons[name])
+			.join('|');
 		const existingState = seasonParticleState;
 		if (activeSeason && existingState && existingState.active) {
 			const currentIconColor = getComputedStyle(document.body).color || '#dcdcdc';
-			if (existingState.season === season && existingState.iconColor === currentIconColor) {
+			if (
+				existingState.season === season &&
+				existingState.iconColor === currentIconColor &&
+				existingState.iconSig === iconSig
+			) {
 				existingState.maxP = nextMaxP;
 				if (particles.length > nextMaxP) particles.length = nextMaxP;
 				return;
@@ -494,19 +519,11 @@
 		}
 		seasonNoneCleared = false;
 		// Generated code ends here on 2026-12-21T15:00:00Z:
-		const iconKeys = {
-			winter: 'seasonWinter',
-			spring: 'seasonSpring',
-			summer: 'seasonSummer',
-			fall: 'seasonFall',
-		};
 		const iconColor = getComputedStyle(document.body).color || '#dcdcdc';
 		const iconImages = {};
 		Object.keys(iconKeys).forEach((name) => {
-			const key = iconKeys[name];
-			const resolved = window.iconName ? window.iconName(key) : 'snowflake';
 			const img = new Image();
-			if (window.iconDataUri) img.src = window.iconDataUri(resolved, iconColor);
+			if (window.iconDataUri) img.src = window.iconDataUri(resolvedIcons[name], iconColor);
 			iconImages[name] = img;
 		});
 		seasonParticleState = {
@@ -520,6 +537,7 @@
 			// Generated code starts here on 2026-12-21T15:00:00Z:
 			season,
 			iconColor,
+			iconSig,
 			// Generated code ends here on 2026-12-21T15:00:00Z:
 		};
 		bindSeasonalParticleListeners();
@@ -528,6 +546,12 @@
 			particleRaf = requestAnimationFrame(seasonalParticleLoop);
 		}
 	}
+	document.addEventListener('authsrng:iconsUpdated', () => {
+		const state = seasonParticleState;
+		if (!state || !state.active) return;
+		const season = savedSettings.season !== undefined ? savedSettings.season : state.season;
+		startSeasonalParticles(season, savedSettings.particleDensity || 'medium');
+	});
 	// Generated code ends here on 2026-12-21T12:00:00Z:
 
 	// -- Dev overlay -------------------------------------------------------
@@ -1095,10 +1119,7 @@
 				btn.classList.toggle('on', dcFlags[name]);
 				if (name === 'nightly') btn.classList.toggle('red', dcFlags[name]);
 			}
-			dcLog(
-				`flag <span style="color:#aaa">${name}</span> → ${dcFlags[name] ? '<span style="color:#5d5">ON</span>' : '<span style="color:#555">off</span>'}`,
-				'dim'
-			);
+			dcLog(`flag ${name} → ${dcFlags[name] ? 'ON' : 'off'}`, 'dim');
 			if (name === 'inf-pts' && dcFlags['inf-pts']) {
 				if (typeof points !== 'undefined') {
 					points = 999999999;
@@ -1124,26 +1145,26 @@
 		}
 
 		const hints = {
-			set: 'set &lt;points|rolls|luck|anomalies|trust&gt; &lt;value&gt;',
-			give: 'give &lt;potion|anomaly&gt; [type] [count]',
-			shop: 'shop &lt;luck|speed|points|magnet|printer|dupe&gt; &lt;level&gt;',
-			flag: 'flag &lt;name&gt; - toggle a flag',
-			inspect: 'inspect &lt;luck|inventory|potions|save|shop|runes|starmap&gt;',
-			roll: 'roll &lt;rarity name&gt; - force a specific roll result',
+			set: 'set <points|rolls|luck|anomalies|trust> <value>',
+			give: 'give <potion|anomaly> [type] [count]',
+			shop: 'shop <luck|speed|points|magnet|printer|dupe> <level>',
+			flag: 'flag <name> - toggle a flag',
+			inspect: 'inspect <luck|inventory|potions|save|shop|runes|starmap>',
+			roll: 'roll <rarity name> - force a specific roll result',
 			// Generated code starts here on 2026-12-19T03:30:00Z:
-			goto: 'goto &lt;page 1-13&gt;',
+			goto: 'goto <page 1-13>',
 			// Generated code ends here on 2026-12-19T03:30:00Z:
 			clear: 'clear the log',
-			reset: 'reset &lt;save|luck|points|shop|potions|anomalies&gt;',
+			reset: 'reset <save|luck|points|shop|potions|anomalies>',
 			reload: 'reload the page',
-			eval: 'eval &lt;js expression&gt; - execute arbitrary js',
+			eval: 'eval <js expression> - execute arbitrary js',
 			ls: 'ls [prefix] - list localStorage keys',
-			get: 'get &lt;key&gt; - read a localStorage key',
-			del: 'del &lt;key&gt; - delete a localStorage key',
-			find: 'find &lt;name&gt; - search rarities list',
-			rarity: 'rarity &lt;name&gt; - show rarity info',
+			get: 'get <key> - read a localStorage key',
+			del: 'del <key> - delete a localStorage key',
+			find: 'find <name> - search rarities list',
+			rarity: 'rarity <name> - show rarity info',
 			boost: 'boost - trigger a 4x luck boost immediately',
-			potion: 'potion &lt;type&gt; - use a potion by name',
+			potion: 'potion <type> - use a potion by name',
 			help: 'list all commands',
 			off: 'close the console',
 		};
@@ -1258,8 +1279,11 @@
 					return;
 				}
 				if (typeof shopUpgrades !== 'undefined') {
+					const wasPrinterOff = key === 'printer' && (shopUpgrades.printer || 0) <= 0;
 					shopUpgrades[key] = n;
+					if (wasPrinterOff && n > 0) window._lastPrinterTick = Date.now();
 					if (typeof updateShopUI === 'function') updateShopUI();
+					if (typeof recalcShopDerivedStats === 'function') recalcShopDerivedStats();
 					if (typeof recalcLuckMultiplier === 'function') recalcLuckMultiplier();
 					dcLog(`set shop.${upg} → level ${n}`, 'ok');
 					if (dcFlags.autosave && typeof saveAllData === 'function') saveAllData();
@@ -1456,7 +1480,10 @@
 					if (typeof recalcLuckMultiplier === 'function') recalcLuckMultiplier();
 				} else if (t === 'shop' && typeof shopUpgrades !== 'undefined') {
 					Object.keys(shopUpgrades).forEach((k) => (shopUpgrades[k] = 0));
+					window._lastPrinterTick = Date.now();
 					if (typeof updateShopUI === 'function') updateShopUI();
+					if (typeof recalcShopDerivedStats === 'function') recalcShopDerivedStats();
+					if (typeof recalcLuckMultiplier === 'function') recalcLuckMultiplier();
 				} else if (t === 'potions' && typeof playerPotions !== 'undefined') {
 					Object.keys(playerPotions).forEach((k) => (playerPotions[k] = 0));
 					if (typeof updatePotionUI === 'function') updatePotionUI();
@@ -1481,7 +1508,7 @@
 				}
 				keys.forEach((k) => {
 					const v = localStorage.getItem(k);
-					dcLog(`${k} <span style="color:#444">${(v.length / 1024).toFixed(1)}KB</span>`, 'dim');
+					dcLog(`${k} ${(v.length / 1024).toFixed(1)}KB`, 'dim');
 				});
 			},
 			get(args) {

@@ -93,8 +93,19 @@
 		return wrap;
 	}
 
-	function tryPlace(tip) {
+	// Generated code starts here on 2026-12-23T00:00:00Z:
+	// Reuse the cached host element while it is still connected instead of
+	// running a document query for every tooltip on every 1s scan.
+	function findContainer(tip) {
+		if (tip._containerEl && tip._containerEl.isConnected) return tip._containerEl;
 		const container = tip.container();
+		tip._containerEl = container || null;
+		return container;
+	}
+	// Generated code ends here on 2026-12-23T00:00:00Z:
+
+	function tryPlace(tip) {
+		const container = findContainer(tip);
 		if (!container) return;
 
 		let icon = tip._icon;

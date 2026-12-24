@@ -54,13 +54,19 @@
 						Math.ceil(GATE_BASE_ROLLS * Math.pow(d / GATE_START_DENOM, GATE_EXPONENT))
 					)
 				: 0;
+		// Generated code starts here on 2026-12-23T00:00:00Z:
+		// Precompute values that were recalculated for every rarity on every roll.
 		m = {
 			denom,
+			denomNum: d,
+			denomXPrecision: denom * MULT_PRECISION,
+			baseCommonW: SCALE / denom,
 			capP,
 			gate,
 			noticeable: denom >= NOTICEABLE_DENOM,
 			minW: denom < 10000n ? 1n : 0n,
 		};
+		// Generated code ends here on 2026-12-23T00:00:00Z:
 		metaCache.set(r, m);
 		return m;
 	}
@@ -100,7 +106,16 @@
 			luckBoostActive,
 			rollNumber
 		) {
-			const weights = new Array(rarities.length).fill(0n);
+			// Generated code starts here on 2026-12-23T00:00:00Z:
+			// Reuse scratch buffers for the per-roll weight table to avoid large allocations.
+			let weights = this._weightsScratch;
+			if (!weights || weights.length !== rarities.length) {
+				weights = this._weightsScratch = new Array(rarities.length).fill(0n);
+			} else {
+				weights.fill(0n);
+			}
+			let totalWeight = 0n;
+			// Generated code ends here on 2026-12-23T00:00:00Z:
 			const baseCommonMult = this.streak.getLuckMultiplier() * this.momentum.getMultiplier();
 			const baseNoticeMult = baseCommonMult * luckMultiplier * (this._pendingFortuneMult || 1.0);
 			const rollsBefore = Number.isFinite(rollNumber) ? rollNumber : this._rollCount;
@@ -127,44 +142,52 @@
 						p = meta.capP;
 					} else {
 						const multBig = BigInt(Math.max(0, Math.round(mult * Number(MULT_PRECISION))));
-						p = (multBig * FULL) / (meta.denom * MULT_PRECISION);
+						p = (multBig * FULL) / meta.denomXPrecision;
 						if (p > meta.capP) p = meta.capP;
 					}
 				}
 				const w = (p * survive) / FULL;
 				weights[i] = w;
+				totalWeight += w;
 				survive -= w;
 			}
 
 			if (survive > 0n && order.common.length) {
-				const cw = new Array(order.common.length);
+				// Generated code starts here on 2026-12-23T00:00:00Z:
+				// Hoist the common multiplier conversion out of the rarity loop and reuse scratch space.
+				const commonLen = order.common.length;
+				let cw = this._commonScratch;
+				if (!cw || cw.length < commonLen) cw = this._commonScratch = new Array(commonLen);
+				const commonMultBig =
+					baseCommonMult === 1.0
+						? null
+						: BigInt(Math.max(0, Math.round(baseCommonMult * Number(MULT_PRECISION))));
+				// Generated code ends here on 2026-12-23T00:00:00Z:
 				let commonTotal = 0n;
-				for (let k = 0; k < order.common.length; k++) {
+				for (let k = 0; k < commonLen; k++) {
 					const meta = getMeta(rarities[order.common[k]]);
 					let w;
-					if (baseCommonMult === 1.0) {
-						w = SCALE / meta.denom;
+					if (commonMultBig === null) {
+						w = meta.baseCommonW;
 					} else {
-						const multBig = BigInt(
-							Math.max(0, Math.round(baseCommonMult * Number(MULT_PRECISION)))
-						);
-						w = (SCALE_REDUCED * multBig) / meta.denom;
+						w = (SCALE_REDUCED * commonMultBig) / meta.denom;
 					}
 					if (w < meta.minW) w = meta.minW;
 					cw[k] = w;
 					commonTotal += w;
 				}
 				if (commonTotal > 0n) {
-					for (let k = 0; k < order.common.length; k++) {
-						weights[order.common[k]] = (survive * cw[k]) / commonTotal;
+					for (let k = 0; k < commonLen; k++) {
+						const w = (survive * cw[k]) / commonTotal;
+						weights[order.common[k]] = w;
+						totalWeight += w;
 					}
 				} else {
-					weights[order.common[order.common.length - 1]] = survive;
+					weights[order.common[commonLen - 1]] = survive;
+					totalWeight += survive;
 				}
 			}
 
-			let totalWeight = 0n;
-			for (let i = 0; i < weights.length; i++) totalWeight += weights[i];
 			return { weights, totalWeight };
 		}
 
@@ -255,11 +278,13 @@
 		}
 
 		denomOf(rarity) {
-			return Number(getMeta(rarity).denom);
+			return getMeta(rarity).denomNum;
 		}
 
 		denomOfString(rarity) {
-			return getMeta(rarity).denom.toString();
+			const meta = getMeta(rarity);
+			if (meta.denomStr === undefined) meta.denomStr = meta.denom.toString();
+			return meta.denomStr;
 		}
 
 		_order(rarities) {

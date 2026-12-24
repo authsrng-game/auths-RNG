@@ -522,6 +522,12 @@ Last release date on nightly: ${nightlyRDate}`;
 					// Coalesce pointer updates to one layout read/style write per animation frame.
 					let rafId = 0;
 					let pendingEvent = null;
+					// Generated code starts here on 2026-12-23T00:00:00Z:
+					// Track the last values so moves far from the chip do not write styles needlessly.
+					let lastGlowX = null;
+					let lastGlowY = null;
+					let lastGlowOpacity = null;
+					// Generated code ends here on 2026-12-23T00:00:00Z:
 
 					function applyMove() {
 						rafId = 0;
@@ -535,15 +541,34 @@ Last release date on nightly: ${nightlyRDate}`;
 						const dy = e.clientY - cy;
 						const dist = Math.hypot(dx, dy);
 
+						const edgeDist = Math.max(0, dist - Math.max(rect.width, rect.height) / 2);
+						const strength = Math.max(0, 1 - edgeDist / PROX_RADIUS);
+						// Generated code starts here on 2026-12-23T00:00:00Z:
+						const opacity = strength.toFixed(3);
+						if (strength <= 0) {
+							if (lastGlowOpacity !== '0.000') {
+								lastGlowOpacity = '0.000';
+								chip.style.setProperty('--glow-opacity', '0.000');
+							}
+							return;
+						}
+
 						// position the glow relative to the chip, clamped to its box
 						const localX = Math.min(Math.max(e.clientX - rect.left, 0), rect.width);
 						const localY = Math.min(Math.max(e.clientY - rect.top, 0), rect.height);
-						chip.style.setProperty('--glow-x', localX + 'px');
-						chip.style.setProperty('--glow-y', localY + 'px');
-
-						const edgeDist = Math.max(0, dist - Math.max(rect.width, rect.height) / 2);
-						const strength = Math.max(0, 1 - edgeDist / PROX_RADIUS);
-						chip.style.setProperty('--glow-opacity', strength.toFixed(3));
+						if (lastGlowX !== localX) {
+							lastGlowX = localX;
+							chip.style.setProperty('--glow-x', localX + 'px');
+						}
+						if (lastGlowY !== localY) {
+							lastGlowY = localY;
+							chip.style.setProperty('--glow-y', localY + 'px');
+						}
+						if (lastGlowOpacity !== opacity) {
+							lastGlowOpacity = opacity;
+							chip.style.setProperty('--glow-opacity', opacity);
+						}
+						// Generated code ends here on 2026-12-23T00:00:00Z:
 					}
 
 					function onMove(e) {
@@ -1967,16 +1992,22 @@ Last release date on nightly: ${nightlyRDate}`;
 					></div>
 
 					<script>
-						function fixTreeNationFrames() {
-							document.querySelectorAll('[data-widget-type] iframe').forEach((f) => {
-								f.style.colorScheme = 'light';
+						// Generated code starts here on 2026-12-23T00:00:00Z:
+						// Only watch the widget containers. Observing all of document.body ran a
+						// document-wide iframe query on every DOM mutation in the game.
+						document.querySelectorAll('[data-widget-type]').forEach((widget) => {
+							const fixFrames = () => {
+								widget.querySelectorAll('iframe').forEach((f) => {
+									if (f.style.colorScheme !== 'light') f.style.colorScheme = 'light';
+								});
+							};
+							fixFrames();
+							new MutationObserver(fixFrames).observe(widget, {
+								childList: true,
+								subtree: true,
 							});
-						}
-						fixTreeNationFrames();
-						new MutationObserver(fixTreeNationFrames).observe(document.body, {
-							childList: true,
-							subtree: true,
 						});
+						// Generated code ends here on 2026-12-23T00:00:00Z:
 					</script>
 				</div>
 
@@ -2915,7 +2946,12 @@ Last release date on nightly: ${nightlyRDate}`;
 					cursor.classList.toggle('hovering', !!t && !t.disabled);
 					cursor.classList.toggle('blocked', !!t && !!t.disabled);
 					// Generated code starts here on 2026-12-07T13:05:00Z:
-					if (plus) plus.style.transform = plusRest();
+					// Generated code starts here on 2026-12-23T00:00:00Z:
+					if (plus) {
+						const rest = plusRest();
+						if (plus.style.transform !== rest) plus.style.transform = rest;
+					}
+					// Generated code ends here on 2026-12-23T00:00:00Z:
 					// Generated code ends here on 2026-12-07T13:05:00Z:
 				});
 
@@ -2959,7 +2995,11 @@ Last release date on nightly: ${nightlyRDate}`;
 					lazyObserver.observe(root);
 					return;
 				}
-				if (!root.querySelectorAll) return;
+				// Generated code starts here on 2026-12-23T00:00:00Z:
+				// Leaf nodes and non-HTML nodes cannot contain lazy elements.
+				if (!root.querySelectorAll || !root.firstElementChild) return;
+				if (root.namespaceURI !== 'http://www.w3.org/1999/xhtml') return;
+				// Generated code ends here on 2026-12-23T00:00:00Z:
 				root.querySelectorAll(LAZY_SELECTOR).forEach((el) => {
 					el.dataset.observed = 'true';
 					lazyObserver.observe(el);
