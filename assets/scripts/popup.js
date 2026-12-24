@@ -425,7 +425,6 @@ console.log(performance.now());
 		initAllDropdowns();
 	}
 
-
 	// file input styliung
 
 	const FILE_BTN_CSS =
@@ -473,7 +472,6 @@ console.log(performance.now());
 	} else {
 		initAllFileInputs();
 	}
-
 
 	const TEXT_WRAP_CSS = 'position:relative;display:inline-block;width:100%;font-family:monospace;';
 	const TEXT_INPUT_CSS =
